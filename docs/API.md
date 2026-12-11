@@ -1255,13 +1255,13 @@ Feldbezeichnungen sind noch nicht geprüft.
 `rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
 keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
 
-Siegarten (`result_methods`; de nach WKB, en nach WB, cs noch offen):
+Siegarten (`result_methods`; de nach WKB, en nach WB, cs offen, weil die ČBA-Ordnung keine Siegarten nennt):
 
 | ID | de | en |
 |---|---|---|
 | `points` | Sieg nach Punkten (WP) | Win on points |
 | `rsc` | Sieg durch Abbruch (RSC) | Referee stops contest |
-| `rsc_i` | Sieg durch Verletzung (RSC-I) | Vorschlag: Referee stops contest – injury |
+| `rsc_i` | Sieg durch Verletzung (RSC-I) | Referee Stops Contest – Injury (RSC-I) |
 | `ko` | Sieg durch Niederschlag (KO) | Knockout |
 | `abandon` | Sieg durch Aufgabe (ABD) | Abandonment |
 | `disqualification` | Sieg durch Disqualifikation (DSQ) | Disqualification |
@@ -1271,9 +1271,9 @@ Siegarten (`result_methods`; de nach WKB, en nach WB, cs noch offen):
 „Einstimmig“ und „geteilt“ sind keine eigenen Siegarten; das Stimmenverhältnis
 steht in `result.votes` (WKB § 74).
 
-Funktionen der Officials (`official_roles`, belegt nach WB 6.1.1, WKB §§ 97 und 99,
-ČBA čl. 15): `referee` – Ringrichter / Referee / ringový rozhodčí; `judge` –
-Punktrichter / Judge / bodový rozhodčí.
+Funktionen der Officials (`official_roles`; de nach WKB §§ 97 und 99, en nach WB 6.1.1,
+cs „ringový rozhodčí“ nach ČBA čl. 15): `referee` – Ringrichter / Referee / ringový
+rozhodčí; `judge` – Punktrichter / Judge / bodový rozhodčí (cs Vorschlag).
 
 ### Beispiel: Spielplan (Entwurf, synthetische Daten)
 

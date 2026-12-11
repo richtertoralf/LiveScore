@@ -1100,6 +1100,237 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 
 </details>
 
+## Entwurf: Spielplan, Ergebnisse und Profilfelder (geplant, #29)
+
+> **Geplant, nicht implementiert.** Dieser Abschnitt ist der Schnittstellenentwurf
+> zu [#29](https://github.com/richtertoralf/LiveScore/issues/29). Er wird vor der
+> Umsetzung mit der externen Grafik abgestimmt. Mit der Umsetzung wandert er in die
+> regulären Abschnitte, und die Beispiele werden gegen die Implementierung geprüft.
+> Bis dahin gilt für alle Felder ausschließlich die Beschreibung oben.
+
+### Grundsätze
+
+- `GET /api/v1/live` wird nur ergänzt. Kein vorhandenes Feld wird umbenannt,
+  entfernt oder in seiner Bedeutung geändert.
+- LiveScore ermittelt keine Gewinner. Ergebnis und Siegart sind das, was der
+  Bediener bestätigt.
+- Sportartspezifische Angaben wie Gewichtsklasse oder Wiegegewicht sind Felder,
+  die das Sportprofil festlegt. Das allgemeine Datenmodell erhält keine Boxbegriffe.
+- Private Werte wie das Geburtsdatum erscheinen nie in einer öffentlichen Antwort.
+- Bezeichnungen stehen wie bei Countern und Rollen in DE/EN/CS im Profil.
+
+### Öffentlicher Spielplan: `GET /api/v1/schedule`
+
+Ohne Anmeldung, ohne Nebenwirkungen, mit `Cache-Control: no-store`, wie
+`GET /api/v1/live`. Der Endpunkt gilt für alle Sportarten.
+
+| Feld | Bedeutung |
+|---|---|
+| `source` | wie in der Live-Antwort; Änderungen an Spielplan, Teilnehmern oder Ergebnissen ändern `source.revision` |
+| `revision` | Persistente Revision der aktiven Veranstaltung |
+| `published` | `false`, solange der Spielplan nicht freigegeben ist; dann ist `matches` leer |
+| `sport_profile` | wie in der Live-Antwort, mit den öffentlichen Felddefinitionen |
+| `matches` | freigegebene Spiele, sortiert nach `order`, dann Datum, Uhrzeit und ID |
+
+Ohne aktive Veranstaltung: `published: false`, `sport_profile: null`, `matches: []`.
+
+Jeder Eintrag in `matches`:
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `order` | Spiel-ID und Kampf- bzw. Spielnummer (ganze Zahl ab 1 oder `null`) |
+| `date`, `time` | geplantes Datum und geplante Uhrzeit (ISO) |
+| `play_area` | `{id, label}` wie in der Live-Antwort |
+| `stage`, `round` | wie in der Live-Antwort |
+| `status` | `scheduled`, `ready`, `live` oder `finished`; gespeichertes `paused` erscheint als `live` |
+| `current` | `true` für das aktuell ausgewählte Spiel |
+| `participant_1`, `participant_2` | geplante Teilnehmer in Paarungsreihenfolge, nicht nach Bildschirmseite; `null`, solange offen |
+| `placeholder_1`, `placeholder_2` | Platzhaltertext für offene Teilnehmer, etwa „Sieger Kampf 3“; sonst `""` |
+| `fields` | öffentliche Werte der Spielfelder (`target: match`) |
+| `officials` | wie in der Live-Antwort, mit Funktion aus dem Profil (siehe unten) |
+| `result` | bestätigtes Ergebnis bei `finished`, sonst `null` |
+
+Ein Teilnehmerobjekt enthält `id`, `name`, `short_name`, `country_code`, `club`,
+`role`, `score`, `sets_won` und `fields`. `role`, `score` und `sets_won` folgen den
+Regeln der Live-Antwort. Vor der bestätigten Paarung sind `score` und `sets_won`
+`null`. `fields` enthält die öffentlichen Werte der Teilnehmerfelder
+(`target: participant`) und der kampfbezogenen Teilnehmerfelder
+(`target: match_participant`), etwa das Wiegegewicht in diesem Kampf.
+Unbekannte Werte fehlen in `fields`; sie werden nicht als `0` oder `""` geliefert.
+
+`result` enthält:
+
+| Feld | Bedeutung |
+|---|---|
+| `winner_id` | ID des bestätigten Siegers, sonst `null` (etwa bei Unentschieden) |
+| `method` | `{id, labels}` aus `sport_profile.result_methods`, sonst `null` |
+| `end_period` | Abschnitt, in dem der Wettkampf endete, sonst `null` |
+
+### Ergänzungen der Live-Antwort
+
+Alle Ergänzungen sind neue Felder. Ein Profil ohne neue Definitionen liefert
+`fields: {}`, `result: null` und Officials mit `role: "referee"` wie bisher.
+
+| Feld | Bedeutung |
+|---|---|
+| `order` | Kampf- bzw. Spielnummer oder `null` |
+| `fields` | öffentliche Werte der Spielfelder des ausgewählten Spiels |
+| `result` | wie im Spielplan; nur bei `finished` |
+| `left.club`, `right.club` | Verein bzw. Team, sonst `""` |
+| `left.fields`, `right.fields` | wie `fields` im Teilnehmerobjekt des Spielplans |
+| `officials[].role` | Funktion aus `sport_profile.official_roles`; ohne Zuordnung weiterhin `referee` |
+| `officials[].role_labels` | Bezeichnung der Funktion in DE/EN/CS; `role_label_en` bleibt |
+| `sport_profile.fields` | öffentliche Felddefinitionen |
+| `sport_profile.result_methods` | mögliche Siegarten |
+| `sport_profile.official_roles` | mögliche Funktionen der Officials |
+
+### Felddefinitionen im Sportprofil
+
+| Feld | Bedeutung |
+|---|---|
+| `id` | stabile ID, eindeutig über alle Ziele; gleichzeitig der Schlüssel in `fields` |
+| `target` | `participant`, `match` oder `match_participant` |
+| `type` | `text`, `number`, `date` oder `age` |
+| `unit` | optionale Einheit, etwa `kg`, `cm` oder `s`; die Zahl bleibt ohne Einheit |
+| `public` | ob der Wert in öffentlichen Antworten erscheint |
+| `source` | nur bei `age`: ID des privaten Datumsfelds, aus dem das Alter berechnet wird |
+| `translations` | `de`, `en`, `cs` mit `label` |
+
+Öffentliche Antworten enthalten nur Definitionen mit `public: true`. Ein Feld vom
+Typ `age` liefert das Alter in vollen Jahren am ersten Veranstaltungstag. Das
+Datumsfeld selbst bleibt privat. `result_methods` und `official_roles` sind
+Listen aus `{id, labels}` mit DE/EN/CS.
+
+### Datenmodell (Skizze)
+
+- Teilnehmer: neues allgemeines Feld `club`; Werte der Profilfelder unter `fields`.
+- Spiel: neue allgemeine Felder `order` und `result`; Werte der Spielfelder unter
+  `fields`, kampfbezogene Teilnehmerwerte unter `participant_fields`, je Teilnehmer-ID
+  und nie je Bildschirmseite. Funktionen der Officials unter `official_roles` als
+  Zuordnung von Referee-ID zu Funktions-ID, nicht über die Listenposition.
+- Veranstaltung: `schedule_published` (Standard `false`) gibt den Spielplan frei.
+- Alle neuen Felder sind optional. Bestehende Dateien bleiben ohne Umschreiben
+  ladbar; die JSON-Schema-Version bleibt 1.
+- Der CSV-Import (#33) verwendet dieselben Feld-IDs als Spaltennamen.
+
+### Vorschlag für das Box-Standardprofil
+
+Die Bezeichnungen sind vorläufig und werden mit #28 abgestimmt. Alle Felder sind im
+Browser änderbar, auch nach Import und Wiegen.
+
+| ID | Ziel | Typ | Einheit | öffentlich |
+|---|---|---|---|---|
+| `first_name`, `last_name` | participant | text | | ja |
+| `birth_date` | participant | date | | nein |
+| `age` | participant | age (aus `birth_date`) | | nein, je Veranstaltung freizugeben |
+| `height` | participant | number | cm | ja |
+| `reach` | participant | number | cm | ja |
+| `record` | participant | text | | ja |
+| `stance` | participant | text | | ja |
+| `weight_class` | match | text | | ja |
+| `weight_limit` | match | number | kg | ja |
+| `age_class` | match | text | | ja |
+| `rounds` | match | number | | ja |
+| `round_duration` | match | number | s | ja |
+| `rest_duration` | match | number | s | ja |
+| `weigh_in` | match_participant | number | kg | ja |
+
+`rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
+keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
+Vorgeschlagene Siegarten: `points`, `rsc`, `ko`, `abandon`, `disqualification`,
+`walkover`, `draw`. Vorgeschlagene Funktionen: `referee` (Ringrichter) und `judge`
+(Punktrichter).
+
+### Beispiel: Spielplan (Entwurf, synthetische Daten)
+
+Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
+
+```jsonc
+{
+  "revision": 42,
+  "published": true,
+  "matches": [
+    {
+      "id": "bout-01",
+      "order": 1,
+      "date": "2026-12-19",
+      "time": "18:15:00",
+      "play_area": {"id": "ring", "label": "Ring"},
+      "stage": null,
+      "round": null,
+      "status": "finished",
+      "current": false,
+      "participant_1": {
+        "id": "alex-muster", "name": "Alex Muster", "short_name": "MUSTER",
+        "country_code": "DE", "club": "BC Musterstadt",
+        "role": {"id": "red", "labels": {"de": "Rote Ecke", "en": "Red corner", "cs": "Červený roh"}},
+        "score": null, "sets_won": null,
+        "fields": {"first_name": "Alex", "last_name": "Muster", "height": 178, "stance": "Rechtsauslage", "weigh_in": 74.2}
+      },
+      "participant_2": {
+        "id": "ben-beispiel", "name": "Ben Beispiel", "short_name": "BEISPIEL",
+        "country_code": "CZ", "club": "SK Beispielov",
+        "role": {"id": "blue", "labels": {"de": "Blaue Ecke", "en": "Blue corner", "cs": "Modrý roh"}},
+        "score": null, "sets_won": null,
+        "fields": {"first_name": "Ben", "last_name": "Beispiel", "weigh_in": 74.8}
+      },
+      "placeholder_1": "",
+      "placeholder_2": "",
+      "fields": {"weight_class": "Elite -75 kg", "weight_limit": 75, "rounds": 3, "round_duration": 180, "rest_duration": 60},
+      "officials": [
+        {"id": "ref-1", "name": "Chris Probe", "country_code": "DE", "position": 1,
+         "role": "referee", "role_label_en": "Referee",
+         "role_labels": {"de": "Ringrichter", "en": "Referee", "cs": "Ringový rozhodčí"}}
+      ],
+      "result": {
+        "winner_id": "alex-muster",
+        "method": {"id": "points", "labels": {"de": "Punktsieg", "en": "Win on points", "cs": "Vítězství na body"}},
+        "end_period": 3
+      }
+    },
+    {
+      "id": "bout-02",
+      "order": 2,
+      "date": "2026-12-19",
+      "time": "18:45:00",
+      "play_area": {"id": "ring", "label": "Ring"},
+      "stage": null,
+      "round": null,
+      "status": "scheduled",
+      "current": true,
+      "participant_1": null,
+      "participant_2": {
+        "id": "dana-test", "name": "Dana Test", "short_name": "TEST",
+        "country_code": "DE", "club": "",
+        "role": {"id": "blue", "labels": {"de": "Blaue Ecke", "en": "Blue corner", "cs": "Modrý roh"}},
+        "score": null, "sets_won": null,
+        "fields": {"first_name": "Dana", "last_name": "Test"}
+      },
+      "placeholder_1": "Noch offen",
+      "placeholder_2": "",
+      "fields": {"weight_class": "Jugend -60 kg", "weight_limit": 60, "rounds": 3, "round_duration": 120, "rest_duration": 60},
+      "officials": [],
+      "result": null
+    }
+  ]
+}
+```
+
+### Datenschutz
+
+Private Werte stehen nur in den geschützten Bedien-Endpunkten, im WebSocket und
+in Exporten. Bei `auth.enabled: false` sind auch diese ohne Anmeldung erreichbar;
+private Werte sind dann im lokalen Netz lesbar.
+
+### Offene Punkte zur Abstimmung
+
+1. Freigabe: ein Schalter je Veranstaltung (`schedule_published`, Vorschlag) oder je Spiel.
+2. Soll der Spielplan `sport_profile` selbst enthalten (Vorschlag) oder auf die Live-Antwort verweisen?
+3. Siegart-Details wie „einstimmig“ oder „geteilt“: eigene Siegarten-IDs (Vorschlag) oder ein zusätzliches Textfeld?
+4. Abgesagte Kämpfe werden aus dem Plan entfernt (Vorschlag); ein eigener Status ist nicht vorgesehen.
+5. Versionierung: Mit der Umsetzung erscheint eine neue Minor-Version mit Eintrag unter
+   „Upgrade und API-Umstellung“.
+
 ## Upgrade und API-Umstellung
 
 Version 0.2.2 liefert die hier beschriebene Live-Ausgabe am bestehenden Endpunkt;

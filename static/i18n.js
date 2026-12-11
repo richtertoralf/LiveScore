@@ -708,7 +708,7 @@ export const translations = {
     "Sieger": "Vítěz",
     "Spielplan öffentlich freigeben": "Zveřejnit rozpis",
     "Stimmen der Punktrichter (optional)": "Hlasy bodových rozhodčích (volitelné)",
-    "Verein (optional)": "Klub (volitelné)",
+    "Verein (optional)": "Oddíl (volitelné)",
     "Zeit im Abschnitt (optional, mm:ss)": "Čas v části (volitelné, mm:ss)",
     "Zeitzone (optional, z. B. Europe/Berlin)": "Časové pásmo (volitelné, např. Europe/Prague)",
     "nicht öffentlich": "neveřejné",

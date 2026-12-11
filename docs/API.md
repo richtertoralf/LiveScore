@@ -1255,25 +1255,26 @@ Feldbezeichnungen sind noch nicht geprüft.
 `rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
 keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
 
-Siegarten (`result_methods`; de nach WKB, en nach WB, cs offen, weil die ČBA-Ordnung keine Siegarten nennt):
+Siegarten (`result_methods`; de nach WKB, en nach WB; für cs belegt die ČBA-Ordnung,
+čl. 16, nur die Kürzel des Kampfprotokolls, die Langtexte sind offen):
 
-| ID | de | en |
-|---|---|---|
-| `points` | Sieg nach Punkten (WP) | Win on points |
-| `rsc` | Sieg durch Abbruch (RSC) | Referee stops contest |
-| `rsc_i` | Sieg durch Verletzung (RSC-I) | Referee Stops Contest – Injury (RSC-I) |
-| `ko` | Sieg durch Niederschlag (KO) | Knockout |
-| `abandon` | Sieg durch Aufgabe (ABD) | Abandonment |
-| `disqualification` | Sieg durch Disqualifikation (DSQ) | Disqualification |
-| `walkover` | Sieg durch Walkover (WO) | Walkover |
-| `draw` | Unentschieden (DRAW) | Draw |
+| ID | de | en | cs (Kürzel) |
+|---|---|---|---|
+| `points` | Sieg nach Punkten (WP) | Win on points | WP |
+| `rsc` | Sieg durch Abbruch (RSC) | Referee stops contest | RSC |
+| `rsc_i` | Sieg durch Verletzung (RSC-I) | Referee Stops Contest – Injury (RSC-I) | RSC-I |
+| `ko` | Sieg durch Niederschlag (KO) | Knockout | KO |
+| `abandon` | Sieg durch Aufgabe (ABD) | Abandonment | ABD |
+| `disqualification` | Sieg durch Disqualifikation (DSQ) | Disqualification | DSQ |
+| `walkover` | Sieg durch Walkover (WO) | Walkover | WO |
+| `draw` | Unentschieden (DRAW) | Draw | N (remíza) |
 
 „Einstimmig“ und „geteilt“ sind keine eigenen Siegarten; das Stimmenverhältnis
 steht in `result.votes` (WKB § 74).
 
 Funktionen der Officials (`official_roles`; de nach WKB §§ 97 und 99, en nach WB 6.1.1,
-cs „ringový rozhodčí“ nach ČBA čl. 15): `referee` – Ringrichter / Referee / ringový
-rozhodčí; `judge` – Punktrichter / Judge / bodový rozhodčí (cs Vorschlag).
+cs nach ČBA čl. 15): `referee` – Ringrichter / Referee / ringový rozhodčí; `judge` –
+Punktrichter / Judge / bodový rozhodčí.
 
 ### Beispiel: Spielplan (Entwurf, synthetische Daten)
 
@@ -1319,7 +1320,7 @@ Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
       ],
       "result": {
         "winner_id": "alex-muster",
-        "method": {"id": "points", "labels": {"de": "Sieg nach Punkten (WP)", "en": "Win on points", "cs": ""}},
+        "method": {"id": "points", "labels": {"de": "Sieg nach Punkten (WP)", "en": "Win on points", "cs": "WP"}},
         "end_period": 3,
         "votes": {"alex-muster": 4, "ben-beispiel": 1}
       }
@@ -1374,7 +1375,7 @@ Mit der externen Grafik und dem Grafikdesign abgestimmt:
 
 Offen:
 
-- tschechische Bezeichnungen der Siegarten und die englischen und tschechischen
+- tschechische Langtexte der Siegarten und die englischen und tschechischen
   Feldbezeichnungen;
 - Versionierung: Mit der Umsetzung erscheint eine neue Minor-Version mit Eintrag
   unter „Upgrade und API-Umstellung“.

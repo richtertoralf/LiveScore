@@ -36,8 +36,10 @@ Im Checkout mit eingerichteter `.venv`:
 Die Tests prüfen unter anderem Speicherung und Wiederherstellung, erlaubte
 Spielaktionen, Score-Undo, die 2:1-Seitenwechsel-Invariante, Import/Export,
 Counter und Abschnitte, Auth, Request-Deduplizierung und API-Antworten.
-Dokumentationstests prüfen alle sechs vollständigen Live-Beispiele sowie den
-Score-Request aus `docs/API.md` mit echten API-Aufrufen.
+Dokumentationstests prüfen alle sechs vollständigen Live-Beispiele, den
+Score-Request und das Spielplan-Beispiel aus `docs/API.md` mit echten API-Aufrufen.
+Das Spielplan-Beispiel entsteht aus `examples/boxen-beispiel-2026.json`, einer
+synthetischen Boxveranstaltung ohne reale Personen; sie eignet sich auch für Proben.
 
 ## Browser- und Betriebsprüfungen
 
@@ -49,6 +51,7 @@ Score-Request aus `docs/API.md` mit echten API-Aufrufen.
 .venv/bin/python tests/browser_profiles_smoke.py
 .venv/bin/python tests/browser_standard_profiles_smoke.py
 .venv/bin/python tests/browser_reset_smoke.py
+.venv/bin/python tests/browser_schedule_smoke.py
 .venv/bin/python tests/deployment_smoke.py
 .venv/bin/python tests/auth_recovery_smoke.py
 ```
@@ -75,6 +78,12 @@ Korrektur, Dialogabbruch, konkurrierende Änderungen und direktes Wiederöffnen.
 `browser_profiles_smoke.py` prüft die vollständige GUI-Pflege ohne aktive Veranstaltung,
 Speicherkonflikte zwischen Admins, alle Sprachfelder und Operatorrechte, Übernahme einer
 Veranstaltungskopie, unabhängige Bibliotheksänderungen, Counterhistorien und Export.
+
+`browser_schedule_smoke.py` importiert die synthetische Boxveranstaltung und prüft in
+der Konfiguration Verein, Profilfelder, Kampfnummer, Wiegegewicht und Funktionen der
+Officials, die Freigabe des Alters im Veranstaltungsprofil sowie Ergebniserfassung
+und -korrektur auf einem 390 px breiten Bildschirm gegen den öffentlichen Spielplan
+und die Live-Antwort.
 
 Unter Windows sind manueller Start und Dateisperren implementiert;
 die bisher dokumentierten praktischen Prüfungen erfolgten unter Linux/Chromium.

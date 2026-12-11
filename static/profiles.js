@@ -33,6 +33,31 @@ function read() {
     for (const input of card.querySelectorAll('[data-text]')) counter.translations[input.dataset.profileLanguage][input.dataset.text] = input.value.trim();
     for (const key of ['label','warning_label','critical_label']) counter[key] = counter.translations.de[key] || (key === 'label' ? counter.label : '');
   }
+  for (const card of form.querySelectorAll('[data-field-id]')) {
+    const field = draft.fields.find(f => f.id === card.dataset.fieldId);
+    field.public = card.querySelector('[name=public]').checked;
+    for (const input of card.querySelectorAll(':scope > .profile-languages [data-text]')) field.translations[input.dataset.profileLanguage].label = input.value.trim();
+    for (const box of card.querySelectorAll('[data-option-id]')) {
+      const option = field.options.find(o => o.id === box.dataset.optionId);
+      for (const input of box.querySelectorAll('[data-text]')) option.labels[input.dataset.profileLanguage] = input.value.trim();
+    }
+  }
+  for (const card of form.querySelectorAll('[data-choice]')) {
+    const item = draft[card.dataset.choice].find(c => c.id === card.dataset.choiceId);
+    for (const input of card.querySelectorAll('[data-text]')) item.labels[input.dataset.profileLanguage] = input.value.trim();
+  }
+}
+const choiceLabels = item => Object.fromEntries(languages.map(lang => [lang,{label:item.labels[lang]}]));
+// Profilfelder, Siegarten und Funktionen: Texte und Sichtbarkeit sind änderbar, die IDs nicht.
+function profileValues() {
+  if (!draft.fields?.length && !draft.result_methods?.length && !draft.official_roles?.length) return '';
+  const choices = (key, title) => draft[key]?.length ? `<h3>${t(title)}</h3>${draft[key].map((item,index) => `<article class="profile-counter" data-choice="${key}" data-choice-id="${e(item.id)}"><h4>${e(item.id)}</h4>${languageInputs(choiceLabels(item),[['label','Bezeichnung',true]],`${key}-${index}`)}</article>`).join('')}` : '';
+  return `<h2>${t('Profilfelder')}</h2><p class="muted">${t('Bezeichnungen und Sichtbarkeit sind änderbar. Nicht öffentliche Werte erscheinen nie in der Live-API oder im Spielplan.')}</p>
+    <div id="profile-fields">${(draft.fields || []).map((field,index) => `<article class="profile-counter" data-field-id="${e(field.id)}"><h3>${e(field.id)}${field.unit ? ' (' + e(field.unit) + ')' : ''}</h3>
+      ${languageInputs(field.translations,[['label','Bezeichnung',true]],`field-${index}`)}
+      <label class="checkbox"><input name="public" type="checkbox" ${field.public ? 'checked' : ''}>${t('Öffentlich anzeigen')}</label>
+      ${(field.options || []).map((option,o) => `<div data-option-id="${e(option.id)}"><h4>${e(option.id)}</h4>${languageInputs(choiceLabels(option),[['label','Bezeichnung',true]],`field-${index}-option-${o}`)}</div>`).join('')}</article>`).join('')}</div>
+    ${choices('result_methods','Siegarten')}${choices('official_roles','Funktionen der Officials')}`;
 }
 function editor(app) {
   const state = app.state;
@@ -63,7 +88,7 @@ function editor(app) {
         <div class="form-grid"><div><label for="counter-${index}-warning_at">${t('Warnschwelle (optional)')}</label><input id="counter-${index}-warning_at" name="warning_at" type="number" min="0" step="1" value="${counter.warning_at ?? ''}"></div><div><label for="counter-${index}-critical_at">${t('Kritische Schwelle (optional)')}</label><input id="counter-${index}-critical_at" name="critical_at" type="number" min="0" step="1" value="${counter.critical_at ?? ''}"></div></div>
         <label class="checkbox"><input name="enabled" type="checkbox" ${counter.enabled ? 'checked' : ''}>${t('Zähler anzeigen und bedienen')}</label>
         <fieldset data-profile-structure><label class="checkbox"><input name="reset_each_period" type="checkbox" ${counter.reset_each_period ? 'checked' : ''}>${t('Beim nächsten Abschnitt auf null setzen')}</label><button type="button" data-profile="remove-counter" data-id="${e(counter.id)}">${t('Zähler entfernen')}</button></fieldset></article>`).join('')}</div>
-      <fieldset data-profile-structure><button type="button" data-profile="add-counter">${t('Zähler hinzufügen')}</button></fieldset>` : `<p>${t('Ohne Sportprofil wird ein Wettkampf ohne zusätzliche Abschnittssteuerung und Zähler erfasst.')}</p>`}
+      <fieldset data-profile-structure><button type="button" data-profile="add-counter">${t('Zähler hinzufügen')}</button></fieldset>${profileValues()}` : `<p>${t('Ohne Sportprofil wird ein Wettkampf ohne zusätzliche Abschnittssteuerung und Zähler erfasst.')}</p>`}
       <div class="stack profile-buttons"><button type="submit" class="primary" id="profile-apply" data-disabled="${!state.event}">${t('Für Veranstaltung übernehmen')}</button>
       ${draft ? `<button type="button" data-profile="save" data-action="profile-save">${selectedEntry ? t('Bibliotheksprofil speichern') : t('In Bibliothek speichern')}</button>` : ''}
       ${selectedEntry ? `<button type="button" data-profile="copy">${t('Als neues Profil bearbeiten')}</button><button type="button" data-profile="delete" data-action="profile-delete">${t('Aus Bibliothek löschen')}</button>` : ''}
@@ -117,7 +142,9 @@ function editor(app) {
 }
 function load(app) {
   const state = app.state;
-  draft = source === 'none' ? null : source === 'event' ? state.live.sport_profile || fresh() : library?.profiles.find(p => 'library:'+p.id === source)?.profile || library?.event_profiles.find(p => 'event:'+p.id === source)?.profile || fresh();
+  // The public live profile omits private field definitions; the event copy keeps all of them.
+  const eventProfile = state.live.sport_profile && {...state.live.sport_profile, fields:state.event?.sport_profile?.fields || []};
+  draft = source === 'none' ? null : source === 'event' ? eventProfile || fresh() : library?.profiles.find(p => 'library:'+p.id === source)?.profile || library?.event_profiles.find(p => 'event:'+p.id === source)?.profile || fresh();
   draft = draft ? structuredClone(draft) : null;
   formRevision = state.revision; formLibraryRevision = library.revision; formContext = {event_id:state.active_event_id,selection_token:state.selection_token};
   dirty = false; editor(app); app.controls();

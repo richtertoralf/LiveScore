@@ -19,14 +19,25 @@ an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile un
    Anlegen und Importieren aktivieren die Veranstaltung nicht automatisch.
 2. Unter **Konfiguration** Ort, Score-Bezeichnung und Play Areas festlegen.
    Eine Play Area kann etwa „Field 1“, „Table 1“ oder „Ring A“ heißen.
-3. Teilnehmer mit Namen, optional Kurznamen und Ländercodes erfassen.
-   Ländercodes sind zweistellig, etwa `CZ` oder `DE`.
+3. Teilnehmer mit Namen, optional Kurznamen, Ländercodes und Verein erfassen.
+   Ländercodes sind zweistellig, etwa `CZ` oder `DE`. Legt das Sportprofil Felder
+   fest, etwa Größe oder Auslage beim Boxen, erscheinen sie im selben Formular;
+   als „nicht öffentlich“ markierte Werte wie das Geburtsdatum erscheinen nie in der
+   Live-API oder im öffentlichen Spielplan. Leere Felder bleiben leer.
 4. Referees erfassen und den Spielen als Officials zuweisen. Der Spiel-Editor
    bietet drei optionale Plätze; bei importierten Spielen mit mehr Officials
    bleiben alle Zuweisungen bearbeitbar.
-5. Spiele mit Datum, Uhrzeit, Play Area, optional Turnierphase und Runde anlegen.
-   Spiele müssen im Veranstaltungszeitraum liegen. Offene Paarungen dürfen
-   Platzhalter tragen; sie werden vor Spielbeginn manuell festgelegt.
+5. Spiele mit Datum, Uhrzeit, Play Area, optional Kampf- bzw. Spielnummer,
+   Turnierphase und Runde anlegen. Spiele müssen im Veranstaltungszeitraum liegen.
+   Offene Paarungen dürfen Platzhalter tragen; sie werden vor Spielbeginn manuell
+   festgelegt. Profilfelder des Spiels (etwa Gewichtsklasse) und kampfbezogene Werte
+   je Teilnehmer (etwa das Wiegegewicht) stehen im selben Formular; Teilnehmer 1 und 2
+   meinen die Paarung, nicht die Bildschirmseite. Legt das Profil Funktionen fest,
+   etwa Ringrichter und Punktrichter, wird sie je Official gewählt.
+6. Den öffentlichen Spielplan unter **Veranstaltung** mit **Spielplan öffentlich
+   freigeben** freischalten, sobald er gezeigt werden darf; optional die Zeitzone
+   angeben, etwa `Europe/Berlin`. Abgesagte Spiele aus dem Plan entfernen; die
+   Nummern der übrigen bleiben.
 
 Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben dabei erhalten.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
@@ -65,19 +76,28 @@ laden**, prüfen und erneut bearbeiten.
 5. Bei Bedarf eine **Abschnittspause** setzen oder **Seitenwechsel** nutzen.
    Beide wirken für alle Browser. Score-Korrekturen und Undo bleiben in der Pause möglich.
 6. **Spiel Ende** öffnet die Endstandprüfung. Erst **Ergebnis bestätigen** beendet
-   das Spiel. Bei zwischenzeitlichen Änderungen durch einen anderen Bediener
-   muss der neue Stand erneut geprüft werden.
+   das Spiel. Legt das Profil Siegarten fest, etwa beim Boxen, werden dort Sieger,
+   Siegart, Abschnitt des Kampfendes und optional die Zeit im Abschnitt sowie die
+   Stimmen der Wertungsrichter erfasst. Steht die Entscheidung noch nicht fest, beide
+   leer lassen: Das Spiel endet ohne Ergebnis, das danach mit **Ergebnis erfassen**
+   eingetragen wird. LiveScore ermittelt keinen Sieger. Bei zwischenzeitlichen Änderungen durch einen
+   anderen Bediener muss der neue Stand erneut geprüft werden.
 7. Nächstes Spiel auswählen. Ergebnisse bleiben im Spielplan erhalten.
 
 **L/R bezeichnet links/rechts im Programmbild oder Overlay.** Ein Seitenwechsel
 vertauscht die Darstellung; Namen, Scores, Satzgewinne, Länder, Rollen und Zähler bleiben beim Teilnehmer.
+
+Ein bestätigtes Ergebnis lässt sich mit **Ergebnis bearbeiten** korrigieren, ohne
+das Spiel wieder zu öffnen; für ein früheres Spiel zuerst **Beendete Spiele anzeigen**
+und das Spiel auswählen.
 
 Wurde ein Spiel versehentlich beendet, lässt es sich mit **Spiel wieder öffnen**
 nach Bestätigung fortsetzen. Frühere Spiele sind über **Beendete Spiele anzeigen**
 erneut auswählbar, sofern kein anderes Spiel vorbereitet oder aktiv ist.
 Punkte einschließlich Abschnittshistorie, Satzstand, Seiten, Abschnitt und Zähler bleiben erhalten; der Wettkampf ist sofort
 wieder **LIVE** und bedienbar. Eine zuvor gesetzte Abschnittspause wurde durch das
-Spielende beendet und muss gegebenenfalls erneut gesetzt werden.
+Spielende beendet und muss gegebenenfalls erneut gesetzt werden. Das bestätigte
+Ergebnis entfällt beim Wiederöffnen und wird beim erneuten Beenden wieder erfasst.
 
 ## Einzelnes Spiel korrigieren
 

@@ -105,9 +105,12 @@ class LiveMetadataTest(unittest.TestCase):
         self.assertEqual(live['round'], dict(code='group_a', name='Gruppe A', label_en='Group A'))
         self.assertEqual(live['period_info'], dict(number=1, total=2, intermission=False, code='not_started', label_en='Half 1', labels=dict(de='1. Halbzeit',en='Half 1',cs='1. Poločas'),period_labels=dict(de='1. Halbzeit',en='Half 1',cs='1. Poločas')))
         self.assertEqual(live['officials'], [
-            dict(id='luis-ramon-perez-macias', name='Luis Ramon Pérez Macias', country_code='ES', position=1, role='referee', role_label_en='Referee'),
-            dict(id='bennet-kruekemeier', name='Bennet Krükemeier', country_code='DE', position=2, role='referee', role_label_en='Referee'),
-            dict(id='juan-carlos-paule', name='Juan Carlos Paule', country_code='ES', position=3, role='referee', role_label_en='Referee'),
+            dict(id='luis-ramon-perez-macias', name='Luis Ramon Pérez Macias', country_code='ES', position=1, role='referee', role_label_en='Referee',
+                 role_labels=dict(de='Schiedsrichter', en='Referee', cs='Rozhodčí')),
+            dict(id='bennet-kruekemeier', name='Bennet Krükemeier', country_code='DE', position=2, role='referee', role_label_en='Referee',
+                 role_labels=dict(de='Schiedsrichter', en='Referee', cs='Rozhodčí')),
+            dict(id='juan-carlos-paule', name='Juan Carlos Paule', country_code='ES', position=3, role='referee', role_label_en='Referee',
+                 role_labels=dict(de='Schiedsrichter', en='Referee', cs='Rozhodčí')),
         ])
         self.assertIsNone(live['left'])
 

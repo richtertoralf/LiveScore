@@ -10,9 +10,9 @@ Spielplan mit 6 Teilnehmern, 6 Referees und 14 Spielen. Es ist kein Ergebnisarch
 |---|---|
 | `schema_version` | unterstützte Formatversion: `1` |
 | `revision` | Änderungszähler innerhalb dieser Veranstaltung |
-| `event` | Name, Zeitraum, Ort, Logo-Pfad, Score-Bezeichnung, optional Sportprofil |
+| `event` | Name, Zeitraum, Ort, Logo-Pfad, Score-Bezeichnung, optional Sportprofil, Spielplanfreigabe und Zeitzone |
 | `play_areas` | Wettkampfflächen mit stabiler ID und freier Bezeichnung |
-| `participants` | Teilnehmer mit ID, Name, optional Kurzname, Land und Logo-Pfad |
+| `participants` | Teilnehmer mit ID, Name, optional Kurzname, Land, Verein, Logo-Pfad und Profilfeldwerten |
 | `referees` | Referees mit ID, Name und optional Land |
 | `matches` | Spielplan, Paarungen, Officials und Spielzustand |
 | `active_match_id` | ausgewähltes Spiel oder `null` |
@@ -28,8 +28,16 @@ Ein Match enthält Planfelder wie `id`, `date`, `time`, `play_area_id`,
 `participant_1`, `participant_2`, Platzhalter und `officials` als geordnete Liste
 von Referee-IDs. `stage` beschreibt die Turnierphase, `round` die Gruppe oder
 Spielrunde. `stage_label` und `round_label` sind optionale englische Anzeigetexte.
+`order` ist die optionale Kampf- bzw. Spielnummer (ganze Zahl ab 1). `fields` enthält
+Werte der Spielfelder, `participant_fields` kampfbezogene Teilnehmerwerte je
+Teilnehmer-ID und `official_roles` die Funktion je Referee-ID; siehe
+[Profilfelder und Ergebnisse](#profilfelder-und-ergebnisse).
 Hinzu kommen `status`, `side_l`, `side_r`, `scores`, `control_revision`, `period`,
-`intermission`, `counters`, `period_scores` und `sets_won`.
+`intermission`, `counters`, `period_scores`, `sets_won` und `result`.
+
+`event.schedule_published` (Standard `false`) gibt den öffentlichen Spielplan frei.
+`event.timezone` ist optional ein IANA-Name wie `Europe/Berlin` für Datum und Uhrzeit
+des Spielplans.
 
 Länder werden als zweistellige Codes für ISO 3166-1 Alpha-2 geführt, etwa `CZ`,
 `DE`, `KZ` und `GR`; ohne Angabe steht `""`. Eingaben werden getrimmt und
@@ -61,7 +69,8 @@ löst die Zuordnung bereits in `left` und `right` auf; siehe [API](API.md).
 | Vorbereitung zurücknehmen | `ready → scheduled` |
 | Starten | `ready → live` |
 | Abschnittspause setzen/aufheben | Status bleibt `live`, `intermission` wird geändert |
-| Ergebnis bestätigen | `live/paused → finished` |
+| Spiel beenden, optional mit Ergebnis | `live/paused → finished` |
+| Ergebnis bestätigen oder korrigieren | Status bleibt `finished` |
 | Wiederöffnen | `finished → live` |
 | Einzelnes Spiel zurücksetzen | `ready/live/paused/finished → scheduled` |
 
@@ -71,6 +80,9 @@ Seitenzuordnung und Scores von null. Score, Counter und Undo sind nur bei
 Auswählbar sind geplante oder beendete Spiele, solange kein anderes Spiel
 `ready`, `live` oder `paused` ist. `idle` ist ein API-Zustand ohne ausgewähltes Spiel,
 kein gespeicherter Match-Status.
+
+`result` gibt es nur bei `finished`. Wiederöffnen und Zurücksetzen entfernen es;
+beim erneuten Beenden wird das Ergebnis wieder bestätigt.
 
 `paused` wird ausschließlich als gespeicherter Bestandszustand unterstützt.
 Die bisherigen `pause`-/`resume`-API-Aktionen sind entfernt. Die aufbereitete Live-Ausgabe stellt `paused` als `live` dar; der rohe State
@@ -120,6 +132,38 @@ verwenden zunächst `sport: "generic"`; der sichtbare Name steht in `translation
 `scope: "participant"`. Warnschwellen sind Anzeigehilfen, keine Obergrenzen
 und keine automatische Sportregel. Wenn beide Schwellen gesetzt sind, muss
 `warning_at` kleiner als `critical_at` sein.
+
+### Profilfelder und Ergebnisse
+
+`sport_profile.fields` legt sportartspezifische Angaben fest, etwa Gewichtsklasse,
+Größe oder Wiegegewicht; `result_methods` und `official_roles` legen Siegarten und
+Funktionen der Officials fest. Bedeutung und Ausgabe der Definitionen beschreibt
+[API.md](API.md#profilfelder-siegarten-und-funktionen). Gespeichert wird so:
+
+```json
+{
+  "participants": [{"id": "alex-muster", "name": "Alex Muster", "club": "BC Musterstadt",
+                    "fields": {"birth_date": "2004-03-02", "height": 178, "stance": "orthodox"}}],
+  "matches": [{"id": "bout-01", "order": 1,
+               "fields": {"weight_limit": 75, "weight_limit_type": "max"},
+               "participant_fields": {"alex-muster": {"weigh_in": 74.2}},
+               "official_roles": {"ref-1": "referee", "judge-1": "judge"},
+               "result": {"winner_id": "alex-muster", "method": "points", "end_period": 3,
+                          "end_time": null, "votes": {"alex-muster": 4, "ben-beispiel": 1}}}]
+}
+```
+
+Jeder Wert braucht eine Definition mit passendem Ziel: `participant` für
+`participants[].fields`, `match` für `matches[].fields`, `match_participant` für
+`participant_fields`. `number` speichert eine JSON-Zahl, `date` ein ISO-Datum,
+`text` einen Text bis 200 Zeichen und `choice` die ID einer Option. Für `age`
+wird nichts gespeichert; das Alter entsteht beim Lesen aus dem Quelldatum.
+`participant_fields` ist je Teilnehmer-ID gespeichert, nie je Bildschirmseite;
+`official_roles` gilt nur für Officials des Spiels. Im Ergebnis gehören `winner_id`
+und die Schlüssel von `votes` zur Paarung, `method` zu `result_methods`;
+Sieger oder Siegart ist erforderlich. Ein Wert, der zu keiner Definition passt,
+wird abgewiesen. Eine Profiländerung, die gespeicherte Werte ungültig machen würde,
+etwa durch Entfernen einer verwendeten Definition, wird ebenfalls abgewiesen.
 
 ### Punkte und Satzstand
 
@@ -182,8 +226,10 @@ neu initialisiert. Erfasste Werte werden niemals durch Profilpflege gelöscht.
 
 Ohne Profil gelten ein Abschnitt und keine Zähler. Fehlende optionale Felder
 werden kompatibel ergänzt: `referees`/`officials` als leere Listen,
-`period` als `1`, `counters` als `{}`, `intermission` als `false` und zusätzliche
-Phasen-/Rundenlabels als `""`. Die Schema-Version bleibt 1;
+`period` als `1`, `counters` als `{}`, `intermission` als `false`, zusätzliche
+Phasen-/Rundenlabels und `club` als `""`, `fields`, `participant_fields` und
+`official_roles` als `{}`, `order`, `result` und `timezone` als `null`,
+`schedule_published` als `false`. Die Schema-Version bleibt 1;
 unbekannte Versionen werden abgewiesen.
 
 ### Mehrsprachigkeit und Bibliothek

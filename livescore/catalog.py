@@ -149,13 +149,18 @@ class Catalog(Service):
                     stream_id=self.stream_id, stream_revision=self.stream_revision,
                     profile_library_revision=self.profiles.revision)
 
+    def source(self):
+        return dict(available=True, instance_id=self.stream_id, revision=self.stream_revision,
+                    event_id=self.selection.active_event_id,
+                    selection_token=str(self.selection.selection_token))
+
     def live(self):
         result = super().live()
-        result['source'] = dict(available=True, instance_id=self.stream_id,
-                                revision=self.stream_revision,
-                                event_id=self.selection.active_event_id,
-                                selection_token=str(self.selection.selection_token))
+        result['source'] = self.source()
         return result
+
+    def schedule(self):
+        return dict(source=self.source(), **super().schedule())
 
     async def profile_apply(self, operation, command):
         signature = hashlib.sha256(('profile/' + operation + command.model_dump_json()).encode()).hexdigest()

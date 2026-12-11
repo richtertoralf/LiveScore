@@ -40,8 +40,9 @@ Ein vollständiger Lauf, auch in einer frischen Kopie ohne `.venv`:
 tools/check.sh
 ```
 
-Das Skript verwendet `$PYTHON`, sonst `.venv/bin/python`. Fehlt die `.venv`, legt
-es sie mit `python3` an und installiert `requirements-dev.txt`; dafür wird PyPI
+Die Tests laufen immer mit `.venv/bin/python`, weil Status- und Deployment-Tests die
+`.venv` des Repositorys verwenden. Fehlt sie, legt das Skript sie mit `$PYTHON`
+(Standard `python3`) an und installiert `requirements-dev.txt`; dafür wird PyPI
 benötigt. Eine vorhandene `.venv` bleibt unverändert. Weitere Argumente gehen an
 `unittest`. Browser- und Betriebsprüfungen gehören nicht dazu.
 

@@ -32,7 +32,7 @@ function resultForm(state, match) {
     <div class="form-grid"><div><label for="result-period">${e(profileText(profile,'period_label') || t('Abschnitt'))}</label><input id="result-period" name="end_period" type="number" min="1" max="${profile.periods}" step="1" value="${result?.end_period ?? match.period}"></div>
     <div><label for="result-time">${t('Zeit im Abschnitt (optional, mm:ss)')}</label><input id="result-time" name="end_time" pattern="[0-9]{1,2}:[0-5][0-9]" placeholder="1:35" value="${seconds == null ? '' : `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}"></div></div>
     ${resultMode === 'finish' ? `<p class="muted">${t('Ohne Sieger und Siegart endet das Spiel ohne Ergebnis; es lässt sich danach erfassen.')}</p>` : ''}
-    <p class="muted">${t('Stimmen der Wertungsrichter (optional)')}</p><div class="form-grid">${sides.map((p,index) => `<div><label for="result-votes-${index}">${e(p.name)}</label><input id="result-votes-${index}" data-votes="${e(p.id)}" type="number" min="0" step="1" value="${result?.votes?.[p.id] ?? ''}"></div>`).join('')}</div>`;
+    <p class="muted">${t('Stimmen der Punktrichter (optional)')}</p><div class="form-grid">${sides.map((p,index) => `<div><label for="result-votes-${index}">${e(p.name)}</label><input id="result-votes-${index}" data-votes="${e(p.id)}" type="number" min="0" step="1" value="${result?.votes?.[p.id] ?? ''}"></div>`).join('')}</div>`;
 }
 function readResult() {
   const form = $('#result-form');

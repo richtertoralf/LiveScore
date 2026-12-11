@@ -78,7 +78,7 @@ laden**, prüfen und erneut bearbeiten.
 6. **Spiel Ende** öffnet die Endstandprüfung. Erst **Ergebnis bestätigen** beendet
    das Spiel. Legt das Profil Siegarten fest, etwa beim Boxen, werden dort Sieger,
    Siegart, Abschnitt des Kampfendes und optional die Zeit im Abschnitt sowie die
-   Stimmen der Wertungsrichter erfasst. Steht die Entscheidung noch nicht fest, beide
+   Stimmen der Punktrichter erfasst. Steht die Entscheidung noch nicht fest, beide
    leer lassen: Das Spiel endet ohne Ergebnis, das danach mit **Ergebnis erfassen**
    eingetragen wird. LiveScore ermittelt keinen Sieger. Bei zwischenzeitlichen Änderungen durch einen
    anderen Bediener muss der neue Stand erneut geprüft werden.

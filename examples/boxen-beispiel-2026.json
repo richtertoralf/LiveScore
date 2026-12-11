@@ -355,7 +355,7 @@
               "label": "Altersklasse"
             },
             "en": {
-              "label": "Age class"
+              "label": "Age category"
             },
             "cs": {
               "label": "Věková kategorie"
@@ -415,10 +415,10 @@
               "label": "Dauer der Rundenpause"
             },
             "en": {
-              "label": "Rest between rounds"
+              "label": "Rest period"
             },
             "cs": {
-              "label": "Přestávka mezi koly"
+              "label": "Pauza mezi koly"
             }
           }
         },
@@ -435,7 +435,7 @@
               "label": "Wiegegewicht"
             },
             "en": {
-              "label": "Weigh-in weight"
+              "label": "Official weight"
             },
             "cs": {
               "label": "Hmotnost při vážení"

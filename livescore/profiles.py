@@ -180,11 +180,11 @@ def boxing_fields():
         field('weight_limit_type', 'match', 'choice', ('Art der Grenze', 'Limit type', 'Typ limitu'), options=(
             ('max', 'bis', 'up to', 'do'),
             ('min', 'über', 'over', 'nad'))),
-        field('age_class', 'match', 'text', ('Altersklasse', 'Age class', 'Věková kategorie')),
+        field('age_class', 'match', 'text', ('Altersklasse', 'Age category', 'Věková kategorie')),
         field('rounds', 'match', 'number', ('Rundenzahl', 'Number of rounds', 'Počet kol')),
         field('round_duration', 'match', 'number', ('Rundendauer', 'Round duration', 'Délka kola'), unit='s'),
-        field('rest_duration', 'match', 'number', ('Dauer der Rundenpause', 'Rest between rounds', 'Přestávka mezi koly'), unit='s'),
-        field('weigh_in', 'match_participant', 'number', ('Wiegegewicht', 'Weigh-in weight', 'Hmotnost při vážení'), unit='kg'),
+        field('rest_duration', 'match', 'number', ('Dauer der Rundenpause', 'Rest period', 'Pauza mezi koly'), unit='s'),
+        field('weigh_in', 'match_participant', 'number', ('Wiegegewicht', 'Official weight', 'Hmotnost při vážení'), unit='kg'),
     ]
 
 

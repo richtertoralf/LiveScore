@@ -1301,7 +1301,7 @@ Vor der bestätigten Paarung sind `score` und `sets_won` `null`.
 | `method` | `{id, labels}` aus `sport_profile.result_methods`, sonst `null` |
 | `end_period` | Abschnitt, in dem der Wettkampf endete, sonst `null` |
 | `end_time` | bei vorzeitigem Ende: Sekunden seit Beginn von `end_period`; sonst fehlt das Feld |
-| `votes` | Stimmen der Wertungsrichter je Teilnehmer-ID, etwa `{"a": 4, "b": 1}`; sonst fehlt das Feld |
+| `votes` | Stimmen der Punktrichter je Teilnehmer-ID, etwa `{"a": 4, "b": 1}`; sonst fehlt das Feld |
 
 LiveScore ermittelt keinen Sieger, misst keine Zeit und zählt keine Stimmen. Das
 Ergebnis ist, was der Bediener beim Spielende oder danach bestätigt (siehe
@@ -1344,8 +1344,12 @@ sind dort änderbar. Bestehende Installationen behalten ihr Bibliotheksprofil; s
 [Upgrade](#upgrade-und-api-umstellung).
 Bezeichnungen mit Beleg folgen den DBV-Wettkampfbestimmungen (WKB, Stand 01.11.2026),
 den World Boxing Competition Rules (WB, Februar 2024) und dem ČBA Soutěžní řád 2025.
-Die übrigen deutschen Bezeichnungen sowie die englischen und tschechischen
-Feldbezeichnungen sind Vorschläge und noch nicht fachlich geprüft.
+Belegt sind bei den Feldern im Englischen Weight category, Weight limit, Number of
+rounds, Round duration, Rest period, Age category und Official weight (WB), im
+Tschechischen Váhová kategorie, Váhový limit, Počet kol, Délka kola, Pauza mezi koly
+und Věková kategorie (ČBA). Die übrigen Bezeichnungen sind Vorschläge, darunter die
+Optionen der Auslage und der Art der Grenze; WB führt dafür „Under (Max limit)“ und
+„Over (Min limit)“.
 
 | ID | Ziel | Typ | Einheit | öffentlich | Bezeichnung (de) |
 |---|---|---|---|---|---|
@@ -1724,7 +1728,7 @@ Beispielwerte.
             "label": "Altersklasse"
           },
           "en": {
-            "label": "Age class"
+            "label": "Age category"
           },
           "cs": {
             "label": "Věková kategorie"
@@ -1784,10 +1788,10 @@ Beispielwerte.
             "label": "Dauer der Rundenpause"
           },
           "en": {
-            "label": "Rest between rounds"
+            "label": "Rest period"
           },
           "cs": {
-            "label": "Přestávka mezi koly"
+            "label": "Pauza mezi koly"
           }
         }
       },
@@ -1804,7 +1808,7 @@ Beispielwerte.
             "label": "Wiegegewicht"
           },
           "en": {
-            "label": "Weigh-in weight"
+            "label": "Official weight"
           },
           "cs": {
             "label": "Hmotnost při vážení"

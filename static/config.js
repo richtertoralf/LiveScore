@@ -1,5 +1,6 @@
-import { t, roleText } from './i18n.js';
+import { t, roleText, errorText } from './i18n.js';
 import { $, escape as e, Connection, uuid, message } from './common.js';
+import { csrfHeaders } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
 const definitions = {
   event: {title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['location',t('Ort'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
@@ -8,7 +9,7 @@ const definitions = {
   referees: {title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]},
   matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
 };
-let initialized = false, selectionToken = null, fieldSignature = null;
+let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
 const app = new Connection(render);
 function selectOptions(kind, state) {
   return '<option value="">'+(kind === 'people' ? t('Noch offen') : t('Bitte wählen'))+'</option>' + (kind === 'people' ? state.participants : state.play_areas).map(i => `<option value="${e(i.id)}">${e(i.name || i.label)}</option>`).join('');
@@ -37,7 +38,7 @@ function render(state) {
   renderProfiles(app, state);
   if (selectionToken !== state.selection_token) {
     if (document.querySelector('form[data-dirty]')) message(t('Veranstaltung wurde gewechselt. Ungespeicherte Formulare wurden geschlossen.'));
-    initialized = false; selectionToken = state.selection_token;
+    initialized = false; selectionToken = state.selection_token; showCsv(null);
   }
   const signature = JSON.stringify(state.event?.sport_profile ? [state.event.sport_profile.fields, state.event.sport_profile.official_roles] : null);
   if (signature !== fieldSignature) {
@@ -55,16 +56,18 @@ function render(state) {
     Object.keys(definitions).forEach(kind => fill(kind, kind === 'event' ? state.event : null, state));
   }
   const active = state.matches.find(m => m.id === state.active_match_id);
-  const locked = active && ['ready','live','paused'].includes(active.status);
-  $('#config-status').textContent = locked ? t('Veranstaltungsdetails gesperrt: Spiel ist vorbereitet oder läuft.') : t('Änderungen werden beim Speichern sofort für alle Bediener wirksam.');
-  document.querySelectorAll('#forms fieldset').forEach(f => f.disabled = !!locked);
+  const running = active && ['ready','live','paused'].includes(active.status);
+  // Während eines Spiels bleiben nur dieses Spiel, seine Teilnehmer und Officials sowie Veranstaltung und Play Areas gesperrt.
+  const locked = {participants:new Set(running ? [active.participant_1, active.participant_2] : []), referees:new Set(running ? active.officials : [])};
+  $('#config-status').textContent = running ? t('Ein Spiel ist vorbereitet oder läuft: Veranstaltung, Play Areas sowie Teilnehmer und Officials dieses Spiels sind bis zum Spielende gesperrt.') : t('Änderungen werden beim Speichern sofort für alle Bediener wirksam.');
+  document.querySelectorAll('#forms form').forEach(f => f.querySelector('fieldset').disabled = !!running && ['event','play-areas'].includes(f.dataset.kind));
   for (const [kind, def] of Object.entries(definitions)) {
     const form = $(`form[data-kind="${kind}"]`);
     if (!form.dataset.dirty) {
       if (kind === 'event') fill(kind, state.event, state);
       else fill(kind, state[def.key].find(item => item.id === form.elements.namedItem('id').value), state);
     }
-    if (def.key) $(`#list-${kind}`).innerHTML = state[def.key].map(i => `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${kind === 'matches' && i.status !== 'scheduled' ? 'disabled' : ''}>${i.order ? '#' + e(i.order) + ' · ' : ''}${e(i.name || i.label || `${i.date} ${i.time.slice(0,5)} · ${i.round || i.id}`)}${i.status ? ' · ' + e(t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status])) : ''}</button>`).join('');
+    if (def.key) $(`#list-${kind}`).innerHTML = state[def.key].map(i => `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${(kind === 'matches' && i.status !== 'scheduled') || locked[kind]?.has(i.id) ? 'disabled' : ''}>${i.order ? '#' + e(i.order) + ' · ' : ''}${e(i.name || i.label || `${i.date} ${i.time.slice(0,5)} · ${i.round || i.id}`)}${i.status ? ' · ' + e(t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status])) : ''}</button>`).join('');
   }
 }
 function fill(kind, item, state = app.state) {
@@ -132,4 +135,49 @@ $('#forms').addEventListener('submit', async event => {
   const success = await app.send(`config/${kind}`,{data},Number(form.dataset.revision),{event_id:form.dataset.eventId,selection_token:form.dataset.selectionToken});
   if (success) { fill(kind,kind === 'event' ? app.state.event : null); render(app.state); app.controls(); message(t('Gespeichert.')); }
   else if (Number(form.dataset.revision) !== app.state.revision) message(t('Daten wurden zwischenzeitlich geändert. Eintrag erneut aus der Liste laden, Änderungen prüfen und speichern.'));
+});
+
+// CSV-Listen (#33): Vorschau prüfen, erst danach übernehmen; die Datei bleibt bis dahin im Browser.
+function showCsv(upload) {
+  csvUpload = upload; const box = $('#csv-preview');
+  if (!upload) { box.hidden = true; box.innerHTML = ''; document.querySelectorAll('[data-csv]').forEach(input => { input.value = ''; }); return; }
+  const {kind, name, report} = upload, line = item => `${t('Zeile')} ${item.line}`;
+  const title = `<h3>${e(t(kind === 'participants' ? 'Teilnehmer' : 'Spielplan'))} · ${e(name)}</h3>`;
+  const discard = `<button type="button" data-csv-discard>${t('Verwerfen')}</button>`;
+  if (report.errors.length) {
+    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${report.errors.map(error => `<li>${line(error)}${error.column ? ' · ' + e(error.column) : ''}${error.value ? ` „${e(error.value)}“` : ''}: ${e(errorText(error.message))}</li>`).join('')}</ul>${discard}`;
+  } else {
+    const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
+    box.innerHTML = title + `<p>${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')} · ${report.unchanged} ${t('unverändert')}</p>`
+      + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p><ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>` : '')
+      + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '')
+      + (report.created.length || report.changed.length ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;
+  }
+  box.hidden = false; $('#csv-import').open = true; app.controls();
+}
+document.querySelectorAll('[data-csv]').forEach(input => input.addEventListener('change', async () => {
+  const file = input.files[0], state = app.state; message('');
+  if (!file || !state?.active_event_id) return;
+  if (file.size > 2 * 1024 * 1024) { showCsv(null); message(t('Datei ist größer als 2 MiB.')); return; }
+  let content;
+  try { content = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()); }
+  catch { showCsv(null); message(t('Datei ist nicht UTF-8. In Excel als „CSV UTF-8“ speichern.')); return; }
+  // Auswahl leeren, damit dieselbe korrigierte Datei erneut gewählt werden kann; der Inhalt bleibt bis zur Übernahme hier.
+  document.querySelectorAll('[data-csv]').forEach(other => { other.value = ''; });
+  try {
+    const response = await fetch(`/api/v1/csv/${input.dataset.csv}/preview`, {method:'POST', headers:csrfHeaders(), body:JSON.stringify({event_id:state.active_event_id, selection_token:state.selection_token, content})});
+    const data = await response.json();
+    if (response.status === 401) { location.replace('/login'); return; }
+    if (!response.ok) { showCsv(null); message(errorText(data.detail)); return; }
+    showCsv({kind:input.dataset.csv, name:file.name, content, report:data});
+  } catch { showCsv(null); message(t('Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
+}));
+$('#csv-preview').addEventListener('click', async event => {
+  const button = event.target.closest('button'); if (!button || !csvUpload) return;
+  if (button.dataset.csvDiscard !== undefined) { showCsv(null); message(''); return; }
+  if (button.dataset.action !== 'csv-confirm') return;
+  const {kind, content, report} = csvUpload;
+  const success = await app.send(`csv/${kind}`, {content, preview_token:report.preview_token});
+  showCsv(null);
+  if (success) message(`${t('Import übernommen.')} ${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')}`);
 });

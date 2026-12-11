@@ -255,6 +255,89 @@ def snapshot(state):
     return data
 
 
+def running_match(state):
+    """Das vorbereitete oder laufende Spiel; None, solange keines aktiv ist."""
+    match = current_match(state)
+    return match if match and match.status in ("ready", "live", "paused") else None
+
+
+def change_profile(state, profile):
+    old = state.event.sport_profile
+    if structure(old) != structure(profile):
+        if any(m.status != 'scheduled' for m in state.matches):
+            raise Conflict('Erfassungsstruktur ist nach Vorbereitung oder Spielbeginn festgelegt. Bezeichnungen und Anzeigeoptionen bleiben bearbeitbar.')
+        # Only unstarted matches: replace empty initialized histories, never real results.
+        if any(value for m in state.matches for values in m.counters.values()
+               for history in values.values() for value in history.values()):
+            raise Conflict('Vorhandene Counterwerte dürfen durch Profiländerungen nicht verloren gehen.')
+        for match in state.matches:
+            match.counters = {}
+            match.period_scores = {}
+            match.sets_won = {}
+            initialize_period(match, profile)
+    state.event.sport_profile = profile
+
+
+def store(state, kind, data):
+    """Einen Konfigurationseintrag speichern; gemeinsamer Weg für Formulare und CSV-Import.
+
+    Während ein Spiel vorbereitet ist oder läuft, bleiben Veranstaltung, Play Areas sowie
+    Teilnehmer und Officials dieses Spiels gesperrt; alles andere bleibt bearbeitbar."""
+    running = running_match(state)
+    if running and kind in ("event", "play-areas"):
+        raise Conflict("Konfiguration ist während eines vorbereiteten oder laufenden Spiels gesperrt.")
+    if kind == "event":
+        item = Event.model_validate(data)
+        if state.event:
+            if "sport_profile" not in item.model_fields_set:
+                item.sport_profile = state.event.sport_profile
+            # Ältere Clients kennen Freigabe und Zeitzone nicht und dürfen sie nicht zurücksetzen.
+            for key in ("schedule_published", "timezone"):
+                if key not in item.model_fields_set:
+                    setattr(item, key, getattr(state.event, key))
+            change_profile(state, item.sport_profile)
+        state.event = item
+        return
+    model, key = {"play-areas": (PlayArea, "play_areas"),
+                  "participants": (Participant, "participants"),
+                  "referees": (Referee, "referees"),
+                  "matches": (MatchPlan, "matches")}[kind]
+    item = model.model_validate(data)
+    if running and kind == "participants" and item.id in (running.participant_1, running.participant_2):
+        raise Conflict("Teilnehmer des vorbereiteten oder laufenden Spiels sind bis zum Spielende gesperrt.")
+    if running and kind == "referees" and item.id in running.officials:
+        raise Conflict("Officials des vorbereiteten oder laufenden Spiels sind bis zum Spielende gesperrt.")
+    collection = getattr(state, key)
+    old = next((i for i in collection if i.id == item.id), None)
+    if kind == "participants" and old:
+        for key in ("country_code", "club", "fields"):
+            if key not in item.model_fields_set:
+                setattr(item, key, getattr(old, key))
+    if kind == "matches":
+        if old and old.status != "scheduled":
+            raise Conflict("Nur geplante Spiele können bearbeitet werden.")
+        if old and "officials" not in item.model_fields_set:
+            item.officials = list(old.officials)
+        # Ältere Clients kennen diese Felder nicht und dürfen sie nicht löschen.
+        submitted = set(item.model_fields_set)
+        for key in ("stage", "stage_label", "round_label", "order", "fields",
+                    "participant_fields", "official_roles"):
+            if old and key not in submitted:
+                setattr(item, key, getattr(old, key))
+        if "official_roles" not in submitted:
+            # Funktionen entfernter Officials entfallen mit ihnen.
+            item.official_roles = {k: v for k, v in item.official_roles.items() if k in item.officials}
+        item = Match(**item.model_dump())
+        if old:
+            # Never reuse a control token after resetting/editing the same match.
+            item.control_revision = old.control_revision
+        initialize_period(item, state.event.sport_profile if state.event else None)
+    if old:
+        collection[collection.index(old)] = item
+    else:
+        collection.append(item)
+
+
 async def persist(write, *args):
     """Schreibvorgang auch bei Request-Abbruch abschließen, bevor das Lock frei wird."""
     task = asyncio.create_task(asyncio.to_thread(write, *args))
@@ -329,22 +412,6 @@ class Service:
                 raise asyncio.CancelledError
             return data
 
-    def change_profile(self, state, profile):
-        old = state.event.sport_profile
-        if structure(old) != structure(profile):
-            if any(m.status != 'scheduled' for m in state.matches):
-                raise Conflict('Erfassungsstruktur ist nach Vorbereitung oder Spielbeginn festgelegt. Bezeichnungen und Anzeigeoptionen bleiben bearbeitbar.')
-            # Only unstarted matches: replace empty initialized histories, never real results.
-            if any(value for m in state.matches for values in m.counters.values()
-                   for history in values.values() for value in history.values()):
-                raise Conflict('Vorhandene Counterwerte dürfen durch Profiländerungen nicht verloren gehen.')
-            for match in state.matches:
-                match.counters = {}
-                match.period_scores = {}
-                match.sets_won = {}
-                initialize_period(match, profile)
-        state.event.sport_profile = profile
-
     def mutate(self, state, operation, command):
         match = current_match(state)
         if operation.startswith("config/"):
@@ -354,57 +421,9 @@ class Service:
                 if set(command.data) != {'sport_profile'}:
                     raise ValueError('invalid_input')
                 profile = SportProfile.model_validate(command.data['sport_profile']) if command.data['sport_profile'] is not None else None
-                self.change_profile(state, profile)
+                change_profile(state, profile)
                 return {'type': 'configuration_changed'}
-            if match and match.status in ("ready", "live", "paused"):
-                raise Conflict("Konfiguration ist während eines vorbereiteten oder laufenden Spiels gesperrt.")
-            kind = operation.split("/")[1]
-            if kind == "event":
-                item = Event.model_validate(command.data)
-                if state.event:
-                    if "sport_profile" not in item.model_fields_set:
-                        item.sport_profile = state.event.sport_profile
-                    # Ältere Clients kennen Freigabe und Zeitzone nicht und dürfen sie nicht zurücksetzen.
-                    for key in ("schedule_published", "timezone"):
-                        if key not in item.model_fields_set:
-                            setattr(item, key, getattr(state.event, key))
-                    self.change_profile(state, item.sport_profile)
-                state.event = item
-            else:
-                model, key = {"play-areas": (PlayArea, "play_areas"),
-                              "participants": (Participant, "participants"),
-                              "referees": (Referee, "referees"),
-                              "matches": (MatchPlan, "matches")}[kind]
-                item = model.model_validate(command.data)
-                collection = getattr(state, key)
-                old = next((i for i in collection if i.id == item.id), None)
-                if kind == "participants" and old:
-                    for key in ("country_code", "club", "fields"):
-                        if key not in item.model_fields_set:
-                            setattr(item, key, getattr(old, key))
-                if kind == "matches":
-                    if old and old.status != "scheduled":
-                        raise Conflict("Nur geplante Spiele können bearbeitet werden.")
-                    if old and "officials" not in item.model_fields_set:
-                        item.officials = list(old.officials)
-                    # Ältere Clients kennen diese Felder nicht und dürfen sie nicht löschen.
-                    submitted = set(item.model_fields_set)
-                    for key in ("stage", "stage_label", "round_label", "order", "fields",
-                                "participant_fields", "official_roles"):
-                        if old and key not in submitted:
-                            setattr(item, key, getattr(old, key))
-                    if "official_roles" not in submitted:
-                        # Funktionen entfernter Officials entfallen mit ihnen.
-                        item.official_roles = {k: v for k, v in item.official_roles.items() if k in item.officials}
-                    item = Match(**item.model_dump())
-                    if old:
-                        # Never reuse a control token after resetting/editing the same match.
-                        item.control_revision = old.control_revision
-                    initialize_period(item, state.event.sport_profile if state.event else None)
-                if old:
-                    collection[collection.index(old)] = item
-                else:
-                    collection.append(item)
+            store(state, operation.split("/")[1], command.data)
             return {"type": "configuration_changed"}
         if operation == "select":
             if match and match.status in ("ready", "live", "paused"):

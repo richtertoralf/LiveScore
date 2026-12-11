@@ -1,0 +1,4 @@
+id;order;date;time;play_area;round;participant_1;participant_2;placeholder_1;placeholder_2;official_1;official_role_1;official_2;official_role_2;weight_category;weight_limit;weight_limit_type;age_class;rounds;round_duration;rest_duration;weigh_in_1;weigh_in_2
+bout-01;1;19.12.2026;18:15;Ring;Vorkampf;alex-muster;ben-beispiel;;;Chris Probe;Ringrichter;Fritzi Vorlage;Punktrichter;75 kg;75;bis;Elite;3;180;60;74,2;74,8
+bout-02;2;19.12.2026;18:45;Ring;Vorkampf;Dana Test;Gina Gedacht;;;Chris Probe;Ringrichter;;;60 kg;60;bis;Elite;3;180;60;59,6;59,9
+bout-03;3;19.12.2026;19:15;Ring;Hauptkampf;fritz-fiktiv;;;Sieger Kampf 2;Chris Probe;referee;Fritzi Vorlage;judge;+92 kg;92;über;Elite;3;180;60;94,1;

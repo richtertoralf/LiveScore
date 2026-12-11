@@ -69,7 +69,6 @@ function render(state) {
   }
   $('#event-name').textContent = state.event?.name || t('Veranstaltung noch nicht eingerichtet');
   const match = state.matches.find(m => m.id === state.active_match_id);
-  $('#config-link').hidden = match && ['live','paused','ready'].includes(match.status);
   if ($('#finish-dialog').open && state.revision !== finishRevision) {
     $('#finish-dialog').close(); message(t('Spielstand wurde geändert. Bitte Ergebnis erneut prüfen.'));
   }

@@ -13,6 +13,7 @@ from pydantic import Field, ValidationError
 
 from . import __version__
 from .config import ROOT
+from .csv_import import CsvInvalid, template as csv_template
 from .catalog import Catalog, CreateEvent, SelectEvent, ImportPreview, ImportEvent, ReplaceEvent, ResetEvent, ProfileCommand, SaveProfile
 from .models import Count, ID, MatchResult, Model, SportProfile
 from .profiles import display_profile
@@ -79,6 +80,15 @@ class Intermission(MatchCommand):
     intermission: bool = Field(strict=True)
 
 
+class CsvPreview(EventContext):
+    content: str = Field(max_length=2 * 1024 * 1024)
+
+
+class CsvImport(Command):
+    content: str = Field(max_length=2 * 1024 * 1024)
+    preview_token: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
 class Finish(MatchCommand):
     result: MatchResult | None = None
 
@@ -120,6 +130,10 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     @app.exception_handler(Conflict)
     async def conflict_handler(request, exc):
         return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(CsvInvalid)
+    async def csv_handler(request, exc):
+        return JSONResponse({"detail": "csv_invalid", "errors": exc.errors}, status_code=422)
 
     @app.exception_handler(ValidationError)
     async def validation_handler(request, exc):
@@ -233,6 +247,23 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
             if profile != (old.sport_profile if old else None):
                 return JSONResponse({'detail': 'forbidden'}, status_code=403)
         return await app.state.service.apply("config/" + kind, command)
+
+    @app.get("/api/v1/csv/{kind}")
+    async def csv_download(kind: Literal["participants", "matches"]):
+        service = app.state.service
+        if service.selection.active_event_id is None:
+            return JSONResponse({"detail": "Keine Veranstaltung ausgewählt."}, status_code=409)
+        name = f'{service.selection.active_event_id}-{kind}.csv'
+        return Response(csv_template(service.state, kind), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.post("/api/v1/csv/{kind}/preview")
+    async def csv_preview(kind: Literal["participants", "matches"], command: CsvPreview):
+        return app.state.service.csv_preview(kind, command)
+
+    @app.post("/api/v1/csv/{kind}")
+    async def csv_import(kind: Literal["participants", "matches"], command: CsvImport):
+        return await app.state.service.apply("csv/" + kind, command)
 
     @app.post("/api/v1/live/prepare")
     async def prepare(command: Prepare):

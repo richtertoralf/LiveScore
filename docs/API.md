@@ -2129,6 +2129,11 @@ Funktion der Officials weiterhin `referee`. Bestehende Dateien bleiben ohne Umsc
 ladbar, die JSON-Schema-Version bleibt 1. Dateien mit Profilfeldern, Ergebnissen oder
 Funktionen benötigen 0.3.0 oder neuer.
 
+Ebenfalls neu in 0.3.0 sind die [CSV-Listen](#csv-listen-für-teilnehmer-und-spielplan)
+unter `/api/v1/csv/…` für Operatoren und Admins. Konfigurationsänderungen während eines
+vorbereiteten oder laufenden Spiels sind nicht mehr ganz gesperrt: Gesperrt bleiben
+Veranstaltung, Play Areas sowie Teilnehmer und Referees dieses Spiels.
+
 Das Upgrade ändert vorhandene Bibliotheksprofile nicht. Eine Installation, die
 `standard-boxing` bereits kennt, erhält die neuen Boxfelder deshalb nicht automatisch.
 Das vollständige Profil enthält `examples/boxen-beispiel-2026.json`: Diese Datei als
@@ -2196,6 +2201,11 @@ Fehlt ein neueres Feld wie `club`, `fields`, `order`, `participant_fields`,
 gespeicherte Wert erhalten. `participant_fields` ordnet kampfbezogene Werte je
 Teilnehmer-ID zu, `official_roles` Referee-IDs eine Funktions-ID; die Funktion eines
 entfernten Officials entfällt mit ihm.
+
+Während ein Spiel vorbereitet ist oder läuft, ergeben `config/event` und
+`config/play-areas` sowie Änderungen an Teilnehmern und Referees dieses Spiels **409**.
+Andere Teilnehmer, Referees und geplante Spiele bleiben bearbeitbar. Teilnehmer und
+Spielplan lassen sich auch als [CSV-Liste](#csv-listen-für-teilnehmer-und-spielplan) einlesen.
 
 `result` bei `finish` und `result` enthält `winner_id` (Teilnehmer der Paarung oder
 `null`), `method` (ID aus `sport_profile.result_methods` oder `null`), optional
@@ -2267,6 +2277,111 @@ letzten Abschnitt möglich; derselbe Zielwert wie der aktuelle ergibt 409.
 WebSocket-Heartbeat: `{"heartbeat": true}`. Normale Nachrichten entsprechen
 `GET /api/v1/tournament`. Nach spätestens etwa 14 Sekunden ohne Nachricht sperrt
 die UI die Bedienung; erkannter Browser-Offline-Status sperrt sofort.
+
+## CSV-Listen für Teilnehmer und Spielplan
+
+Teilnehmer und Spielplan lassen sich für jede Sportart als CSV-Datei einlesen,
+getrennt in zwei Listen. Operatoren und Admins dürfen das. Die Endpunkte verlangen bei
+aktiviertem Auth eine Anmeldung und bei Mutationen CSRF-Schutz, denn die Listen
+können nicht öffentliche Werte wie das Geburtsdatum enthalten. Die Bedienung im
+Browser beschreibt die [Bedienungsanleitung](OPERATOR.md#listen-importieren-csv);
+synthetische Beispiele liegen unter `examples/csv/`.
+
+| Methode / Pfad | Bedeutung |
+|---|---|
+| `GET /api/v1/csv/participants`, `GET /api/v1/csv/matches` | Vorlage mit allen Spalten der aktiven Veranstaltung und dem aktuellen Stand; UTF-8 mit BOM, Semikolon als Trennzeichen |
+| `POST /api/v1/csv/{kind}/preview` | Prüfung ohne Speichern; `event_id`, `selection_token`, `content` |
+| `POST /api/v1/csv/{kind}` | Übernahme; zusätzlich `request_id`, `expected_revision` und `preview_token` aus der Vorschau |
+
+`{kind}` ist `participants` oder `matches`; `content` ist der Dateiinhalt als Text,
+höchstens 2 MiB.
+
+### Dateiformat
+
+- UTF-8, ein BOM am Anfang ist erlaubt. Trennzeichen ist Semikolon oder Komma; es
+  gilt das in der Kopfzeile häufigere Zeichen. Werte mit Trennzeichen,
+  Anführungszeichen oder Zeilenumbruch stehen in doppelten Anführungszeichen.
+- Die erste Zeile enthält die Spaltennamen aus den Tabellen unten; die Reihenfolge ist
+  beliebig. Unbekannte oder doppelte Spalten lehnen die Datei ab. Ganz leere Zeilen
+  werden übersprungen.
+- `id` ist Pflicht: Buchstaben, Ziffern, `-` und `_`, höchstens 80 Zeichen, am
+  Anfang ein Buchstabe oder eine Ziffer. Eine vorhandene ID aktualisiert den Eintrag,
+  eine neue legt ihn an. Ein Import löscht nichts.
+- Fehlt eine Spalte, bleibt der gespeicherte Wert unverändert. Eine leere Zelle setzt
+  den Standardwert, also leer, bei Platzhaltern „Noch offen“.
+- Datum als `JJJJ-MM-TT` oder `TT.MM.JJJJ`, Uhrzeit als `HH:MM`, Zahlen mit Punkt
+  oder Komma, etwa `74,5`.
+- Verweise auf Play Area, Teilnehmer und Officials enthalten die ID oder einen
+  eindeutigen Namen; Groß- und Kleinschreibung zählen dabei nicht. Auswahlwerte und
+  Funktionen enthalten die ID oder eine Bezeichnung in DE, EN oder CS.
+- Die Vorlage schreibt Namen, wo sie eindeutig sind, sonst IDs; Auswahlwerte und
+  Funktionen als ID, Zahlen mit Dezimalkomma.
+
+Teilnehmerliste:
+
+| Spalte | Inhalt |
+|---|---|
+| `id` | Pflicht |
+| `name` | Name der Person oder Mannschaft; Pflicht für neue Teilnehmer |
+| `short_name` | optional, höchstens 40 Zeichen |
+| `country_code` | optional, zwei Buchstaben, etwa `DE` |
+| `club` | optional, Verein oder Team |
+| `logo_path` | optional, Pfad |
+| Feld-ID | Teilnehmerfelder des Sportprofils, etwa `birth_date`, `height` oder `stance` beim Boxen; berechnete Felder wie `age` nicht |
+
+Spielplan:
+
+| Spalte | Inhalt |
+|---|---|
+| `id` | Pflicht |
+| `order` | optional, Kampf- bzw. Spielnummer ab 1 |
+| `date`, `time` | Pflicht für neue Spiele; das Datum liegt im Veranstaltungszeitraum |
+| `play_area` | Pflicht für neue Spiele; vorhandene Play Area |
+| `stage`, `stage_label`, `round`, `round_label` | optional, wie im Spiel-Editor |
+| `participant_1`, `participant_2` | optional, vorhandene Teilnehmer; leer bedeutet offen |
+| `placeholder_1`, `placeholder_2` | optional, Text für eine offene Paarung |
+| `official_1`, `official_2`, … | optional, vorhandene Referees. Sind diese Spalten vorhanden, beschreiben sie die Besetzung vollständig |
+| `official_role_1`, `official_role_2`, … | optional, Funktion aus dem Profil, etwa `referee`, `judge` oder `Ringrichter`; nur zusammen mit `official_N`. Fehlt die Spalte, bleibt die bisherige Funktion |
+| Feld-ID | Spielfelder des Sportprofils, etwa `weight_category` |
+| Feld-ID mit `_1` oder `_2` | kampfbezogene Werte von Teilnehmer 1 bzw. 2, etwa `weigh_in_1`; nur bei gesetztem Teilnehmer |
+
+### Vorschau und Übernahme
+
+Die Vorschau prüft jede Zeile wie die Konfigurationsformulare und speichert nichts.
+Ihre Antwort nennt neue, geänderte und unveränderte Einträge; geänderte mit den
+betroffenen Spalten, altem und neuem Wert:
+
+```json
+{
+  "kind": "participants",
+  "created": [{"line": 7, "id": "gina-gedacht", "label": "Gina Gedacht"}],
+  "changed": [{"line": 2, "id": "alex-muster", "label": "Alex Muster",
+               "changes": [{"column": "club", "old": "BC Korrigiert", "new": "BC Musterstadt"}]}],
+  "unchanged": 4,
+  "errors": [],
+  "preview_token": "5d0c…"
+}
+```
+
+`errors` enthält höchstens 100 Einträge mit `line`, `column`, `value` und `message`;
+`column` und `value` sind `null`, wenn die Meldung die ganze Zeile betrifft. Die
+Meldungen sind deutsch; die Oberfläche übersetzt sie. Mit Fehlern antwortet die
+Übernahme mit **422** `{"detail": "csv_invalid", "errors": […]}` und speichert nichts.
+Hat sich der Stand seit der Vorschau so geändert, dass die Übernahme ein anderes
+Ergebnis hätte, antwortet sie mit **409**; dann die Datei erneut prüfen. Spielaktionen
+dazwischen, etwa Punkte, stören nicht. Die Übernahme liefert den UI-Snapshot;
+dieselbe `request_id` wird nicht zweimal gebucht.
+
+Regeln:
+
+- Eine Datei gilt ganz oder gar nicht.
+- Doppelte IDs in einer Datei sind ein Fehler. Ein neuer Teilnehmer, dessen Name schon
+  unter einer anderen ID besteht, ebenfalls; dann die ID aus der Vorlage verwenden.
+- Nur geplante Spiele ändern sich. Zeilen zu vorbereiteten, laufenden oder beendeten
+  Spielen müssen unverändert sein. Scores und Ergebnisse stehen nie in der Liste und
+  bleiben erhalten.
+- Ist ein Spiel vorbereitet oder läuft, sind seine Teilnehmer und Officials gesperrt;
+  alle anderen Einträge lassen sich importieren.
 
 ## Veranstaltungskatalog-API
 
@@ -2352,7 +2467,7 @@ Die normale Einrichtung erfolgt über die Weboberfläche. Für Integrationen:
 Alle diese Endpunkte verlangen Admin-Rechte und bei Mutationen CSRF-Schutz.
 Operatoren dürfen ein Profil auch nicht über `config/event`, Neuanlage oder Import
 ändern. Anlegen/Importieren/Ersetzen/Zurücksetzen von Veranstaltungen ist Admin-only;
-Auswahl, Export, normale Detailpflege und Live-Bedienung bleiben für Operatoren verfügbar.
+Auswahl, Export, normale Detailpflege, CSV-Listen und Live-Bedienung bleiben für Operatoren verfügbar.
 
 Bibliothek und Veranstaltung haben getrennte Revisionen. Speichern ist atomar;
 `409` verhindert das Überschreiben eines inzwischen geänderten Profils. Änderungen

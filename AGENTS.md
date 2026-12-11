@@ -160,9 +160,10 @@ paused
 finished
 ```
 
-`paused` bleibt als Legacy-Status für Bestandsdaten und ältere `pause`-/`resume`-
-API-Clients erhalten. Die GUI erzeugt ihn nicht. Die aufbereitete Live-Ausgabe
-stellt ihn als `live` dar; `period_info.intermission` kennzeichnet die Abschnittspause.
+`paused` bleibt nur als gespeicherter Legacy-Status für Bestandsdaten erhalten.
+Die `pause`-/`resume`-Endpunkte sind seit 0.2.2 entfallen; weder GUI noch API
+erzeugen ihn. Die aufbereitete Live-Ausgabe stellt ihn als `live` dar;
+`period_info.intermission` kennzeichnet die Abschnittspause.
 Rohe Match-Daten und Exporte behalten den gespeicherten Legacy-Wert.
 
 Erlaubte Übergänge sollen explizit implementiert und getestet werden.
@@ -408,7 +409,8 @@ Für den MVP sind insbesondere Tests für folgende Fälle wichtig:
 - Score verringern
 - Undo
 - Abschnittspause, ihre Korrektur und Wechsel über mehr als zwei Abschnitte
-- Legacy-Pause und Fortsetzen über die bisherigen API-Endpunkte
+- gespeicherter Legacy-Status `paused`: Laden, Live-Ausgabe als `live`, Weiterführen
+  und Zurücksetzen; keine `pause`-/`resume`-Endpunkte
 - direktes Wiederöffnen ohne Fortsetzen-Schritt
 - Seitenwechsel bei vorhandenem Score
 - Spiel beenden

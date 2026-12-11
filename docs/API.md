@@ -1103,8 +1103,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 ## Entwurf: Spielplan, Ergebnisse und Profilfelder (geplant, #29)
 
 > **Geplant, nicht implementiert.** Dieser Abschnitt ist der Schnittstellenentwurf
-> zu [#29](https://github.com/richtertoralf/LiveScore/issues/29). Er wird vor der
-> Umsetzung mit der externen Grafik abgestimmt. Mit der Umsetzung wandert er in die
+> zu [#29](https://github.com/richtertoralf/LiveScore/issues/29), abgestimmt mit der
+> externen Grafik (Stand am Ende des Abschnitts). Mit der Umsetzung wandert er in die
 > regulären Abschnitte, und die Beispiele werden gegen die Implementierung geprüft.
 > Bis dahin gilt für alle Felder ausschließlich die Beschreibung oben.
 
@@ -1126,20 +1126,23 @@ Ohne Anmeldung, ohne Nebenwirkungen, mit `Cache-Control: no-store`, wie
 
 | Feld | Bedeutung |
 |---|---|
-| `source` | wie in der Live-Antwort; Änderungen an Spielplan, Teilnehmern oder Ergebnissen ändern `source.revision` |
+| `source` | wie in der Live-Antwort |
 | `revision` | Persistente Revision der aktiven Veranstaltung |
 | `published` | `false`, solange der Spielplan nicht freigegeben ist; dann ist `matches` leer |
+| `timezone` | Zeitzone der Veranstaltung als IANA-Name, etwa `Europe/Berlin`, sonst `null` |
 | `sport_profile` | wie in der Live-Antwort, mit den öffentlichen Felddefinitionen |
 | `matches` | freigegebene Spiele, sortiert nach `order`, dann Datum, Uhrzeit und ID |
 
-Ohne aktive Veranstaltung: `published: false`, `sport_profile: null`, `matches: []`.
+Ohne aktive Veranstaltung: `published: false`, `timezone: null`, `sport_profile: null`,
+`matches: []`. Jede Änderung an Spielplan, Teilnehmern, Feldwerten, Ergebnissen und
+Freigabe erhöht `source.revision`; ein Verbraucher wertet nur eine neue Revision aus.
 
 Jeder Eintrag in `matches`:
 
 | Feld | Bedeutung |
 |---|---|
 | `id`, `order` | Spiel-ID und Kampf- bzw. Spielnummer (ganze Zahl ab 1 oder `null`) |
-| `date`, `time` | geplantes Datum und geplante Uhrzeit (ISO) |
+| `date`, `time` | geplantes Datum und geplante Uhrzeit (ISO), Ortszeit der Veranstaltung |
 | `play_area` | `{id, label}` wie in der Live-Antwort |
 | `stage`, `round` | wie in der Live-Antwort |
 | `status` | `scheduled`, `ready`, `live` oder `finished`; gespeichertes `paused` erscheint als `live` |
@@ -1165,6 +1168,11 @@ Unbekannte Werte fehlen in `fields`; sie werden nicht als `0` oder `""` geliefer
 | `winner_id` | ID des bestätigten Siegers, sonst `null` (etwa bei Unentschieden) |
 | `method` | `{id, labels}` aus `sport_profile.result_methods`, sonst `null` |
 | `end_period` | Abschnitt, in dem der Wettkampf endete, sonst `null` |
+| `end_time` | bei vorzeitigem Ende: Sekunden seit Beginn von `end_period`, sonst fehlend |
+| `votes` | Stimmen der Wertungsrichter je Teilnehmer-ID, etwa `{"a": 4, "b": 1}`, sonst fehlend |
+
+`end_time` und `votes` erfasst der Bediener von Hand, wenn sie vorliegen. LiveScore
+misst keine Zeit und zählt keine Stimmen.
 
 ### Ergänzungen der Live-Antwort
 
@@ -1190,16 +1198,19 @@ Alle Ergänzungen sind neue Felder. Ein Profil ohne neue Definitionen liefert
 |---|---|
 | `id` | stabile ID, eindeutig über alle Ziele; gleichzeitig der Schlüssel in `fields` |
 | `target` | `participant`, `match` oder `match_participant` |
-| `type` | `text`, `number`, `date` oder `age` |
+| `type` | `text`, `number`, `date`, `age` oder `choice` |
 | `unit` | optionale Einheit, etwa `kg`, `cm` oder `s`; die Zahl bleibt ohne Einheit |
 | `public` | ob der Wert in öffentlichen Antworten erscheint |
 | `source` | nur bei `age`: ID des privaten Datumsfelds, aus dem das Alter berechnet wird |
+| `options` | nur bei `choice`: Liste aus `{id, labels}` mit DE/EN/CS |
 | `translations` | `de`, `en`, `cs` mit `label` |
 
 Öffentliche Antworten enthalten nur Definitionen mit `public: true`. Ein Feld vom
 Typ `age` liefert das Alter in vollen Jahren am ersten Veranstaltungstag. Das
-Datumsfeld selbst bleibt privat. `result_methods` und `official_roles` sind
-Listen aus `{id, labels}` mit DE/EN/CS.
+Datumsfeld selbst bleibt privat. Ein Feld vom Typ `choice` liefert die ID der
+gewählten Option; die Bezeichnung steht in der Definition. Freitext erscheint
+unübersetzt in jeder Ausgabesprache, deshalb sind wiederkehrende Begriffe Optionen.
+`result_methods` und `official_roles` sind Listen aus `{id, labels}` mit DE/EN/CS.
 
 ### Datenmodell (Skizze)
 
@@ -1208,38 +1219,61 @@ Listen aus `{id, labels}` mit DE/EN/CS.
   `fields`, kampfbezogene Teilnehmerwerte unter `participant_fields`, je Teilnehmer-ID
   und nie je Bildschirmseite. Funktionen der Officials unter `official_roles` als
   Zuordnung von Referee-ID zu Funktions-ID, nicht über die Listenposition.
-- Veranstaltung: `schedule_published` (Standard `false`) gibt den Spielplan frei.
+- Veranstaltung: `schedule_published` (Standard `false`) gibt den Spielplan frei;
+  `timezone` (IANA-Name, optional) gibt die Zeitzone der Spielplanzeiten an.
 - Alle neuen Felder sind optional. Bestehende Dateien bleiben ohne Umschreiben
   ladbar; die JSON-Schema-Version bleibt 1.
 - Der CSV-Import (#33) verwendet dieselben Feld-IDs als Spaltennamen.
 
 ### Vorschlag für das Box-Standardprofil
 
-Die Bezeichnungen sind vorläufig und werden mit #28 abgestimmt. Alle Felder sind im
-Browser änderbar, auch nach Import und Wiegen.
+Alle Texte sind im Browser änderbar, alle Werte auch nach Import und Wiegen.
+Bezeichnungen mit Beleg folgen den DBV-Wettkampfbestimmungen (WKB, Stand 01.11.2026),
+den World Boxing Competition Rules (WB, Februar 2024) und dem ČBA Soutěžní řád 2025.
+Die übrigen deutschen Bezeichnungen sind Vorschläge; englische und tschechische
+Feldbezeichnungen sind noch nicht geprüft.
 
-| ID | Ziel | Typ | Einheit | öffentlich |
-|---|---|---|---|---|
-| `first_name`, `last_name` | participant | text | | ja |
-| `birth_date` | participant | date | | nein |
-| `age` | participant | age (aus `birth_date`) | | nein, je Veranstaltung freizugeben |
-| `height` | participant | number | cm | ja |
-| `reach` | participant | number | cm | ja |
-| `record` | participant | text | | ja |
-| `stance` | participant | text | | ja |
-| `weight_class` | match | text | | ja |
-| `weight_limit` | match | number | kg | ja |
-| `age_class` | match | text | | ja |
-| `rounds` | match | number | | ja |
-| `round_duration` | match | number | s | ja |
-| `rest_duration` | match | number | s | ja |
-| `weigh_in` | match_participant | number | kg | ja |
+| ID | Ziel | Typ | Einheit | öffentlich | Bezeichnung (de) |
+|---|---|---|---|---|---|
+| `first_name`, `last_name` | participant | text | | ja | Vorname, Nachname |
+| `nation_code` | participant | text | | ja | Nationenkürzel, etwa `GER` (optional; die Grafik übersetzt `country_code` nicht) |
+| `birth_date` | participant | date | | nein | Geburtsdatum |
+| `age` | participant | age (aus `birth_date`) | | nein, je Veranstaltung freizugeben | Alter |
+| `height` | participant | number | cm | ja | Größe |
+| `reach` | participant | number | cm | ja | Reichweite |
+| `record` | participant | text | | ja | Bilanz (Siege-Niederlagen-Unentschieden, etwa `12-3-1`) |
+| `stance` | participant | choice: `orthodox`, `southpaw` | | ja | Auslage: Rechtsauslage, Linksauslage |
+| `weight_category` | match | text | | ja | Gewichtsklasse (WB: weight category), nur die Bezeichnung, etwa „Elite Männer“ |
+| `weight_limit` | match | number | kg | ja | Gewichtsgrenze |
+| `weight_limit_type` | match | choice: `max`, `min` | | ja | Art der Grenze: bis bzw. über (für die offene schwerste Klasse) |
+| `age_class` | match | text | | ja | Altersklasse |
+| `rounds` | match | number | | ja | Rundenzahl |
+| `round_duration` | match | number | s | ja | Rundendauer |
+| `rest_duration` | match | number | s | ja | Dauer der Rundenpause |
+| `weigh_in` | match_participant | number | kg | ja | Wiegegewicht |
 
 `rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
 keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
-Vorgeschlagene Siegarten: `points`, `rsc`, `ko`, `abandon`, `disqualification`,
-`walkover`, `draw`. Vorgeschlagene Funktionen: `referee` (Ringrichter) und `judge`
-(Punktrichter).
+
+Siegarten (`result_methods`; de nach WKB, en nach WB, cs noch offen):
+
+| ID | de | en |
+|---|---|---|
+| `points` | Sieg nach Punkten (WP) | Win on points |
+| `rsc` | Sieg durch Abbruch (RSC) | Referee stops contest |
+| `rsc_i` | Sieg durch Verletzung (RSC-I) | Vorschlag: Referee stops contest – injury |
+| `ko` | Sieg durch Niederschlag (KO) | Knockout |
+| `abandon` | Sieg durch Aufgabe (ABD) | Abandonment |
+| `disqualification` | Sieg durch Disqualifikation (DSQ) | Disqualification |
+| `walkover` | Sieg durch Walkover (WO) | Walkover |
+| `draw` | Unentschieden (DRAW) | Draw |
+
+„Einstimmig“ und „geteilt“ sind keine eigenen Siegarten; das Stimmenverhältnis
+steht in `result.votes` (WKB § 74).
+
+Funktionen der Officials (`official_roles`, belegt nach WB 6.1.1, WKB §§ 97 und 99,
+ČBA čl. 15): `referee` – Ringrichter / Referee / ringový rozhodčí; `judge` –
+Punktrichter / Judge / bodový rozhodčí.
 
 ### Beispiel: Spielplan (Entwurf, synthetische Daten)
 
@@ -1249,6 +1283,7 @@ Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
 {
   "revision": 42,
   "published": true,
+  "timezone": "Europe/Berlin",
   "matches": [
     {
       "id": "bout-01",
@@ -1265,7 +1300,7 @@ Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
         "country_code": "DE", "club": "BC Musterstadt",
         "role": {"id": "red", "labels": {"de": "Rote Ecke", "en": "Red corner", "cs": "Červený roh"}},
         "score": null, "sets_won": null,
-        "fields": {"first_name": "Alex", "last_name": "Muster", "height": 178, "stance": "Rechtsauslage", "weigh_in": 74.2}
+        "fields": {"first_name": "Alex", "last_name": "Muster", "nation_code": "GER", "height": 178, "stance": "orthodox", "weigh_in": 74.2}
       },
       "participant_2": {
         "id": "ben-beispiel", "name": "Ben Beispiel", "short_name": "BEISPIEL",
@@ -1276,16 +1311,17 @@ Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
       },
       "placeholder_1": "",
       "placeholder_2": "",
-      "fields": {"weight_class": "Elite -75 kg", "weight_limit": 75, "rounds": 3, "round_duration": 180, "rest_duration": 60},
+      "fields": {"weight_category": "Elite Männer", "weight_limit": 75, "weight_limit_type": "max", "rounds": 3, "round_duration": 180, "rest_duration": 60},
       "officials": [
         {"id": "ref-1", "name": "Chris Probe", "country_code": "DE", "position": 1,
          "role": "referee", "role_label_en": "Referee",
-         "role_labels": {"de": "Ringrichter", "en": "Referee", "cs": "Ringový rozhodčí"}}
+         "role_labels": {"de": "Ringrichter", "en": "Referee", "cs": "ringový rozhodčí"}}
       ],
       "result": {
         "winner_id": "alex-muster",
-        "method": {"id": "points", "labels": {"de": "Punktsieg", "en": "Win on points", "cs": "Vítězství na body"}},
-        "end_period": 3
+        "method": {"id": "points", "labels": {"de": "Sieg nach Punkten (WP)", "en": "Win on points", "cs": ""}},
+        "end_period": 3,
+        "votes": {"alex-muster": 4, "ben-beispiel": 1}
       }
     },
     {
@@ -1308,7 +1344,7 @@ Gekürzt: `source` und `sport_profile` wie in der Live-Antwort.
       },
       "placeholder_1": "Noch offen",
       "placeholder_2": "",
-      "fields": {"weight_class": "Jugend -60 kg", "weight_limit": 60, "rounds": 3, "round_duration": 120, "rest_duration": 60},
+      "fields": {"weight_category": "Jugend männlich", "weight_limit": 60, "weight_limit_type": "max", "rounds": 3, "round_duration": 120, "rest_duration": 60},
       "officials": [],
       "result": null
     }
@@ -1322,14 +1358,26 @@ Private Werte stehen nur in den geschützten Bedien-Endpunkten, im WebSocket und
 in Exporten. Bei `auth.enabled: false` sind auch diese ohne Anmeldung erreichbar;
 private Werte sind dann im lokalen Netz lesbar.
 
-### Offene Punkte zur Abstimmung
+### Abstimmungsstand (11.12.2026)
 
-1. Freigabe: ein Schalter je Veranstaltung (`schedule_published`, Vorschlag) oder je Spiel.
-2. Soll der Spielplan `sport_profile` selbst enthalten (Vorschlag) oder auf die Live-Antwort verweisen?
-3. Siegart-Details wie „einstimmig“ oder „geteilt“: eigene Siegarten-IDs (Vorschlag) oder ein zusätzliches Textfeld?
-4. Abgesagte Kämpfe werden aus dem Plan entfernt (Vorschlag); ein eigener Status ist nicht vorgesehen.
-5. Versionierung: Mit der Umsetzung erscheint eine neue Minor-Version mit Eintrag unter
-   „Upgrade und API-Umstellung“.
+Mit der externen Grafik und dem Grafikdesign abgestimmt:
+
+1. Freigabe über einen Schalter je Veranstaltung (`schedule_published`).
+2. Der Spielplan liefert `sport_profile` selbst; eine Antwort genügt für Plan,
+   Bezeichnungen und Siegarten.
+3. Siegart-Details als Stimmenverhältnis in `result.votes`, nicht als eigene Siegarten
+   oder Freitext.
+4. Abgesagte Kämpfe werden aus dem Plan entfernt; `order` der übrigen bleibt
+   unverändert. Ein eigener Status ist nicht vorgesehen.
+5. Wiederkehrende Begriffe wie Auslage und Art der Gewichtsgrenze sind Optionen
+   (`choice`), kein Freitext.
+
+Offen:
+
+- tschechische Bezeichnungen der Siegarten und die englischen und tschechischen
+  Feldbezeichnungen;
+- Versionierung: Mit der Umsetzung erscheint eine neue Minor-Version mit Eintrag
+  unter „Upgrade und API-Umstellung“.
 
 ## Upgrade und API-Umstellung
 

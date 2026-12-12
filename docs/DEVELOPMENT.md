@@ -156,5 +156,12 @@ Installation aus dem Klon von GitHub/main:
 - `--uninstall --purge` ohne und mit `--yes`, einschließlich Entfernen des
   Dienstkontos.
 
+Die Ende-zu-Ende-Probe mit der externen Grafik lief am 12.12.2026 an `8c24f32`
+(PR #36) und war für LiveScore ohne Befund: Spielplan ohne Auswahl, Wahl zweier
+Kämpfe, Vorbereiten, Start, Ende mit bestätigtem Ergebnis und dessen Korrektur über
+`POST /api/v1/live/result`. Die Grafik übernahm jede Änderung nach 0,4 bis 0,9 s bei
+einem Abruf je Sekunde. `GET /api/v1/live` und `GET /api/v1/schedule` sind seit
+diesem Stand unverändert.
+
 Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil
 dieser Verifikation.

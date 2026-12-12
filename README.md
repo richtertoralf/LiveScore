@@ -1,6 +1,6 @@
 # LiveScore
 
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](VERSION)
+[![Version 0.3.1](https://img.shields.io/badge/version-0.3.1-blue)](VERSION)
 
 LiveScore erfasst Live-Spielstände bei Turnieren und stellt sie für Anzeigetafeln,
 Dashboards und Grafikoverlays in TV- und Livestreamproduktionen bereit.
@@ -160,7 +160,7 @@ angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.
 | Befehl | Zweck |
 |---|---|
 | `livescore --version` | installierte Version mit Commit |
-| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, Upgrade-Sicherungen, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
+| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, Upgrade-Sicherungen, alle Adressen mit Schnittstelle, Pfade von Konfiguration und Daten; ohne root |
 | `sudo livescore --check [DATEI]` | Konfiguration und Veranstaltungsdaten lesend prüfen |
 | `livescore --help` | alle Befehle |
 | `sudo livescore --upgrade` | auf den aktuellen Stand des installierten Branches auf GitHub aktualisieren, in der Regel `main` |

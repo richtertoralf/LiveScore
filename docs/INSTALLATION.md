@@ -48,8 +48,11 @@ livescore --status
 Commit, Branch und Herkunft, den Zustand von `livescore.service` mit Autostart,
 ob die Weboberfläche lokal antwortet, den Anmeldezustand, Anzahl und Größe der
 Upgrade-Sicherungen, die URLs für alle
-LAN-Adressen (bei Loopback-Bindung nur die lokale) und die Pfade von
-Konfiguration und Daten. Anmeldezustand: `eingerichtet`, `Startpasswort aktiv
+IPv4-Adressen des Rechners mit dem Namen der Schnittstelle und die Pfade von
+Konfiguration und Daten. Dazu gehören die lokale Adresse, VPN, Bridges und
+Container-Netze wie Docker oder LXD, denn darüber wird ferngewartet oder aus
+Containern auf demselben Rechner zugegriffen. Bei Bindung an eine Adresse
+erscheint nur diese, bei Loopback-Bindung nur die lokale. Anmeldezustand: `eingerichtet`, `Startpasswort aktiv
 (Konten)`, `gesperrt: <Grund>` oder `abgeschaltet`; ein fehlendes Konto wird mit
 `nicht eingerichtet: <Konto>` ergänzt. Bei `auth.enabled: false` warnen
 `--status`, `--check` und das Startprotokoll des Dienstes.

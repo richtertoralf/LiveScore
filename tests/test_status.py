@@ -17,6 +17,9 @@ INTERFACES = [
     {'ifname': 'enp1s0', 'flags': ['UP'], 'addr_info': [{'local': '10.0.0.5'}]},
     {'ifname': 'wg0', 'flags': ['UP'], 'addr_info': [{'local': '172.16.1.2'}]},
     {'ifname': 'docker0', 'flags': ['UP'], 'addr_info': [{'local': '172.17.0.1'}]},
+    {'ifname': 'lxdbr0', 'flags': ['UP'], 'addr_info': [{'local': '10.155.0.1'}]},
+    {'ifname': 'br-4f2a', 'flags': ['UP'], 'addr_info': [{'local': '172.18.0.1'}, {'local': '10.0.0.5'}]},
+    {'ifname': 'veth1a2b', 'flags': ['UP'], 'addr_info': []},
     {'ifname': 'eth9', 'flags': ['UP'], 'addr_info': [{'local': '169.254.3.3'}]},
 ]
 
@@ -83,7 +86,7 @@ class StatusTest(unittest.TestCase):
         return subprocess.run([str(self.runtime / 'bin/livescore'), '--status'], env=env,
                               capture_output=True, text=True, timeout=30)
 
-    def test_running_service_lists_lan_addresses_and_paths(self):
+    def test_running_service_lists_all_addresses_and_paths(self):
         self.serve()
         result = self.status()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -91,9 +94,11 @@ class StatusTest(unittest.TestCase):
             f'LiveScore {VERSION} · Commit 8e57071 · Branch main · github main 2026-10-31T14:17:14+0100\n'))
         self.assertIn('Dienst:        läuft (Autostart an)', result.stdout)
         self.assertIn('Weboberfläche: erreichbar\n', result.stdout)
-        self.assertIn(f'  http://10.0.0.5:{self.port}/\n  http://172.16.1.2:{self.port}/\n', result.stdout)
-        for hidden in ('127.0.0.1', '172.17.0.1', '169.254.3.3'):
-            self.assertNotIn(hidden, result.stdout)
+        # Alle Adressen mit Schnittstelle, auch Loopback, VPN, Bridges und Container-Netze;
+        # eine doppelte Adresse erscheint einmal.
+        self.assertIn('Adressen:\n' + ''.join(f'  http://{address}:{self.port}/  ({name})\n' for name, address in (
+            ('lo', '127.0.0.1'), ('enp1s0', '10.0.0.5'), ('wg0', '172.16.1.2'), ('docker0', '172.17.0.1'),
+            ('lxdbr0', '10.155.0.1'), ('br-4f2a', '172.18.0.1'), ('eth9', '169.254.3.3'))) + '\n', result.stdout)
         self.assertIn(f'Konfiguration: {self.config.parent}', result.stdout)
         self.assertIn(f'Veranstaltungsdaten: {self.config.parent / "data"}', result.stdout)
         # No auth.yml in this fixture: only the login is locked, the status stays 0.
@@ -140,8 +145,21 @@ class StatusTest(unittest.TestCase):
         self.serve()
         result = self.status()
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn(f'  http://127.0.0.1:{self.port}/\n  (nur lokal erreichbar (bind_host 127.0.0.1))', result.stdout)
+        self.assertIn(f'  http://127.0.0.1:{self.port}/  (lo)\n  (nur lokal erreichbar (bind_host 127.0.0.1))', result.stdout)
         self.assertNotIn('10.0.0.5', result.stdout)
+
+    def test_bound_address_shows_only_that_address(self):
+        self.write_config('172.17.0.1', self.port)
+        result = self.status()
+        self.assertIn(f'Adressen:\n  http://172.17.0.1:{self.port}/  (docker0)\n\n', result.stdout)
+        self.assertNotIn('10.0.0.5', result.stdout)
+
+    def test_without_ip_command_the_local_address_remains(self):
+        (self.bin / 'ip').write_text('#!/bin/sh\nexit 1\n')
+        self.serve()
+        result = self.status()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(f'Adressen:\n  http://127.0.0.1:{self.port}/\n\n', result.stdout)
 
     def test_running_older_version_needs_restart(self):
         self.serve(version='0.0.1')

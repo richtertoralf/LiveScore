@@ -176,6 +176,25 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('Dienst:        nicht eingerichtet', result.stdout)
 
+    def test_backups_are_counted_with_size(self):
+        settings = json.loads((self.runtime / 'installation.json').read_text())
+        (self.runtime / 'installation.json').write_text(json.dumps({**settings, 'staging_root': str(self.root)}))
+        self.service('inactive', 'disabled')
+        result = self.status()
+        self.assertIn('Sicherungen:   keine\n', result.stdout)
+        folder = self.root / 'var/lib/livescore/backups'
+        for name in ('before-20261201-101010-aaaaaaaa', 'before-20261202-101010-bbbbbbbb'):
+            (folder / name / 'data').mkdir(parents=True)
+            (folder / name / 'data/event.json').write_bytes(b'x' * 300_000)
+        (folder / 'eigene-sicherung').mkdir()
+        result = self.status()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(f'Sicherungen:   2, 0,6 MB ({folder})\n', result.stdout)
+        if os.geteuid() != 0:
+            folder.chmod(0)
+            self.addCleanup(folder.chmod, 0o755)
+            self.assertIn('Sicherungen:   ohne Leserecht nicht prüfbar\n', self.status().stdout)
+
     def test_status_writes_nothing(self):
         before = sorted(p for p in self.root.rglob('*') if '.venv' not in p.parts)
         self.serve()

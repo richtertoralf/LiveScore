@@ -20,6 +20,8 @@ from uuid import uuid4
 REPOSITORY = 'https://github.com/richtertoralf/LiveScore.git'
 UNIT = 'livescore.service'
 MARKER = '.livescore-managed'
+# Upgrade-Sicherungen in backups/, die nach einem erfolgreichen Upgrade bleiben (#11).
+KEEP_BACKUPS = 3
 # Im Datenverzeichnis: Der Installer hat das Dienstkonto selbst angelegt (#14).
 ACCOUNT_MARKER = '.livescore-account'
 RUNTIME = ('livescore', 'static', 'bin', 'tools', 'systemd', 'imports', 'examples', 'docs')
@@ -415,10 +417,20 @@ class Deployment:
         for previous in (self.prefix / 'releases').iterdir():
             if previous not in (target, old):
                 shutil.rmtree(previous)
+        if old:
+            self.prune_backups()
         print(f'LiveScore {version(target)} installiert. Web: http://HOST:{info["port"]}/')
         print(f'CLI: {self.cli}\nConfig/Auth: {self.config}\nDaten: {self.state / "data"}')
         print('Staging: keine Systemdienste/Konten verändert; Server nicht gestartet.' if self.staging
               else 'Dienst: systemctl status livescore.')
+
+    def prune_backups(self):
+        """Nur nach erfolgreichem Upgrade: die jüngsten KEEP_BACKUPS Sicherungen behalten."""
+        # Names start with before-YYYYmmdd-HHMMSS and therefore sort by age.
+        backups = sorted(p for p in (self.state / 'backups').glob('before-*') if p.is_dir() and not p.is_symlink())
+        for backup in backups[:-KEEP_BACKUPS]:
+            shutil.rmtree(backup)
+            print(f'Alte Sicherung gelöscht: {backup.name}')
 
     def userdel(self):
         if not self.staging:

@@ -46,7 +46,8 @@ livescore --status
 
 `livescore --status` ist rein lesend und braucht kein root. Er zeigt Version,
 Commit, Branch und Herkunft, den Zustand von `livescore.service` mit Autostart,
-ob die Weboberfläche lokal antwortet, den Anmeldezustand, die URLs für alle
+ob die Weboberfläche lokal antwortet, den Anmeldezustand, Anzahl und Größe der
+Upgrade-Sicherungen, die URLs für alle
 LAN-Adressen (bei Loopback-Bindung nur die lokale) und die Pfade von
 Konfiguration und Daten. Anmeldezustand: `eingerichtet`, `Startpasswort aktiv
 (Konten)`, `gesperrt: <Grund>` oder `abgeschaltet`; ein fehlendes Konto wird mit
@@ -286,8 +287,8 @@ venv ebenfalls; beide CLI-Varianten und die Web-API lesen `VERSION`.
   Fehlermeldungen des Installers und des Auth-Reloads enthalten keine
   Dateiinhalte oder Hashes.
 - Upgrade-Sicherungen unter `/var/lib/livescore/backups` enthalten
-  `auth.yml` und damit Passworthashes. Sie werden bisher nicht automatisch
-  begrenzt (geplant, #11); regelmäßig extern sichern und kontrolliert bereinigen.
+  `auth.yml` und damit Passworthashes. Nach jedem erfolgreichen Upgrade bleiben
+  die drei jüngsten, siehe [Upgrade](#upgrade).
 - `livescore --status` und `livescore --check` geben keine Geheimnisse aus.
 
 ### 8. Installation, Aktualisierung, Entfernen
@@ -499,10 +500,14 @@ Ablauf:
    durch alte Sicherungen überschrieben.
 
 Der letzte vorherige Programmstand bleibt zusätzlich unter `releases/` erhalten;
-ältere Programmlaufzeiten werden nach erfolgreichem Upgrade entfernt. Backups unter
-`/var/lib/livescore/backups` bleiben erhalten; sie enthalten vertrauliche
-Passworthashes und sollten regelmäßig extern gesichert und kontrolliert bereinigt
-werden. Ein manueller Code-Rollback erfordert einen gestoppten Dienst und das
+ältere Programmlaufzeiten werden nach erfolgreichem Upgrade entfernt. Von den
+Sicherungen unter `/var/lib/livescore/backups` (`before-<Zeitpunkt>-…`) behält ein
+erfolgreiches Upgrade die drei jüngsten, einschließlich der eigenen; ältere löscht
+es und nennt sie. Ein fehlgeschlagenes Upgrade, die Installation und der Start
+löschen keine Sicherung; andere Einträge im Verzeichnis bleiben unberührt.
+`sudo livescore --status` zeigt Anzahl und Größe. Die Sicherungen enthalten
+vertrauliche Passworthashes und ersetzen keine eigene Sicherung, siehe
+[Backup](#backup). Ein manueller Code-Rollback erfordert einen gestoppten Dienst und das
 Zurücksetzen des `current`-Links auf den vorherigen Laufzeitpfad.
 
 Lokale Config wird nicht ersetzt. Auth-Hashes, Passwörter, Eventdateien, aktive
@@ -522,6 +527,8 @@ Datenverzeichnis mit `events/`, `imports/` und `active-event.json` kopieren.
 Serverkonfiguration und Auth-Datei ebenfalls sichern. Bei der Dienstinstallation
 sind dies `/var/lib/livescore/data` und `/etc/livescore`. Lock-Dateien sind keine
 Nutzdaten. Die Auth-Datei und Upgrade-Backups enthalten vertrauliche Passworthashes.
+Die Upgrade-Sicherungen sind kein Ersatz für eine eigene Sicherung: Sie liegen auf
+demselben Rechner, und nur die drei jüngsten bleiben.
 
 Ein JSON-Export im Browser ist ein konsistenter Snapshot einer einzelnen Veranstaltung
 und kann auf einer anderen Instanz importiert werden. Er enthält keine Passwörter,

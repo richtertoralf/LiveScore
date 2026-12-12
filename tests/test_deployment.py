@@ -149,6 +149,26 @@ class DeploymentTest(unittest.TestCase):
         self.assertFalse(self.deployment.config.exists())
         self.assertFalse(self.deployment.state.exists())
 
+    def test_remote_upgrade_stays_on_the_installed_branch(self):
+        self.install()
+        runtime = self.deployment.current.resolve()
+        receipt = json.loads((runtime / 'installation.json').read_text())
+        for branch, expected, notice in (('feature/x', 'feature/x', False), (None, 'main', True)):
+            with self.subTest(branch=branch):
+                (runtime / 'installation.json').write_text(json.dumps({**receipt, 'branch': branch}))
+                asked = []
+                def fake_clone(target, branch):
+                    asked.append(branch)
+                    raise RuntimeError('stop after branch choice')
+                with patch.object(deploy, 'clone', side_effect=fake_clone), \
+                     patch('sys.argv', ['deploy.py', 'upgrade', '--staging-root', str(self.root)]), \
+                     patch('sys.stdout', new=io.StringIO()) as out, patch('sys.stderr', new=io.StringIO()):
+                    self.assertEqual(deploy.main(), 1)
+                self.assertEqual(asked, [expected])
+                self.assertEqual('Branch der Installation unbekannt, verwende main.' in out.getvalue(), notice)
+                self.assertIn(f'Lade GitHub/{expected}.', out.getvalue())
+                self.assertEqual(self.deployment.current.resolve(), runtime)
+
     def test_purge_asks_and_changes_nothing_without_confirmation(self):
         config = self.install(); Auth(config.auth)
         before = self.snapshot()
@@ -395,6 +415,17 @@ class CloneTest(unittest.TestCase):
         self.assertEqual((seen['prompt'], seen['user'], seen['token']), ('0', '', ''))
         self.assertEqual((seen['askpass'], seen['ssh_askpass']), ('/bin/false', '/bin/false'))
         self.assertNotIn(self.TOKEN, self.log.read_text())
+        self.assertEqual(list(self.download.iterdir()), [])
+
+    def test_clone_uses_the_given_branch(self):
+        deploy.clone(self.download/'source', 'feature/x')
+        self.assertEqual(self.seen()['args'], f'-c credential.helper= clone --depth 1 --branch feature/x -- {deploy.REPOSITORY} {self.download/"source"}')
+
+    def test_missing_branch_aborts_before_download(self):
+        os.environ['FAKE_GIT_EXIT'] = '2'  # git ls-remote --exit-code: branch not found
+        with self.assertRaisesRegex(RuntimeError, r'^Branch weg gibt es auf GitHub nicht \(mehr\)\. Nichts geändert\.'):
+            deploy.clone(self.download/'source', 'weg')
+        self.assertEqual(self.seen()['args'], f'-c credential.helper= ls-remote --exit-code --heads -- {deploy.REPOSITORY} refs/heads/weg')
         self.assertEqual(list(self.download.iterdir()), [])
 
     def test_git_errors_report_exit_code_without_claiming_an_auth_failure(self):

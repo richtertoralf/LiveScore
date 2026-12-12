@@ -40,7 +40,8 @@ Lesend, ohne root:
   --help                 diese Hilfe
 
 Verwaltung, mit sudo:
-  --upgrade [--source PFAD]           von GitHub/main oder aus einem lokalen Checkout aktualisieren
+  --upgrade [--source PFAD]           aus dem installierten Branch auf GitHub oder aus
+                                      einem lokalen Checkout aktualisieren
   --uninstall [--purge [--yes]]       Programm entfernen; --purge löscht nach Rückfrage
                                       auch Konfiguration, Zugänge, Daten und Backups
   --reset-admin-password [operator]   Passwort interaktiv neu setzen

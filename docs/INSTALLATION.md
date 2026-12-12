@@ -21,9 +21,9 @@ lassen die alte Laufzeit bestehen.
 ## GitHub-Zugang (öffentliches Repository)
 
 `richtertoralf/LiveScore` ist öffentlich. Download-Installation und Remote-Upgrades
-benötigen weder GitHub-Konto noch Token. `livescore --install` und
-`livescore --upgrade` ohne `--source` klonen `main` per HTTPS ohne interaktive
-Anmeldung. Credential-Helper und Passwortabfragen sind für diesen Download deaktiviert.
+benötigen weder GitHub-Konto noch Token. `livescore --install` klont `main`,
+`livescore --upgrade` ohne `--source` den Branch der Installation, jeweils per
+HTTPS ohne interaktive Anmeldung. Credential-Helper und Passwortabfragen sind für diesen Download deaktiviert.
 Das temporäre Download-Verzeichnis unter `/opt/livescore/.download-*` wird in jedem
 Fall entfernt. Bei Git-Fehlern wird der Exitcode gemeldet.
 
@@ -459,10 +459,15 @@ sudo livescore --upgrade
 sudo livescore --upgrade --source /pfad/zum/LiveScore-Checkout
 ```
 
-Das Upgrade lädt `main` aus dem festen öffentlichen GitHub-Repository ohne
-Anmeldung in ein temporäres Verzeichnis innerhalb der Installation
-(siehe [GitHub-Zugang](#github-zugang-öffentliches-repository)).
-Mit `--source` wird stattdessen ein lokaler Checkout verwendet. Es führt keinen Git-Pull in lokalen
+Das Upgrade lädt den Branch der Installation, in der Regel `main`, aus dem festen
+öffentlichen GitHub-Repository ohne Anmeldung in ein temporäres Verzeichnis
+innerhalb der Installation
+(siehe [GitHub-Zugang](#github-zugang-öffentliches-repository)). Den Branch
+liest es aus `installation.json`. Ist er dort unbekannt, meldet es „Branch der
+Installation unbekannt, verwende main.“ und lädt `main`. Gibt es den Branch auf
+GitHub nicht mehr, bricht es ohne Änderung ab. Den Branch wechselt nur
+`--source`: Mit `--source` wird stattdessen ein lokaler Checkout verwendet, und
+dessen Branch gilt für spätere Upgrades. Es führt keinen Git-Pull in lokalen
 Betreiberdaten aus und benötigt keinen Git-Checkout in der installierten Laufzeit.
 Version und Commit werden verglichen: Bei gleicher Version und gleichem
 sauberem Commit meldet es „bereits aktuell“ und ändert nichts, ohne Neubau,

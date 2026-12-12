@@ -34,7 +34,7 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert.
 |---|---|---|---|
 | [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten | P2 | erledigt mit [PR #43](https://github.com/richtertoralf/LiveScore/pull/43) |
 | [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt |
-| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | |
+| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt |
 | [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | |
 
 ## 3. Später / Wartung

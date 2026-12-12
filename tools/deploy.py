@@ -92,13 +92,20 @@ def describe(value, state):
     return text + ')'
 
 
-def clone(target):
-    """Clone the public repository without interactive authentication."""
+def clone(target, branch='main'):
+    """Clone one branch of the public repository without interactive authentication."""
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ASKPASS='/bin/false',
                SSH_ASKPASS='/bin/false')
     for name in ('LIVESCORE_GIT_USERNAME', 'LIVESCORE_GIT_TOKEN'):
         env.pop(name, None)
-    result = subprocess.run(['git', '-c', 'credential.helper=', 'clone', '--depth', '1', '--branch', 'main',
+    # Exit 2: Der Server antwortet, kennt den Branch aber nicht (mehr).
+    known = subprocess.run(['git', '-c', 'credential.helper=', 'ls-remote', '--exit-code', '--heads',
+                            '--', REPOSITORY, f'refs/heads/{branch}'], env=env, check=False,
+                           stdout=subprocess.DEVNULL)
+    if known.returncode == 2:
+        fail(f'Branch {branch} gibt es auf GitHub nicht (mehr). Nichts geändert. '
+             'Anderen Stand installieren: Checkout holen und sudo livescore --upgrade --source PFAD.')
+    result = subprocess.run(['git', '-c', 'credential.helper=', 'clone', '--depth', '1', '--branch', branch,
                              '--', REPOSITORY, str(target)], env=env, check=False)
     if result.returncode:
         fail(f'GitHub-Download fehlgeschlagen (git-Exitcode {result.returncode}).')
@@ -461,7 +468,7 @@ class Deployment:
 def main():
     parser = argparse.ArgumentParser(description='LiveScore Linux installation and upgrade')
     parser.add_argument('operation', choices=('install', 'upgrade', 'uninstall'))
-    parser.add_argument('--source', type=Path, help='lokaler Quellstand; Default: öffentliches GitHub/main ohne Anmeldung')
+    parser.add_argument('--source', type=Path, help='lokaler Quellstand; Default: öffentliches GitHub ohne Anmeldung, beim Upgrade der Branch der Installation')
     metadata = Path(__file__).resolve().parents[1] / 'installation.json'
     staging_default = json.loads(metadata.read_text()).get('staging_root') if metadata.exists() else None
     parser.add_argument('--staging-root', type=Path, default=staging_default,
@@ -491,16 +498,22 @@ def main():
                     fail('Keine Installation gefunden.')
                 if not upgrade and deployment.current.exists():
                     fail('Bereits installiert. Unverändert; bitte sudo livescore --upgrade verwenden.')
+                branch = 'main'
                 if upgrade:
-                    print(f'Installiert: {version(deployment.current)}. Lade GitHub/main.', flush=True)
+                    # Ein Upgrade bleibt auf dem Branch der Installation; ein Wechsel nur mit --source.
+                    branch = receipt(deployment.current.resolve()).get('branch') or ''
+                    if not branch:
+                        print('Branch der Installation unbekannt, verwende main.', flush=True)
+                        branch = 'main'
+                    print(f'Installiert: {version(deployment.current)}. Lade GitHub/{branch}.', flush=True)
                 else:
                     print('Lade GitHub/main.', flush=True)
                 deployment.mark(deployment.prefix)
                 # Download-Verzeichnis samt Klon wird in jedem Fall gelöscht.
                 with tempfile.TemporaryDirectory(prefix='.download-', dir=deployment.prefix) as temporary:
                     source = Path(temporary) / 'source'
-                    clone(source)
-                    deployment.deploy(source, upgrade=upgrade, origin='github main')
+                    clone(source, branch=branch)
+                    deployment.deploy(source, upgrade=upgrade, origin=f'github {branch}')
     except (OSError, ValueError, RuntimeError, EOFError, subprocess.CalledProcessError) as exc:
         # No configuration contents, password hashes or captured output in errors.
         print(f'FEHLER: {exc}', file=sys.stderr)

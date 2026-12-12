@@ -28,7 +28,7 @@ Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ub
 
 ## 2. Danach – Betrieb und Verwaltung
 
-Die Reihenfolge vom 15.11.2026 bleibt unverändert. Alle vier Punkte sind seit dem 12.12.2026 auf `main` und gehören zu 0.3.0.
+Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind seit dem 12.12.2026 auf `main` und gehören zu 0.3.0. #51 und #52 hat der Betreiber am 12.12.2026 für 0.3.1 eingeplant; ihr Code kommt erst nach dem Einsatz in Döbeln auf `main`.
 
 | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|
@@ -36,6 +36,8 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. Alle vier Punkte sind seit d
 | [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt mit [PR #44](https://github.com/richtertoralf/LiveScore/pull/44) |
 | [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt mit [PR #46](https://github.com/richtertoralf/LiveScore/pull/46) |
 | [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | erledigt mit [PR #47](https://github.com/richtertoralf/LiveScore/pull/47) |
+| [#51](https://github.com/richtertoralf/LiveScore/issues/51) | `--status` nennt alle Adressen, auch über Bridges | P3 | offen; 0.3.1, nach dem 19.12. |
+| [#52](https://github.com/richtertoralf/LiveScore/issues/52) | Laufender Softwarestand mit Commit und Branch | P3 | offen; 0.3.1, nach dem 19.12. |
 
 ## 3. Später / Wartung
 

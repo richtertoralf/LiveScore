@@ -74,7 +74,7 @@ class DeploymentTest(unittest.TestCase):
         result = subprocess.run([self.deployment.cli,'--version'], capture_output=True,text=True,check=True)
         self.assertTrue(result.stdout.startswith(f'LiveScore {VERSION} (commit unbekannt'), result.stdout)
         with TestClient(create_app(data_dir=config.data_dir,auth_config=config.auth)) as client:
-            self.assertEqual(client.get('/api/version').json(), {'version':VERSION})
+            self.assertEqual(client.get('/api/version').json()['version'], VERSION)
             self.assertEqual(client.get('/api/v1/live').status_code,200)
             catalog = client.app.state.service
             self.assertEqual(catalog.selection.active_event_id,'prague-2026')

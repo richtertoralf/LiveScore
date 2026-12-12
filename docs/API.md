@@ -2118,7 +2118,27 @@ Beispielwerte.
 
 </details>
 
+## Softwarestand
+
+`GET /api/version` ist öffentlich und liefert den Stand des laufenden Programms, so wie
+er beim Start aus der Buildinformation der Installation (`installation.json`) gelesen
+wurde:
+
+```json
+{"version": "0.3.1", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
+```
+
+`commit` ist der vollständige Git-Commit. `branch` ist `null`, wenn die Installation
+aus einem Stand ohne Branch kam, etwa aus einem Tag. `dirty` ist `true`, wenn die Quelle
+lokale Änderungen hatte. Ohne Installation, etwa beim Start aus einem Checkout, sind
+`commit` und `branch` `null`; sie werden nie aus Git abgeleitet. Bis 0.3.0 enthielt die
+Antwort nur `version`. `livescore --status` vergleicht diesen Stand mit dem installierten,
+und die Fußzeile der Oberfläche zeigt ihn an.
+
 ## Upgrade und API-Umstellung
+
+Version 0.3.1 ergänzt `GET /api/version` um `commit`, `branch` und `dirty`, siehe
+[Softwarestand](#softwarestand).
 
 Version 0.3.0 ergänzt den öffentlichen Spielplan `GET /api/v1/schedule`, Profilfelder,
 bestätigte Ergebnisse und Funktionen der Officials. `GET /api/v1/live` erhält nur neue

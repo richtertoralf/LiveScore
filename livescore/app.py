@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
-from . import __version__
+from . import __version__, build
 from .config import ROOT
 from .csv_import import CsvInvalid, template as csv_template
 from .catalog import Catalog, CreateEvent, SelectEvent, ImportPreview, ImportEvent, ReplaceEvent, ResetEvent, ProfileCommand, SaveProfile
@@ -120,6 +120,8 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
                 yield
 
     app = FastAPI(title="LiveScore", version=__version__, lifespan=lifespan)
+    # Der laufende Stand ist der, den der Prozess beim Start gelesen hat.
+    running = build()
     install_auth(app, ROOT)
 
     @app.exception_handler(RequestValidationError)
@@ -167,7 +169,7 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
 
     @app.get("/api/version")
     async def version():
-        return {"version": __version__}
+        return running
 
     @app.get("/api/v1/tournament")
     async def tournament():

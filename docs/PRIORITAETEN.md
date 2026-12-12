@@ -37,7 +37,7 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind se
 | [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt mit [PR #46](https://github.com/richtertoralf/LiveScore/pull/46) |
 | [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | erledigt mit [PR #47](https://github.com/richtertoralf/LiveScore/pull/47) |
 | [#51](https://github.com/richtertoralf/LiveScore/issues/51) | `--status` nennt alle Adressen, auch über Bridges | P3 | auf `main` mit 0.3.1, noch ohne Release |
-| [#52](https://github.com/richtertoralf/LiveScore/issues/52) | Laufender Softwarestand mit Commit und Branch | P3 | in Umsetzung für 0.3.1 |
+| [#52](https://github.com/richtertoralf/LiveScore/issues/52) | Laufender Softwarestand mit Commit und Branch | P3 | auf `main` mit 0.3.1, noch ohne Release |
 
 ## 3. Später / Wartung
 

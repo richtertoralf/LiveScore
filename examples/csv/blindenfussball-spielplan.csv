@@ -1,0 +1,4 @@
+id,order,date,time,play_area,stage,round,participant_1,participant_2,placeholder_1,placeholder_2,official_1,official_2
+spiel-01,1,2027-05-15,10:00,Field 1,Gruppenphase,Gruppe A,team-nord,fk-vzorov,,,Chris Probe,Fritzi Vorlage
+spiel-02,2,2027-05-15,11:00,Field 1,Gruppenphase,Gruppe A,team-sued,sv-beispielstadt,,,Fritzi Vorlage,
+spiel-03,3,2027-05-16,10:00,Field 1,Finale,Finale,,,Sieger Spiel 1,Sieger Spiel 2,,

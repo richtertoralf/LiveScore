@@ -12,6 +12,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `livescore/models.py` | Datenmodelle, Validierung und Invarianten |
 | `livescore/service.py` | Spielaktionen, Zustandsübergänge und Live-Projektion |
 | `livescore/catalog.py` | Veranstaltungen, Auswahl, Import/Export und Migration |
+| `livescore/csv_import.py` | CSV-Listen für Teilnehmer und Spielplan: Vorlage, Prüfung, Übernahme |
 | `livescore/profiles.py`, `static/profiles.js` | Profilbibliothek, Sprachpflege und Anzeigevokabular |
 | `livescore/storage.py` | atomare JSON-Speicherung und Prozesssperre |
 | `livescore/app.py` | HTTP-Endpunkte, WebSocket und statische Seiten |
@@ -19,6 +20,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `livescore/config.py`, `__main__.py` | Serverkonfiguration und Start |
 | `static/` | Browseroberfläche; Übersetzungen in `i18n.js` |
 | `tools/deploy.py`, Shell-Einstiege | Installation, Upgrade und Deinstallation |
+| `tools/check.sh` | Prüfbefehl: alle Unit-Tests |
 
 Die [Arbeitsregeln](../AGENTS.md) gelten für Änderungen. Fachliche Details stehen
 im [Datenmodell](DATA_MODEL.md), API-Verträge und Revisionsprüfungen in der [API](API.md).
@@ -33,11 +35,29 @@ Im Checkout mit eingerichteter `.venv`:
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
+Ein vollständiger Lauf, auch in einer frischen Kopie ohne `.venv`:
+
+```sh
+tools/check.sh
+```
+
+Die Tests laufen immer mit `.venv/bin/python`, weil Status- und Deployment-Tests die
+`.venv` des Repositorys verwenden. Fehlt sie, legt das Skript sie mit `$PYTHON`
+(Standard `python3`) an und installiert `requirements-dev.txt`; dafür wird PyPI
+benötigt. Eine vorhandene `.venv` bleibt unverändert. Weitere Argumente gehen an
+`unittest`. Browser- und Betriebsprüfungen gehören nicht dazu.
+
 Die Tests prüfen unter anderem Speicherung und Wiederherstellung, erlaubte
 Spielaktionen, Score-Undo, die 2:1-Seitenwechsel-Invariante, Import/Export,
 Counter und Abschnitte, Auth, Request-Deduplizierung und API-Antworten.
-Dokumentationstests prüfen alle sechs vollständigen Live-Beispiele sowie den
-Score-Request aus `docs/API.md` mit echten API-Aufrufen.
+Dokumentationstests prüfen alle sechs vollständigen Live-Beispiele, den
+Score-Request und das Spielplan-Beispiel aus `docs/API.md` mit echten API-Aufrufen.
+Das Spielplan-Beispiel entsteht aus `examples/boxen-beispiel-2026.json`, einer
+synthetischen Boxveranstaltung ohne reale Personen; sie eignet sich auch für Proben.
+`tests/test_csv_import.py` liest die synthetischen Listen unter `examples/csv/` für
+Boxen und Blindenfußball ein und prüft Zeilenfehler, Wiederimport, Vorlagen, Rechte,
+die Sperre während eines laufenden Spiels und die Prag-Datei. Echte Melde- oder
+Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
 
 ## Browser- und Betriebsprüfungen
 
@@ -49,6 +69,8 @@ Score-Request aus `docs/API.md` mit echten API-Aufrufen.
 .venv/bin/python tests/browser_profiles_smoke.py
 .venv/bin/python tests/browser_standard_profiles_smoke.py
 .venv/bin/python tests/browser_reset_smoke.py
+.venv/bin/python tests/browser_schedule_smoke.py
+.venv/bin/python tests/browser_csv_smoke.py
 .venv/bin/python tests/deployment_smoke.py
 .venv/bin/python tests/auth_recovery_smoke.py
 ```
@@ -75,6 +97,18 @@ Korrektur, Dialogabbruch, konkurrierende Änderungen und direktes Wiederöffnen.
 `browser_profiles_smoke.py` prüft die vollständige GUI-Pflege ohne aktive Veranstaltung,
 Speicherkonflikte zwischen Admins, alle Sprachfelder und Operatorrechte, Übernahme einer
 Veranstaltungskopie, unabhängige Bibliotheksänderungen, Counterhistorien und Export.
+
+`browser_schedule_smoke.py` importiert die synthetische Boxveranstaltung und prüft in
+der Konfiguration Verein, Profilfelder, Kampfnummer, Wiegegewicht und Funktionen der
+Officials, die Freigabe des Alters im Veranstaltungsprofil sowie Ergebniserfassung
+und -korrektur auf einem 390 px breiten Bildschirm gegen den öffentlichen Spielplan
+und die Live-Antwort.
+
+`browser_csv_smoke.py` meldet zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
+breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,
+importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
+Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er
+andere Teilnehmer und liest den Kampfplan erneut ein.
 
 Unter Windows sind manueller Start und Dateisperren implementiert;
 die bisher dokumentierten praktischen Prüfungen erfolgten unter Linux/Chromium.

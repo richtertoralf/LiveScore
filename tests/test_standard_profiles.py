@@ -294,7 +294,7 @@ class StandardAPITest(unittest.TestCase):
         import re
         from livescore.service import live_view
         examples=[json.loads(block) for block in re.findall(r'```json\n(.*?)\n```',(ROOT/'docs/API.md').read_text(),re.S)]
-        snapshots=[e for e in examples if 'source' in e]
+        snapshots=[e for e in examples if 'source' in e and 'status' in e]
         self.assertEqual(len(snapshots),6)
         for expected in snapshots:
             with self.subTest(profile=expected['sport_profile']['sport'],status=expected['status']):

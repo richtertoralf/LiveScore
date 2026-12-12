@@ -8,8 +8,10 @@ Mit **EN / DE / CS** im Header lässt sich die Sprache wechseln; Englisch ist
 die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
-`operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, eine
-Veranstaltung auswählen, exportieren und Spiele bedienen. Nur `admin` legt Veranstaltungen
+`operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
+und Spielplan als CSV-Liste importieren, eine Veranstaltung auswählen, exportieren und
+Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
+zur Konfiguration, auch während eines Spiels. Nur `admin` legt Veranstaltungen
 an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter. [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
 
 ## Veranstaltung vorbereiten
@@ -19,14 +21,25 @@ an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile un
    Anlegen und Importieren aktivieren die Veranstaltung nicht automatisch.
 2. Unter **Konfiguration** Ort, Score-Bezeichnung und Play Areas festlegen.
    Eine Play Area kann etwa „Field 1“, „Table 1“ oder „Ring A“ heißen.
-3. Teilnehmer mit Namen, optional Kurznamen und Ländercodes erfassen.
-   Ländercodes sind zweistellig, etwa `CZ` oder `DE`.
+3. Teilnehmer mit Namen, optional Kurznamen, Ländercodes und Verein erfassen.
+   Ländercodes sind zweistellig, etwa `CZ` oder `DE`. Legt das Sportprofil Felder
+   fest, etwa Größe oder Auslage beim Boxen, erscheinen sie im selben Formular;
+   als „nicht öffentlich“ markierte Werte wie das Geburtsdatum erscheinen nie in der
+   Live-API oder im öffentlichen Spielplan. Leere Felder bleiben leer.
 4. Referees erfassen und den Spielen als Officials zuweisen. Der Spiel-Editor
    bietet drei optionale Plätze; bei importierten Spielen mit mehr Officials
    bleiben alle Zuweisungen bearbeitbar.
-5. Spiele mit Datum, Uhrzeit, Play Area, optional Turnierphase und Runde anlegen.
-   Spiele müssen im Veranstaltungszeitraum liegen. Offene Paarungen dürfen
-   Platzhalter tragen; sie werden vor Spielbeginn manuell festgelegt.
+5. Spiele mit Datum, Uhrzeit, Play Area, optional Kampf- bzw. Spielnummer,
+   Turnierphase und Runde anlegen. Spiele müssen im Veranstaltungszeitraum liegen.
+   Offene Paarungen dürfen Platzhalter tragen; sie werden vor Spielbeginn manuell
+   festgelegt. Profilfelder des Spiels (etwa Gewichtsklasse) und kampfbezogene Werte
+   je Teilnehmer (etwa das Wiegegewicht) stehen im selben Formular; Teilnehmer 1 und 2
+   meinen die Paarung, nicht die Bildschirmseite. Legt das Profil Funktionen fest,
+   etwa Ringrichter und Punktrichter, wird sie je Official gewählt.
+6. Den öffentlichen Spielplan unter **Veranstaltung** mit **Spielplan öffentlich
+   freigeben** freischalten, sobald er gezeigt werden darf; optional die Zeitzone
+   angeben, etwa `Europe/Berlin`. Abgesagte Spiele aus dem Plan entfernen; die
+   Nummern der übrigen bleiben.
 
 Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben dabei erhalten.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
@@ -34,11 +47,53 @@ Das Sportprofil richtet der Admin direkt unter **Konfiguration → Sportprofile*
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
 
 Es gibt eine aktive Veranstaltung und ein gemeinsam ausgewähltes Spiel,
-auch bei mehreren Play Areas. Ein vorbereitetes oder laufendes Spiel sperrt
-Veranstaltungswechsel und allgemeine Konfiguration. Profiltexte und Anzeigegrenzen
-bleiben auch während einer Abschnittspause bearbeitbar.
+auch bei mehreren Play Areas. Ein vorbereitetes oder laufendes Spiel sperrt den
+Veranstaltungswechsel, Veranstaltungsdaten, Play Areas sowie die Teilnehmer und
+Officials dieses Spiels. Andere Teilnehmer, Referees und geplante Spiele lassen sich
+währenddessen vorbereiten und korrigieren, auch per CSV-Liste. Profiltexte und
+Anzeigegrenzen bleiben auch während einer Abschnittspause bearbeitbar.
 Vor dem Start kann die Vorbereitung
 zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
+
+## Listen importieren (CSV)
+
+Teilnehmer und Spielplan lassen sich als CSV-Liste einlesen, etwa aus einer Meldeliste
+oder einem Kampfplan. Beides geht für jede Sportart, für Personen wie für Mannschaften.
+
+1. Veranstaltung auswählen; Sportprofil, Play Areas und Referees sind eingerichtet.
+2. Unter **Konfiguration / Import → Listen importieren (CSV)** die **Vorlage mit
+   aktuellem Stand** für Teilnehmer bzw. Spielplan herunterladen. Sie enthält alle
+   Spalten dieser Veranstaltung, auch die Profilfelder, und die vorhandenen Einträge.
+3. Die Liste in Excel oder einem anderen Tabellenprogramm ausfüllen und als
+   **CSV UTF-8** speichern. Zuerst die Teilnehmer importieren, dann den Spielplan.
+4. Die Datei auswählen. Die Vorschau zeigt neue, geänderte und unveränderte Einträge,
+   bei geänderten den alten und den neuen Wert. Bei Fehlern nennt sie Zeile und Spalte
+   und übernimmt nichts; dann die Datei korrigieren und erneut auswählen.
+5. **Import übernehmen** speichert alles auf einmal; **Verwerfen** speichert nichts.
+
+Was dabei gilt:
+
+- Die ID verbindet eine Zeile dauerhaft mit ihrem Eintrag. Dieselbe Datei erneut
+  importiert ändert nichts und legt keine Duplikate an. Ein Import löscht nichts;
+  nicht eingesetzte Teilnehmer bleiben erhalten.
+- Fehlt eine Spalte, bleibt der gespeicherte Wert. Eine leere Zelle leert den Wert.
+  So lässt sich etwa eine Liste nur mit `id`, `weigh_in_1` und `weigh_in_2`
+  nachträglich einlesen.
+- Ein erneuter Import überschreibt geänderte Werte, auch Korrekturen im Browser. Die
+  Vorschau listet sie vorher auf. Am sichersten ist es, vor dem Bearbeiten die aktuelle
+  Vorlage herunterzuladen.
+- Begonnene und beendete Spiele, Scores und Ergebnisse ändert ein Import nicht.
+  Während ein Spiel läuft, bleiben seine Teilnehmer und Officials gesperrt.
+- Alle importierten Werte lassen sich danach im Browser korrigieren; Paarungen lassen
+  sich weiterhin im Spiel-Editor ergänzen und ändern.
+- Vorlagen können nicht öffentliche Werte wie Geburtsdaten enthalten. Die Dateien
+  entsprechend sorgfältig behandeln.
+- **Zurücksetzen** einer Veranstaltung lädt ihre gespeicherte JSON-Importdatei; per
+  CSV übernommene Änderungen gehen dabei verloren.
+
+Spalten, Formate und Regeln im Einzelnen stehen in der
+[API-Beschreibung](API.md#csv-listen-für-teilnehmer-und-spielplan). Beispiele für Boxen
+und Blindenfußball liegen unter `examples/csv/`.
 
 ## Sportprofile verwalten (Admin)
 
@@ -65,19 +120,28 @@ laden**, prüfen und erneut bearbeiten.
 5. Bei Bedarf eine **Abschnittspause** setzen oder **Seitenwechsel** nutzen.
    Beide wirken für alle Browser. Score-Korrekturen und Undo bleiben in der Pause möglich.
 6. **Spiel Ende** öffnet die Endstandprüfung. Erst **Ergebnis bestätigen** beendet
-   das Spiel. Bei zwischenzeitlichen Änderungen durch einen anderen Bediener
-   muss der neue Stand erneut geprüft werden.
+   das Spiel. Legt das Profil Siegarten fest, etwa beim Boxen, werden dort Sieger,
+   Siegart, Abschnitt des Kampfendes und optional die Zeit im Abschnitt sowie die
+   Stimmen der Punktrichter erfasst. Steht die Entscheidung noch nicht fest, beide
+   leer lassen: Das Spiel endet ohne Ergebnis, das danach mit **Ergebnis erfassen**
+   eingetragen wird. LiveScore ermittelt keinen Sieger. Bei zwischenzeitlichen Änderungen durch einen
+   anderen Bediener muss der neue Stand erneut geprüft werden.
 7. Nächstes Spiel auswählen. Ergebnisse bleiben im Spielplan erhalten.
 
 **L/R bezeichnet links/rechts im Programmbild oder Overlay.** Ein Seitenwechsel
 vertauscht die Darstellung; Namen, Scores, Satzgewinne, Länder, Rollen und Zähler bleiben beim Teilnehmer.
+
+Ein bestätigtes Ergebnis lässt sich mit **Ergebnis bearbeiten** korrigieren, ohne
+das Spiel wieder zu öffnen; für ein früheres Spiel zuerst **Beendete Spiele anzeigen**
+und das Spiel auswählen.
 
 Wurde ein Spiel versehentlich beendet, lässt es sich mit **Spiel wieder öffnen**
 nach Bestätigung fortsetzen. Frühere Spiele sind über **Beendete Spiele anzeigen**
 erneut auswählbar, sofern kein anderes Spiel vorbereitet oder aktiv ist.
 Punkte einschließlich Abschnittshistorie, Satzstand, Seiten, Abschnitt und Zähler bleiben erhalten; der Wettkampf ist sofort
 wieder **LIVE** und bedienbar. Eine zuvor gesetzte Abschnittspause wurde durch das
-Spielende beendet und muss gegebenenfalls erneut gesetzt werden.
+Spielende beendet und muss gegebenenfalls erneut gesetzt werden. Das bestätigte
+Ergebnis entfällt beim Wiederöffnen und wird beim erneuten Beenden wieder erfasst.
 
 ## Einzelnes Spiel korrigieren
 

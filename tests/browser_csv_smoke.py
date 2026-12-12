@@ -1,0 +1,160 @@
+"""CSV-Listen (#33) als Operator im Browser: Vorschau, Fehler, Wiederimport und laufender Kampf."""
+import argparse
+import asyncio
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+from uuid import uuid4
+
+from playwright.async_api import async_playwright, expect
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from livescore.auth import hash_password  # noqa: E402
+ARTIFACTS = ROOT / '.test-artifacts'
+EXAMPLES = ROOT / 'examples/csv'
+
+
+async def run(executable):
+    ARTIFACTS.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ARTIFACTS) as temporary:
+        directory = Path(temporary)
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]
+        url = f'http://127.0.0.1:{port}'
+        (directory / 'server.yml').write_text(
+            f'bind_host: 127.0.0.1\nport: {port}\ndata_dir: data\nauth:\n  enabled: true\n  file: auth.yml\n')
+        (directory / 'auth.yml').write_text(yaml.safe_dump(dict(users={
+            name: dict(role=name, password_hash=hash_password(name), default_password=True) for name in ('admin', 'operator')})))
+        # Synthetische Boxveranstaltung mit Profil, Ring und Officials, aber ohne Teilnehmer und Kämpfe.
+        event = json.loads((ROOT / 'examples/boxen-beispiel-2026.json').read_text(encoding='utf-8'))
+        event.update(participants=[], matches=[], events=[], active_match_id=None)
+        (directory / 'data/events').mkdir(parents=True)
+        (directory / 'data/events/box.json').write_text(json.dumps(event, ensure_ascii=False), encoding='utf-8')
+        (directory / 'data/active-event.json').write_text(json.dumps(dict(active_event_id='box', selection_token=str(uuid4()))))
+        files = directory / 'files'; files.mkdir()
+        (files / 'fehler.csv').write_text('id;date;time;play_area;participant_1;participant_2\n'
+                                          'b1;19.12.2026;18:15;Ring;alex-muster;ben-beispiel\n'
+                                          'b2;19.12.2026;18:45;Ring;dana-test;niemand\n', encoding='utf-8')
+        (files / 'latin1.csv').write_bytes('id;name\nx;Müller\n'.encode('latin-1'))
+        (files / 'teilnehmer.csv').write_text((EXAMPLES / 'boxen-teilnehmer.csv').read_text(encoding='utf-8')
+                                              .replace('TJ Vzor', 'TJ Nový'), encoding='utf-8')
+        (files / 'kampfplan.csv').write_text((EXAMPLES / 'boxen-kampfplan.csv').read_text(encoding='utf-8')
+                                             .replace('19:15', '19:30'), encoding='utf-8')
+        environment = dict(os.environ, TMPDIR=str(directory), XDG_CACHE_HOME=str(directory / 'cache'),
+                           XDG_CONFIG_HOME=str(directory / 'config'))
+        with (ARTIFACTS / 'browser-csv-server.log').open('w') as log:
+            process = subprocess.Popen([sys.executable, '-m', 'livescore', '--config', str(directory / 'server.yml')],
+                                       cwd=ROOT, env=environment, stdout=log, stderr=log)
+            try:
+                for _ in range(100):
+                    try:
+                        with urlopen(url + '/api/version', timeout=.2): break
+                    except OSError: time.sleep(.05)
+                else: raise RuntimeError('Server timeout')
+                async with async_playwright() as p:
+                    browser = await p.chromium.launch(headless=True, env=environment,
+                                                      **({'executable_path': executable} if executable else {}))
+                    phone = await (await browser.new_context(viewport={'width': 390, 'height': 900}, accept_downloads=True)).new_page()
+                    desk = await (await browser.new_context(viewport={'width': 900, 'height': 900})).new_page()
+                    errors = []
+                    for page in (phone, desk): page.on('pageerror', lambda error: errors.append(str(error)))
+
+                    async def login(page):
+                        await page.goto(url + '/login')
+                        await page.locator('#username').fill('operator'); await page.locator('#password').fill('operator')
+                        await page.locator('#login-form button').click()
+                        await expect(page).to_have_url(url + '/')
+
+                    async def click(page, selector):
+                        item = page.locator(selector); await expect(item).to_be_enabled(); await item.click()
+
+                    async def get(path):
+                        return await (await phone.request.get(url + path)).json()
+
+                    async def upload(kind, name, summary):
+                        await phone.locator(f'#csv-{kind}').set_input_files(files / name)
+                        await expect(phone.locator('#csv-preview')).to_contain_text(summary)
+
+                    # Operator ohne Admin-Anmeldung: Zugang über die Kopfzeile der Bedienung.
+                    await login(phone); await login(desk)
+                    await click(phone, '#config-link')
+                    await expect(phone).to_have_url(url + '/config')
+                    await expect(phone.locator('#active-event-name')).to_have_text('Box-Beispielveranstaltung 2026')
+                    await phone.locator('#csv-import summary').click()
+                    async with phone.expect_download() as info:
+                        await phone.locator('a[href="/api/v1/csv/participants"]').click()
+                    template = Path(await (await info.value).path()).read_bytes()
+                    assert template.startswith('﻿id;name;short_name;'.encode()), template[:40]
+
+                    # Datei in anderer Kodierung: verständlicher Hinweis, nichts gesendet.
+                    await phone.locator('#csv-participants').set_input_files(files / 'latin1.csv')
+                    await expect(phone.locator('#message')).to_have_text('The file is not UTF-8. In Excel, save it as “CSV UTF-8”.')
+                    await upload('participants', 'teilnehmer.csv', '6 new · 0 changed · 0 unchanged')
+                    await click(phone, '[data-action=csv-confirm]')
+                    await expect(phone.locator('#message')).to_contain_text('Import applied.')
+                    await expect(phone.locator('#list-participants button')).to_have_count(6)
+
+                    # Fehler mit Zeile und Spalte; ohne Übernahmeknopf.
+                    await upload('matches', 'fehler.csv', 'The file contains errors. Nothing was imported.')
+                    await expect(phone.locator('#csv-preview li')).to_have_text(
+                        ['Line 3 · participant_2 „niemand“: Participant not found; import the participant list first.'])
+                    await expect(phone.locator('[data-action=csv-confirm]')).to_have_count(0)
+                    await click(phone, '[data-csv-discard]')
+                    await expect(phone.locator('#csv-preview')).to_be_hidden()
+                    assert (await get('/api/v1/tournament'))['matches'] == []
+
+                    (files / 'original.csv').write_text((EXAMPLES / 'boxen-kampfplan.csv').read_text(encoding='utf-8'), encoding='utf-8')
+                    await upload('matches', 'original.csv', '3 new · 0 changed · 0 unchanged')
+                    await click(phone, '[data-action=csv-confirm]')
+                    await expect(phone.locator('#message')).to_contain_text('Import applied.')
+                    schedule = await get('/api/v1/schedule')
+                    assert [m['id'] for m in schedule['matches']] == ['bout-01', 'bout-02', 'bout-03'], schedule
+
+                    # Zweiter Operator startet Kampf 1; die Kopfzeile behält den Zugang.
+                    await desk.reload()
+                    await click(desk, '[data-action=select][data-id=bout-01]')
+                    await click(desk, '[data-action=prepare]'); await click(desk, '[data-action=start]')
+                    await expect(desk.locator('#config-link')).to_have_text('Configuration / import')
+                    await expect(phone.locator('#config-status')).to_contain_text('A match is prepared or live')
+                    await expect(phone.locator('form[data-kind=event] [name=name]')).to_be_disabled()
+                    await expect(phone.locator('[data-edit=participants][data-id=alex-muster]')).to_be_disabled()
+
+                    # Während des Kampfes: andere Teilnehmer korrigieren und Kampfplan erneut einlesen.
+                    await click(phone, '[data-edit=participants][data-id=dana-test]')
+                    form = phone.locator('form[data-kind=participants]')
+                    await form.locator('[name=club]').fill('BC Neu')
+                    await click(phone, 'form[data-kind=participants] button[type=submit]')
+                    await expect(phone.locator('#message')).to_have_text('Saved.')
+                    await upload('participants', 'teilnehmer.csv', '0 new · 1 changed · 5 unchanged')
+                    await expect(phone.locator('#csv-preview')).to_contain_text('club: „BC Neu“ → „“')
+                    await expect(phone.locator('#csv-preview')).to_contain_text('Changed entries are overwritten')
+                    await phone.locator('#csv-import').screenshot(path=ARTIFACTS / 'browser-csv-preview.png')
+                    await click(phone, '[data-csv-discard]')
+                    await upload('matches', 'kampfplan.csv', '0 new · 1 changed · 2 unchanged')
+                    await expect(phone.locator('#csv-preview')).to_contain_text('time: „19:15“ → „19:30“')
+                    await click(phone, '[data-action=csv-confirm]')
+                    await expect(phone.locator('#message')).to_contain_text('Import applied.')
+                    live = await get('/api/v1/live')
+                    assert live['status'] == 'live' and live['match_id'] == 'bout-01', live
+                    bout = next(m for m in (await get('/api/v1/schedule'))['matches'] if m['id'] == 'bout-03')
+                    assert bout['time'] == '19:30:00', bout
+                    assert not errors, errors
+                    await browser.close()
+                    print('PASS: operator without admin login opened configuration from the live header, downloaded the '
+                          'template, imported participants and schedule after preview, saw line errors and a non-UTF-8 hint, '
+                          'and changed other entries and re-imported the schedule while bout 1 was live on a 390 px screen.')
+            finally:
+                if process.poll() is None: process.terminate(); process.wait(timeout=10)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(); parser.add_argument('--chromium')
+    asyncio.run(run(parser.parse_args().chromium))

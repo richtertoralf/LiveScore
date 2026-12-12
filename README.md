@@ -1,6 +1,6 @@
 # LiveScore
 
-[![Version 0.2.4](https://img.shields.io/badge/version-0.2.4-blue)](VERSION)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](VERSION)
 
 LiveScore erfasst Live-Spielstände bei Turnieren und stellt sie für Anzeigetafeln,
 Dashboards und Grafikoverlays in TV- und Livestreamproduktionen bereit.
@@ -20,6 +20,8 @@ Ermittlung von Finalpaarungen.
 
 - Veranstaltungen, Wettkampfflächen (Play Areas), Teilnehmer, Referees und Spielpläne
   im Browser anlegen und bearbeiten; native LiveScore-JSON-Dateien importieren und exportieren.
+- Teilnehmer- und Spielplanlisten als CSV-Datei einlesen, etwa aus Excel, mit Vorschau
+  aller Änderungen vor dem Speichern.
 - Je nach Profil Gesamtstände oder Satzpunkte erfassen, gewonnene Sätze manuell
   führen und Eingaben mit **UNDO** korrigieren.
 - Paarungen korrigieren, auch nach Spielbeginn durch Zurücksetzen des einzelnen Spiels;
@@ -110,7 +112,8 @@ Alle Einstellungen mit zulässigen Werten, Standardwerten, Wirksamkeit und Recht
    importieren und anschließend **Auswählen**.
 2. Als Admin unter **Konfiguration → Sportprofile** eines der sieben Standardprofile
    auswählen und **Für Veranstaltung übernehmen**; bei Bedarf anpassen. Play Areas,
-   Teilnehmer, Referees und Spielplan erfassen.
+   Teilnehmer, Referees und Spielplan erfassen oder Teilnehmer und Spielplan als
+   CSV-Liste importieren.
 3. In der **Bedienung** ein Spiel auswählen, die Paarung bestätigen oder korrigieren
    und Links/Rechts im Programmbild festlegen.
 4. Wettkampf starten und die vorgesehenen Punkte, Satzgewinne oder Zähler erfassen;
@@ -143,6 +146,11 @@ Andere Anwendungen können die URL beispielsweise einmal pro Sekunde abfragen;
 eine Anmeldung ist für diesen Endpunkt nicht nötig. LiveScore stellt die Daten
 bereit, die Darstellung übernimmt die jeweilige Anwendung.
 [API-Dokumentation und Beispielantwort](docs/API.md).
+
+**`GET /api/v1/schedule`** liefert nach Freigabe den Spielplan aller Sportarten mit
+Paarungen, Kampf- bzw. Spielnummern, öffentlichen Profilfeldern und bestätigten
+Ergebnissen. Beide Endpunkte sind ohne Anmeldung lesbar; nicht öffentliche Werte wie
+das Geburtsdatum erscheinen dort nie.
 
 Installationen vor Version 0.2.2 erhalten mit dem Upgrade diese Live-API;
 angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.

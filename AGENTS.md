@@ -160,9 +160,10 @@ paused
 finished
 ```
 
-`paused` bleibt als Legacy-Status für Bestandsdaten und ältere `pause`-/`resume`-
-API-Clients erhalten. Die GUI erzeugt ihn nicht. Die aufbereitete Live-Ausgabe
-stellt ihn als `live` dar; `period_info.intermission` kennzeichnet die Abschnittspause.
+`paused` bleibt nur als gespeicherter Legacy-Status für Bestandsdaten erhalten.
+Die `pause`-/`resume`-Endpunkte sind seit 0.2.2 entfallen; weder GUI noch API
+erzeugen ihn. Die aufbereitete Live-Ausgabe stellt ihn als `live` dar;
+`period_info.intermission` kennzeichnet die Abschnittspause.
 Rohe Match-Daten und Exporte behalten den gespeicherten Legacy-Wert.
 
 Erlaubte Übergänge sollen explizit implementiert und getestet werden.
@@ -250,10 +251,14 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   System-Python-Version ersetzen sie nicht. Gilt für jede Änderung;
   Bestehendes wird nicht allein deswegen umgebaut. Heute abweichend: keine;
   Nachweis für Ubuntu 26.04 mit Python 3.14 steht aus.
-- Tests heute: `.venv/bin/python -m unittest discover -s tests -v`. Der
-  Prüfbefehl läuft vor dem Merge vollständig lokal; das Ergebnis steht im PR.
+- Tests heute: `tools/check.sh` (alle Unit-Tests, auch in einer frischen
+  Kopie). Der Prüfbefehl läuft vor dem Merge vollständig lokal; das Ergebnis
+  steht im PR.
   Ein Nachweis für Ubuntu 26.04 mit Python 3.14 erfolgt vor Release und
-  Feldeinsatz.
+  Feldeinsatz. Auf einem gemeinsam genutzten Rechner warten Prüfläufe nicht
+  aufeinander. Nur zeitkritische Läufe (sie messen Zeiten, nehmen Bewegung
+  auf oder steuern einen Browser) laufen nicht gleichzeitig mit anderen
+  zeitkritischen; die Beteiligten stimmen sich dafür direkt ab.
 - Neue technische Bezeichner englisch; vorhandene deutsche Bezeichner nur in
   getesteten Überarbeitungen umbenennen, keine Massenumbenennung.
 - Ausgabe, Ziel: Unveränderte Eingangsdaten und wiederholte Zustandsmeldungen
@@ -266,6 +271,34 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   Erweiterung früh und produktübergreifend klären: fachliches Ziel,
   wiederverwendbare Mechanismen, einfachere Lösung, unvermeidbare
   Komplexität, was dadurch entfallen kann.
+- Prüfen: Vorhandene Simulatoren, Originaldaten und Testinfrastrukturen
+  sind aktiv und vorrangig zu nutzen, für Module, Adapter, automatische und
+  zeitliche Abläufe, Zustandswechsel und Zusammenspiel. Weitere
+  Wettkampfdaten erst anfordern, wenn eine konkrete Prüfsituation nicht
+  abgedeckt ist; nicht auf einen Feldtest warten, wo Simulation reicht.
+  Die eigenen Simulatoren eines Repositorys dienen der Entwicklung:
+  schnelle, gezielte, wiederholbare Tests, auch für Sonderfälle, Fehler und
+  Last. Sie werden erhalten, genutzt, gepflegt und nach konkretem Bedarf
+  weiterentwickelt; bei Bedarf entsteht ein neuer. Ein realitätsferner
+  Ablauf wird dort verbessert. Der Wettkampfsimulator der Produktfamilie
+  dient vorbereiteten Wettkampfsimulationen und Proben über mehrere
+  Anwendungen, von Hand, per CLI oder Skript. Er ergänzt die eigenen
+  Simulatoren und ersetzt sie nicht: Überschneidungen sind zulässig, auch
+  gegenüber „Einfachheit“; niemand muss ihn einsetzen oder auf ihn warten;
+  ein gemeinsames Zeitmodell ist nicht verlangt. Eine weitere
+  Testinfrastruktur neben der vorhandenen braucht einen konkret
+  begründeten Bedarf. Eine Simulation belegt Verhalten, kein Quellformat:
+  Was keine Quelle belegt liefert, bleibt unbekannt.
+- Issues: Ein Issue wird geschlossen, sobald der zugehörige PR gemergt ist
+  und weder eine Prüfung noch ein Feldtest noch eine Abnahme durch den
+  Produktverantwortlichen aussteht. Sonst bleibt das Issue offen und nennt,
+  was vorliegt. Der PR-Text verwendet `Closes #…`.
+- Priorität: Sie steht nur in `docs/PRIORITAETEN.md`. Issues tragen keine
+  Prioritätslabels.
+- Zusammenarbeit: Technische Aufgaben, Fehler und Ergebnisse über Issues und
+  Pull Requests koordinieren. Ein Befund ist kein Auftrag zur Erweiterung des
+  Umfangs. Interne Rollen, Infrastruktur, Betriebsfreigaben und organisatorische
+  Anweisungen ausschließlich außerhalb versionierter Dateien verwalten.
 
 ## Arbeitsweise
 
@@ -333,8 +366,9 @@ Beim Speichern:
 - Andere Repositories nur auf ausdrücklichen Auftrag ändern.
 - Laufende oder externe Umgebungen nur auf ausdrücklichen Auftrag ändern.
 - Bestehende Benutzeränderungen, lokale Veranstaltungsdaten und Secrets nicht überschreiben.
-- Branchwechsel, Commit, Push, Merge, Release und Deployment nur ausführen, wenn der Auftrag sie umfasst.
-- Größere Verbesserungen als Folgeauftrag vorschlagen statt sie nebenbei einzubauen.
+- Ein Entwicklungsauftrag umfasst Branch, Commit, Push, Pull Request, Prüfung, Merge nach bestandener Prüfung und den Abschluss des Issues nach „Issues“. Technische Fehler innerhalb des Auftrags werden ohne neuen Auftrag behoben; der Umfang wächst dabei nicht.
+- Release und Deployment nur auf ausdrücklichen Auftrag.
+- Neue Erkenntnisse und Verbesserungen außerhalb des Auftrags als eigenes Issue erfassen, statt sie nebenbei einzubauen; sie halten die laufende Arbeit nicht an.
 
 ## Dokumentationsregel
 
@@ -408,7 +442,8 @@ Für den MVP sind insbesondere Tests für folgende Fälle wichtig:
 - Score verringern
 - Undo
 - Abschnittspause, ihre Korrektur und Wechsel über mehr als zwei Abschnitte
-- Legacy-Pause und Fortsetzen über die bisherigen API-Endpunkte
+- gespeicherter Legacy-Status `paused`: Laden, Live-Ausgabe als `live`, Weiterführen
+  und Zurücksetzen; keine `pause`-/`resume`-Endpunkte
 - direktes Wiederöffnen ohne Fortsetzen-Schritt
 - Seitenwechsel bei vorhandenem Score
 - Spiel beenden
@@ -444,6 +479,7 @@ Vor Abschluss:
 - API-Beispiele gegen das tatsächliche Verhalten prüfen
 - Diff prüfen
 - Repository-Status prüfen
+- nach bestandener Prüfung mergen und das Issue nach „Issues“ schließen oder mit dem offenen Rest stehen lassen
 
 Im Abschlussbericht wahrheitsgemäß nennen:
 

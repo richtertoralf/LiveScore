@@ -1,4 +1,5 @@
 from datetime import date as Date, time as Time, datetime
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -51,6 +52,53 @@ class CounterDefinition(Model):
         return self
 
 
+class Choice(Model):
+    """Auswahlwert mit stabiler ID und Bezeichnungen in DE/EN/CS."""
+    id: ID
+    labels: dict[Language, Text]
+
+    @model_validator(mode="after")
+    def languages(self):
+        if set(self.labels) != {'de', 'en', 'cs'}:
+            raise ValueError('Auswahlwerte benötigen Bezeichnungen in DE, EN und CS.')
+        return self
+
+
+class FieldLabels(Model):
+    label: Text
+
+
+class FieldDefinition(Model):
+    """Profilfeld: Bedeutung und Sichtbarkeit eines Werts, keine Wettkampfregel."""
+    id: ID
+    target: Literal["participant", "match", "match_participant"]
+    type: Literal["text", "number", "date", "age", "choice"]
+    unit: str = Field(default="", max_length=20)
+    public: bool = Field(default=False, strict=True)
+    # Nur bei `age`: privates Datumsfeld desselben Ziels.
+    source: ID | None = None
+    options: list[Choice] = Field(default_factory=list)
+    translations: dict[Language, FieldLabels]
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if set(self.translations) != {'de', 'en', 'cs'}:
+            raise ValueError('Profilfelder benötigen Bezeichnungen in DE, EN und CS.')
+        if (self.type == 'choice') != bool(self.options):
+            raise ValueError('Nur Auswahlfelder haben Optionen, und sie benötigen mindestens eine.')
+        if len({option.id for option in self.options}) != len(self.options):
+            raise ValueError('Options-IDs müssen eindeutig sein.')
+        if (self.type == 'age') != (self.source is not None):
+            raise ValueError('Nur Altersfelder haben ein Quelldatum, und sie benötigen eines.')
+        return self
+
+
+# Werte der Profilfelder; die Bedeutung legt die Felddefinition fest.
+FieldValue = (Annotated[str, Field(min_length=1, max_length=200)] | Annotated[int, Field(strict=True)]
+              | Annotated[float, Field(strict=True, allow_inf_nan=False)])
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 class ProfileRole(Model):
     id: ID
     labels: dict[Language, Text]
@@ -77,11 +125,24 @@ class SportProfile(Model):
     roles: dict[Literal["participant_1", "participant_2"], ProfileRole] = Field(default_factory=dict)
     show_details: bool = Field(default=True, strict=True)
     show_officials: bool = Field(default=True, strict=True)
+    fields: list[FieldDefinition] = Field(default_factory=list)
+    result_methods: list[Choice] = Field(default_factory=list)
+    official_roles: list[Choice] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def unique_counters(self):
         if len({c.id for c in self.counters}) != len(self.counters):
             raise ValueError("Counter-IDs müssen eindeutig sein.")
+        fields = {f.id: f for f in self.fields}
+        if len(fields) != len(self.fields):
+            raise ValueError("Feld-IDs müssen eindeutig sein.")
+        for definition in self.fields:
+            source = fields.get(definition.source) if definition.source else None
+            if definition.source and (source is None or source.type != 'date' or source.target != definition.target):
+                raise ValueError("Altersfelder benötigen ein Datumsfeld desselben Ziels.")
+        for items in (self.result_methods, self.official_roles):
+            if len({item.id for item in items}) != len(items):
+                raise ValueError("Siegarten und Funktionen benötigen eindeutige IDs.")
         if len(set(self.score_steps)) != len(self.score_steps):
             raise ValueError("Punkteschritte müssen eindeutig sein.")
         if self.roles and (set(self.roles) != {"participant_1", "participant_2"}
@@ -98,6 +159,11 @@ class Event(Model):
     logo_path: str = Field(default="", max_length=500)
     score_label: Text = "Score"
     sport_profile: SportProfile | None = None
+    # Öffentlicher Spielplan erst nach ausdrücklicher Freigabe.
+    schedule_published: bool = Field(default=False, strict=True)
+    # IANA-Name der Zeitzone für Datum und Uhrzeit des Spielplans, etwa Europe/Berlin.
+    timezone: str | None = Field(default=None, max_length=64,
+                                 pattern=r"^[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+){0,2}$")
 
     @model_validator(mode="after")
     def dates(self):
@@ -130,6 +196,8 @@ class Participant(CountryModel):
     name: Text
     short_name: str = Field(default="", max_length=40)
     logo_path: str = Field(default="", max_length=500)
+    club: str = Field(default="", max_length=200)
+    fields: dict[ID, FieldValue] = Field(default_factory=dict)
 
 
 class MatchPlan(Model):
@@ -148,6 +216,29 @@ class MatchPlan(Model):
     placeholder_1: str = Field(default="Noch offen", max_length=200)
     placeholder_2: str = Field(default="Noch offen", max_length=200)
     officials: list[ID] = Field(default_factory=list)
+    # Kampf- bzw. Spielnummer laut Ausschreibung; unabhängig von der Listenposition.
+    order: int | None = Field(default=None, strict=True, ge=1)
+    fields: dict[ID, FieldValue] = Field(default_factory=dict)
+    # Kampfbezogene Teilnehmerwerte je Teilnehmer-ID, nie je Bildschirmseite.
+    participant_fields: dict[ID, dict[ID, FieldValue]] = Field(default_factory=dict)
+    # Referee-ID → Funktions-ID aus sport_profile.official_roles.
+    official_roles: dict[ID, ID] = Field(default_factory=dict)
+
+
+class MatchResult(Model):
+    """Vom Bediener bestätigtes Ergebnis; LiveScore ermittelt keinen Sieger."""
+    winner_id: ID | None = None
+    method: ID | None = None
+    end_period: int | None = Field(default=None, strict=True, ge=1)
+    # Sekunden seit Beginn von end_period, nur bei vorzeitigem Ende und von Hand erfasst.
+    end_time: Count | None = None
+    votes: dict[ID, Count] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def meaningful(self):
+        if self.winner_id is None and self.method is None:
+            raise ValueError("Ergebnis benötigt einen Sieger oder eine Siegart.")
+        return self
 
 
 class Match(MatchPlan):
@@ -162,6 +253,7 @@ class Match(MatchPlan):
     counters: dict[ID, dict[ID, dict[str, Count]]] = Field(default_factory=dict)
     period_scores: dict[str, dict[ID, Count]] = Field(default_factory=dict)
     sets_won: dict[ID, Count] = Field(default_factory=dict)
+    result: MatchResult | None = None
 
 
 class ActionEvent(Model):
@@ -211,11 +303,43 @@ class State(Model):
         referees = {r.id for r in self.referees}
         profile = self.event.sport_profile if self.event else None
         definitions = {c.id: c for c in profile.counters} if profile else {}
+        field_definitions = {f.id: f for f in profile.fields} if profile else {}
+
+        def check_fields(values, target):
+            for key, value in values.items():
+                definition = field_definitions.get(key)
+                if definition is None or definition.target != target or definition.type == 'age':
+                    raise ValueError("Ein Feldwert ist im Sportprofil nicht vorgesehen.")
+                valid = {
+                    'number': not isinstance(value, str),
+                    'text': isinstance(value, str),
+                    'date': isinstance(value, str) and bool(ISO_DATE.match(value)),
+                    'choice': isinstance(value, str) and value in {o.id for o in definition.options},
+                }[definition.type]
+                if valid and definition.type == 'date':
+                    try:
+                        Date.fromisoformat(value)
+                    except ValueError:
+                        valid = False
+                if not valid:
+                    raise ValueError("Ein Feldwert passt nicht zur Felddefinition.")
+
+        for participant in self.participants:
+            check_fields(participant.fields, 'participant')
+        roles = {r.id for r in profile.official_roles} if profile else set()
+        methods = {m.id for m in profile.result_methods} if profile else set()
         for match in self.matches:
             if len(set(match.officials)) != len(match.officials):
                 raise ValueError("Officials dürfen im selben Spiel nicht doppelt vorkommen.")
             if not set(match.officials) <= referees:
                 raise ValueError("Officials müssen bekannte Referees sein.")
+            if not set(match.official_roles) <= set(match.officials) or not set(match.official_roles.values()) <= roles:
+                raise ValueError("Funktionen gehören zu Officials des Spiels und zum Sportprofil.")
+            check_fields(match.fields, 'match')
+            if not set(match.participant_fields) <= people:
+                raise ValueError("Kampfbezogene Werte benötigen bekannte Teilnehmer.")
+            for values in match.participant_fields.values():
+                check_fields(values, 'match_participant')
             if self.event is None or not self.event.date_from <= match.date <= self.event.date_to:
                 raise ValueError("Spiel muss innerhalb der Veranstaltungsdaten liegen.")
             if match.play_area_id not in areas:
@@ -269,6 +393,17 @@ class State(Model):
                 raise ValueError("Satzstand benötigt aktivierte Satzerfassung und die aktuelle Paarung.")
             if match.status in ("scheduled", "ready") and any(match.sets_won.values()):
                 raise ValueError("Satzstand muss vor Spielbeginn null sein.")
+            if match.result is not None:
+                result = match.result
+                if match.status != "finished":
+                    raise ValueError("Ein Ergebnis gehört nur zu einem beendeten Spiel.")
+                if ((result.winner_id is not None and result.winner_id not in pair)
+                        or not set(result.votes) <= set(pair)):
+                    raise ValueError("Sieger und Stimmen gehören zur Paarung.")
+                if result.method is not None and result.method not in methods:
+                    raise ValueError("Unbekannte Siegart.")
+                if result.end_period is not None and result.end_period > (profile.periods if profile else 1):
+                    raise ValueError("Abschnitt des Kampfendes liegt außerhalb des Sportprofils.")
             if match.status in ("ready", "live", "paused") and match.id != self.active_match_id:
                 raise ValueError("Nur das ausgewählte Spiel darf aktiv sein.")
         if self.active_match_id is not None and self.active_match_id not in {m.id for m in self.matches}:

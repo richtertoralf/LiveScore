@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, TypeAdapter
 
-from . import storage
+from . import csv_import, storage
 from .models import Count, Event, ID, Model, SportProfile, State
 from .profiles import provision_profiles, ProfileEntry, ProfileLibrary, save_library
 from .service import Conflict, Service, current_match, persist
@@ -149,13 +149,18 @@ class Catalog(Service):
                     stream_id=self.stream_id, stream_revision=self.stream_revision,
                     profile_library_revision=self.profiles.revision)
 
+    def source(self):
+        return dict(available=True, instance_id=self.stream_id, revision=self.stream_revision,
+                    event_id=self.selection.active_event_id,
+                    selection_token=str(self.selection.selection_token))
+
     def live(self):
         result = super().live()
-        result['source'] = dict(available=True, instance_id=self.stream_id,
-                                revision=self.stream_revision,
-                                event_id=self.selection.active_event_id,
-                                selection_token=str(self.selection.selection_token))
+        result['source'] = self.source()
         return result
+
+    def schedule(self):
+        return dict(source=self.source(), **super().schedule())
 
     async def profile_apply(self, operation, command):
         signature = hashlib.sha256(('profile/' + operation + command.model_dump_json()).encode()).hexdigest()
@@ -200,6 +205,21 @@ class Catalog(Service):
         if (self.selection.active_event_id is None or command.event_id != self.selection.active_event_id
                 or command.selection_token != self.selection.selection_token):
             raise Conflict('Veranstaltung wurde gewechselt oder ist nicht ausgewählt. Bitte aktuellen Stand laden.')
+
+    def csv_preview(self, kind, command):
+        """Prüft eine CSV-Liste gegen eine Kopie des aktuellen Stands; speichert nichts."""
+        self.check_context(command)
+        return csv_import.apply(self.state.model_copy(deep=True), kind, command.content)
+
+    def mutate(self, state, operation, command):
+        if not operation.startswith('csv/'):
+            return super().mutate(state, operation, command)
+        report = csv_import.apply(state, operation.removeprefix('csv/'), command.content)
+        if report['errors']:
+            raise csv_import.CsvInvalid(report['errors'])
+        if report['preview_token'] != command.preview_token:
+            raise Conflict('CSV-Vorschau ist nicht mehr aktuell. Datei erneut prüfen.')
+        return {'type': 'csv_imported'}
 
     def available_id(self, base):
         candidate, number = base, 2

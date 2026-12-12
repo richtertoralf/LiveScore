@@ -19,6 +19,15 @@
     <p class="muted config-info"><span data-i18n="Veranstaltung → Play Areas → Teilnehmer / Referees → Spielplan. Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben unverändert.">Event → Play areas → Participants / Referees → Schedule. Select existing entries to edit. IDs stay unchanged.</span></p>
     <p id="message" role="alert"></p>
     <p id="config-status" role="status"></p>
+    <details id="csv-import">
+      <summary><span data-i18n="Listen importieren (CSV)">Import lists (CSV)</span></summary>
+      <p class="muted"><span data-i18n="UTF-8, Semikolon oder Komma, erste Zeile mit den Spaltennamen. Die Vorlage enthält alle Spalten dieser Veranstaltung und den aktuellen Stand. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">UTF-8, semicolon or comma, first row with the column names. The template contains all columns of this event and the current data. Nothing is saved before the preview is checked; nothing is deleted.</span></p>
+      <div class="form-grid">
+        <div><label for="csv-participants"><span data-i18n="Teilnehmer">Participants</span></label><input id="csv-participants" data-csv="participants" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/participants" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
+        <div><label for="csv-matches"><span data-i18n="Spielplan">Schedule</span></label><input id="csv-matches" data-csv="matches" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/matches" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
+      </div>
+      <section id="csv-preview" class="panel" hidden aria-label="CSV preview" data-i18n-aria="CSV-Vorschau"></section>
+    </details>
     <section id="profile-management" aria-label="Sport profiles" data-i18n-aria="Sportprofile"></section>
     <div id="forms"></div>
     <footer><span data-i18n="Alle Daten werden lokal gespeichert. Logos werden als Pfad hinterlegt; kein Upload. Finale Paarungen können zunächst offen bleiben.">All data is stored locally. Logos are stored as paths; no upload. Final pairings may be left open.</span></footer>

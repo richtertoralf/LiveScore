@@ -25,9 +25,9 @@ def used_texts():
             texts.setdefault(key, path.name)
         for key in re.findall(r'data-i18n(?:-aria|-title)?="([^"]*)"', text):
             texts.setdefault(key, path.name)
-    # Konfliktmeldungen gelangen über errorText() in die Oberfläche.
+    # Konfliktmeldungen und CSV-Zeilenfehler gelangen über errorText() in die Oberfläche.
     for path in (ROOT / 'livescore').glob('*.py'):
-        for _, key in re.findall(r"""Conflict\((['"])((?:(?!\1).)*)\1\)""", path.read_text(encoding='utf-8')):
+        for _, key in re.findall(r"""(?:Conflict|RowError)\((['"])((?:(?!\1).)*)\1[,)]""", path.read_text(encoding='utf-8')):
             texts.setdefault(key, path.name)
     return texts
 

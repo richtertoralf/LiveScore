@@ -10,6 +10,7 @@ keine Installation), 2 ungültige Konfiguration.
 """
 import ipaddress
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -81,6 +82,24 @@ def probe(bind_host, port):
             return json.load(response).get('version'), None
     except (OSError, ValueError, AttributeError) as exc:
         return None, f'{url(host, port)}: {getattr(exc, "reason", exc)}'
+
+
+def backups(staging_root):
+    """Anzahl und Größe der Upgrade-Sicherungen; lesend, ohne Inhalte."""
+    folder = Path(staging_root or '/') / 'var/lib/livescore/backups'
+    try:
+        # scandir meldet fehlendes Leserecht; glob würde es still als leer werten.
+        found = [Path(entry.path) for entry in os.scandir(folder)
+                 if entry.name.startswith('before-') and entry.is_dir(follow_symlinks=False)]
+        size = sum(f.lstat().st_size for p in found for f in p.rglob('*') if f.is_file() and not f.is_symlink())
+    except FileNotFoundError:
+        return 'keine'
+    except PermissionError:
+        return 'ohne Leserecht nicht prüfbar'
+    if not found:
+        return 'keine'
+    megabytes = f'{size / 1e6:.1f}'.replace('.', ',')
+    return f'{len(found)}, {megabytes} MB ({folder})'
 
 
 def header(version, settings):
@@ -160,6 +179,7 @@ def report(root=ROOT):
             code = max(code, 1)
     lines.append(f'Weboberfläche: {web}')
     lines.append(f'Anmeldung:     {login}')
+    lines.append(f'Sicherungen:   {backups(settings.get("staging_root"))}')
 
     addresses, hint = urls(bind_host, port)
     lines += ['', 'Adressen:'] + [f'  {address}' for address in addresses]

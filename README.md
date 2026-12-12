@@ -160,7 +160,7 @@ angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.
 | Befehl | Zweck |
 |---|---|
 | `livescore --version` | installierte Version mit Commit |
-| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
+| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, Upgrade-Sicherungen, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
 | `sudo livescore --check [DATEI]` | Konfiguration und Veranstaltungsdaten lesend prüfen |
 | `livescore --help` | alle Befehle |
 | `sudo livescore --upgrade` | auf den aktuellen Stand des installierten Branches auf GitHub aktualisieren, in der Regel `main` |

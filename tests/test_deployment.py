@@ -149,6 +149,38 @@ class DeploymentTest(unittest.TestCase):
         self.assertFalse(self.deployment.config.exists())
         self.assertFalse(self.deployment.state.exists())
 
+    def test_successful_upgrades_keep_the_three_newest_backups(self):
+        self.install()
+        backups = self.deployment.state / 'backups'
+        # Foreign entries in backups/ are never touched.
+        backups.mkdir(parents=True, exist_ok=True)
+        (backups / 'eigene-sicherung').mkdir(); (backups / 'notiz.txt').write_text('x')
+        for _ in range(4):
+            with self.deployment.lock(), patch('sys.stdout', new=io.StringIO()) as out:
+                self.deployment.deploy(ROOT, upgrade=True)
+        kept = sorted(p.name for p in backups.glob('before-*'))
+        self.assertEqual(len(kept), 3)
+        self.assertIn('Alte Sicherung gelöscht: before-', out.getvalue())
+        self.assertTrue((backups / 'eigene-sicherung').is_dir() and (backups / 'notiz.txt').is_file())
+        # Each kept backup still holds config and data for the way back.
+        for name in kept:
+            self.assertTrue((backups / name / 'config/livescore.yml').is_file())
+            self.assertTrue((backups / name / 'data').is_dir())
+
+    def test_failed_upgrade_prunes_no_backups(self):
+        self.install()
+        backups = self.deployment.state / 'backups'
+        backups.mkdir(parents=True, exist_ok=True)
+        for stamp in ('20260101-000000', '20260102-000000', '20260103-000000'):
+            (backups / f'before-{stamp}-0000000a').mkdir()
+        with patch.object(self.deployment, 'active', return_value=True), \
+             patch.object(self.deployment, 'health', side_effect=RuntimeError('simulated start failure')), \
+             patch('sys.stderr', new=io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, 'simulated'):
+                self.deployment.deploy(ROOT, upgrade=True)
+        # Three old ones plus the backup of the failed attempt.
+        self.assertEqual(len(list(backups.glob('before-*'))), 4)
+
     def test_remote_upgrade_stays_on_the_installed_branch(self):
         self.install()
         runtime = self.deployment.current.resolve()

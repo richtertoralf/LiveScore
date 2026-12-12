@@ -34,7 +34,7 @@ Ohne Befehl startet livescore den Server; im Betrieb übernimmt das livescore.se
 
 Lesend, ohne root:
   --version              Version und Commit
-  --status               Dienst, Weboberfläche, Anmeldung, Adressen und Pfade
+  --status               Dienst, Weboberfläche, Anmeldung, Sicherungen, Adressen, Pfade
   --check [DATEI]        Konfiguration und Veranstaltungsdaten prüfen
                          (Vorgabe: die installierte livescore.yml; vollständig mit sudo)
   --help                 diese Hilfe

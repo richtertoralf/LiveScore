@@ -21,8 +21,6 @@ UNIT = 'livescore.service'
 DEFAULT_CONFIG = Path('/etc/livescore/livescore.yml')
 DEFAULT_DATA = Path('/var/lib/livescore/data')
 DEFAULT_PORT = 8730
-# Virtuelle Schnittstellen sind für Browser im LAN keine sinnvolle Adresse.
-VIRTUAL = ('docker', 'br-', 'veth', 'virbr', 'lxcbr', 'cni', 'flannel')
 
 
 def command(*args):
@@ -40,20 +38,21 @@ def service():
     return dict(line.split('=', 1) for line in output.splitlines() if '=' in line)
 
 
-def lan_addresses():
-    """IPv4-Adressen aktiver, nicht virtueller Schnittstellen."""
+def interface_addresses():
+    """{IPv4-Adresse: Schnittstelle} aller aktiven Schnittstellen in der Reihenfolge von ip.
+
+    Auch Loopback, VPN, Bridges und Container-Netze: Über sie wird ferngewartet
+    oder aus Containern auf demselben Rechner zugegriffen.
+    """
     try:
         interfaces = json.loads(command('ip', '-j', '-4', 'address', 'show', 'up') or '[]')
     except ValueError:
-        return []
-    found = []
+        return {}
+    found = {}
     for interface in interfaces:
-        if 'LOOPBACK' in interface.get('flags', []) or interface.get('ifname', '').startswith(VIRTUAL):
-            continue
         for info in interface.get('addr_info', []):
-            address = info.get('local', '')
-            if address and not address.startswith('169.254.') and address not in found:
-                found.append(address)
+            if info.get('local'):
+                found.setdefault(info['local'], interface.get('ifname', ''))
     return found
 
 
@@ -62,16 +61,21 @@ def url(host, port):
 
 
 def urls(bind_host, port):
-    """Browser-Adressen passend zur Bind-Adresse; Hinweis bei Loopback."""
+    """Browser-Adressen passend zur Bind-Adresse, mit Schnittstelle; Hinweis bei Loopback."""
+    found = interface_addresses()
+
+    def entry(host):
+        return f'{url(host, port)}  ({found[host]})' if found.get(host) else url(host, port)
+
     if bind_host in ('0.0.0.0', '::', ''):
-        return [url(a, port) for a in lan_addresses()] or [url('127.0.0.1', port)], None
+        return [entry(address) for address in found] or [url('127.0.0.1', port)], None
     try:
         loopback = bind_host == 'localhost' or ipaddress.ip_address(bind_host).is_loopback
     except ValueError:
         loopback = False
     if loopback:
-        return [url('127.0.0.1', port)], f'nur lokal erreichbar (bind_host {bind_host})'
-    return [url(bind_host, port)], None
+        return [entry('127.0.0.1')], f'nur lokal erreichbar (bind_host {bind_host})'
+    return [entry(bind_host)], None
 
 
 def probe(bind_host, port):

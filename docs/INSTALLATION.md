@@ -592,7 +592,7 @@ des Download-Verzeichnisses. `tests/deployment_smoke.py --remote-upgrade` prüft
 Download von GitHub/main ohne Anmeldung. Browser-Smokes prüfen die
 Version auf allen fünf Seiten und EN/DE/CS sowie die bisherigen Bedienabläufe.
 
-Auf codex-dev werden diese Tests nur unter `.test-artifacts/` ausgeführt.
+Lokal laufen diese Tests nur unter `.test-artifacts/`.
 Der Recovery-Smoke hält ein echtes Live-Spiel mit Score, Fouls und zweiter Periode
 aktiv, verwendet echte verdeckte PTY-Eingabe und sendet echtes SIGHUP an denselben
 Server-PID. Ein isolierter `systemctl`-Stub führt den mitgelieferten ExecReload-Befehl

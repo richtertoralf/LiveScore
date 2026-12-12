@@ -462,6 +462,14 @@ class AuthTest(unittest.TestCase):
         self.assertTrue(self.app.state.auth.credentials.users['operator'].default_password)
 
 
+class DisabledAuthTest(unittest.TestCase):
+    def test_disabled_login_warns_at_start(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertLogs(level='WARNING') as logs:
+            with TestClient(create_app(data_dir=Path(directory), auth_config=AuthConfig(enabled=False))):
+                pass
+        self.assertIn('Anmeldung abgeschaltet (auth.enabled: false)', ' '.join(logs.output))
+
+
 class LoginClientTest(unittest.TestCase):
     """#23: X-Forwarded-For nur von eingetragenen Proxys, rechter Eintrag zuerst."""
 

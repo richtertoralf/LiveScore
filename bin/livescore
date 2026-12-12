@@ -27,13 +27,36 @@ if sys.argv[1:] == ['--version']:
         parts.append(origin)
     print(f"LiveScore {(root / 'VERSION').read_text().strip()} ({', '.join(parts)})")
     raise SystemExit(0)
-if sys.argv[1:2] == ['--status']:
+if sys.argv[1:] in (['--help'], ['-h']):
+    print('''Aufruf: livescore [BEFEHL]
+
+Ohne Befehl startet livescore den Server; im Betrieb übernimmt das livescore.service.
+
+Lesend, ohne root:
+  --version              Version und Commit
+  --status               Dienst, Weboberfläche, Anmeldung, Adressen und Pfade
+  --check [DATEI]        Konfiguration und Veranstaltungsdaten prüfen
+                         (Vorgabe: die installierte livescore.yml; vollständig mit sudo)
+  --help                 diese Hilfe
+
+Verwaltung, mit sudo:
+  --upgrade [--source PFAD]           von GitHub/main oder aus einem lokalen Checkout aktualisieren
+  --uninstall [--purge [--yes]]       Programm entfernen; --purge löscht nach Rückfrage
+                                      auch Konfiguration, Zugänge, Daten und Backups
+  --reset-admin-password [operator]   Passwort interaktiv neu setzen
+
+Rückgabe von --status und --check: 0 in Ordnung, 1 technischer Fehler,
+2 ungültige Konfiguration oder Daten.''')
+    raise SystemExit(0)
+if sys.argv[1:2] in (['--status'], ['--check']):
     # Lesend: -B verhindert, dass auch mit sudo __pycache__ in der Laufzeit entsteht.
     venv_python = root / '.venv/bin/python'
     python = str(venv_python) if venv_python.exists() else sys.executable
+    module = 'livescore.' + sys.argv[1][2:]
+    config = ['--config', settings['config']] if sys.argv[1] == '--check' and settings.get('config') else []
     os.chdir(root)
-    os.execv(python, [python, '-B', '-m', 'livescore.status', *sys.argv[2:]])
-if sys.argv[1:2] in (['--upgrade'], ['--install']):
+    os.execv(python, [python, '-B', '-m', module, *config, *sys.argv[2:]])
+if sys.argv[1:2] in (['--upgrade'], ['--install'], ['--uninstall']):
     args = [sys.executable, str(root / 'tools/deploy.py'), sys.argv[1][2:]]
     if settings.get('staging_root'):
         args += ['--staging-root', settings['staging_root']]

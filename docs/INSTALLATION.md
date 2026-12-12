@@ -46,13 +46,30 @@ livescore --status
 
 `livescore --status` ist rein lesend und braucht kein root. Er zeigt Version,
 Commit, Branch und Herkunft, den Zustand von `livescore.service` mit Autostart,
-ob die Weboberfläche lokal antwortet, die URLs für alle LAN-Adressen (bei
-Loopback-Bindung nur die lokale) und die Pfade von Konfiguration und Daten.
+ob die Weboberfläche lokal antwortet, den Anmeldezustand, die URLs für alle
+LAN-Adressen (bei Loopback-Bindung nur die lokale) und die Pfade von
+Konfiguration und Daten. Anmeldezustand: `eingerichtet`, `Startpasswort aktiv
+(Konten)`, `gesperrt: <Grund>` oder `abgeschaltet`; ein fehlendes Konto wird mit
+`nicht eingerichtet: <Konto>` ergänzt. Bei `auth.enabled: false` warnen
+`--status`, `--check` und das Startprotokoll des Dienstes.
 Ohne Leserecht auf `/etc/livescore` gelten Standardport 8730 und `0.0.0.0`; der
 vollständige Status kommt dann mit `sudo livescore --status`. Exitcode 0: kein
-technischer Fehler, auch bei bewusst gestopptem Dienst; 1: Dienst
-fehlgeschlagen, aktiver Dienst antwortet nicht oder keine Installation; 2:
-ungültige Konfiguration.
+technischer Fehler, auch bei bewusst gestopptem Dienst oder gesperrter
+Anmeldung; 1: Dienst fehlgeschlagen, aktiver Dienst antwortet nicht oder keine
+Installation; 2: ungültige Konfiguration.
+
+`sudo livescore --check [DATEI]` prüft lesend die installierte `livescore.yml`
+oder die angegebene Datei mit denselben Prüfungen wie Server und Upgrade:
+Konfiguration, Veranstaltungsdateien, Profilbibliothek und aktive
+Veranstaltung. Er zeigt die Pfade von Konfiguration, Daten und Zugangsdaten,
+den Anmeldezustand und als Warnung ungültige Längengrenzen
+(`auth.password_*`) samt Ersatzwerten. Ein Fehler nennt die betroffene Datei und
+das Feld, aber keine Werte daraus. Er ändert keine Datei und startet keinen
+Server. Exitcode 0: gültig, auch mit Warnungen oder gesperrter Anmeldung; 1:
+Datei fehlt oder ohne Leserecht; 2: ungültige Konfiguration oder Daten. Ohne
+root fehlt meist das Leserecht auf `/etc/livescore`.
+
+`livescore --help` listet alle Befehle.
 
 `install.sh` installiert den lokalen Checkout ohne weitere Abfrage. Alternativ lädt
 `sudo ./bin/livescore --install` den aktuellen Stand von GitHub/main ohne Anmeldung.
@@ -271,7 +288,7 @@ venv ebenfalls; beide CLI-Varianten und die Web-API lesen `VERSION`.
 - Upgrade-Sicherungen unter `/var/lib/livescore/backups` enthalten
   `auth.yml` und damit Passworthashes. Sie werden bisher nicht automatisch
   begrenzt (geplant, #11); regelmäßig extern sichern und kontrolliert bereinigen.
-- `livescore --status` gibt keine Geheimnisse aus.
+- `livescore --status` und `livescore --check` geben keine Geheimnisse aus.
 
 ### 8. Installation, Aktualisierung, Entfernen
 
@@ -288,11 +305,11 @@ venv ebenfalls; beide CLI-Varianten und die Web-API lesen `VERSION`.
   und meldet eine ungültige Datei mit Exitcode 2; Einzelheiten und alle
   Exitcodes unter [Erstinstallation](#erstinstallation). Ohne Leserecht nimmt
   er die Installer-Standardwerte an und weist darauf hin.
-- `auth.yml` und die Veranstaltungsdaten prüft `--status` nicht. Das Upgrade
-  prüft die Veranstaltungsdaten vor dem Umschalten. Eine fehlende oder
-  unbrauchbare `auth.yml` sperrt nur die Anmeldung, siehe
+- Die Veranstaltungsdaten prüft `--status` nicht, sondern
+  `sudo livescore --check`; das Upgrade prüft sie zusätzlich vor dem Umschalten.
+  Eine fehlende oder unbrauchbare `auth.yml` sperrt nur die Anmeldung; beide
+  Befehle zeigen das als Anmeldezustand, siehe
   [Benutzer und Passwörter](#benutzer-und-passwörter).
-- Eine eigene lesende Konfigurationsprüfung (`--check`) gibt es noch nicht (#6).
 - Ursache eines Startabbruchs: `sudo journalctl -u livescore -n 100 --no-pager`.
 - „läuft noch <Version>, Neustart nötig“ in `--status` bedeutet: Das Programm
   wurde aktualisiert, der laufende Prozess aber nicht neu gestartet.
@@ -514,9 +531,8 @@ aktive Veranstaltung sowie Live-Zustand prüfen.
 ## Deinstallation
 
 ```sh
-sudo /opt/livescore/current/uninstall.sh
-# Alternativ aus dem Checkout:
-sudo ./uninstall.sh
+sudo livescore --uninstall
+# Gleichwertig: sudo /opt/livescore/current/uninstall.sh oder sudo ./uninstall.sh im Checkout
 ```
 
 Entfernt ausschließlich LiveScore-Unit, CLI und Programmlaufzeiten inklusive venv.
@@ -528,16 +544,16 @@ bricht kontrolliert mit Verweis auf `livescore --upgrade` ab.
 Nur wenn auch alle lokalen Daten und Passwörter ausdrücklich gelöscht werden sollen:
 
 ```sh
-sudo ./uninstall.sh --purge
+sudo livescore --uninstall --purge
 # Ohne Rückfrage, etwa in Skripten:
-sudo ./uninstall.sh --purge --yes
+sudo livescore --uninstall --purge --yes
 ```
 
 `--purge` entfernt auch `/etc/livescore` und `/var/lib/livescore` samt Backups.
 Vorher nennt der Befehl die Pfade und fragt am Terminal nach (`[j/N]`). Ohne
 Zustimmung, ohne Terminal und ohne `--yes` bricht er mit Exit 1 ab und ändert
-nichts. Nach normalem Uninstall diesen Befehl aus dem Checkout ausführen, da die
-installierte Programmdatei dann fehlt.
+nichts. Nach einem normalen Uninstall fehlt das Kommando `livescore`; dann
+`sudo ./uninstall.sh --purge` im Checkout verwenden.
 
 Das Dienstkonto `livescore` entfernt `--purge` nur, wenn der Installer es selbst
 angelegt hat. Das belegt die Datei `.livescore-account` im Datenverzeichnis, die

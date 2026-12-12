@@ -138,9 +138,13 @@ def run(remote_upgrade=False):
                 assert client.get('/api/v1/tournament').json()['active_event_id']=='prague-2026'
             process.terminate();process.wait(timeout=10)
             assert snapshot()==before
+            # Read-only check of the installed configuration and data (#6).
+            checked=subprocess.run([str(cli),'--check'],capture_output=True,text=True,stdin=subprocess.DEVNULL)
+            assert checked.returncode==0 and checked.stdout.endswith('Ergebnis: gültig\n'),checked.stdout
+            assert snapshot()==before
             assert command(ROOT/'install.sh','--staging-root',root,check=False).returncode!=0
             assert snapshot()==before
-            command(runtime/'uninstall.sh') # Installed metadata carries the safe staging root.
+            command(cli,'--uninstall') # Installed metadata carries the safe staging root.
             assert snapshot()==before and not cli.exists() and not runtime.exists()
             # Without a terminal and without --yes, --purge changes nothing (#14).
             assert command(ROOT/'uninstall.sh','--staging-root',root,'--purge',check=False).returncode==1
@@ -150,7 +154,7 @@ def run(remote_upgrade=False):
             command(ROOT/'install.sh','--staging-root',root)
             assert len(ProfileLibrary.model_validate_json((data/'sport-profiles.json').read_bytes()).profiles)==7
             command(ROOT/'uninstall.sh','--staging-root',root,'--purge','--yes')
-            print('PASS: published 0.2.1 install and repeated real CLI upgrade; fresh install supplies seven defaults before startup; venv/pip; customized/deleted/custom profiles preserved, event/config/auth bytes unchanged; active Prague (14/6/6); config/auth/live score/fouls/officials; restart; repeated install refuses; uninstall retains data; purge refused without terminal or --yes; explicit purge with --yes.')
+            print('PASS: published 0.2.1 install and repeated real CLI upgrade; fresh install supplies seven defaults before startup; venv/pip; customized/deleted/custom profiles preserved, event/config/auth bytes unchanged; active Prague (14/6/6); config/auth/live score/fouls/officials; restart; repeated install refuses; --check valid; livescore --uninstall retains data; purge refused without terminal or --yes; explicit purge with --yes.')
         finally:
             if process and process.poll() is None:process.terminate();process.wait(timeout=10)
             log.close()

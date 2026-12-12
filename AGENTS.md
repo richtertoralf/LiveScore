@@ -226,11 +226,10 @@ Gemeinsam beschlossene Regeln der Produktfamilie. **Heute** beschreibt den
 vorhandenen Stand, **Ziel** eine beschlossene, noch offene Umsetzung mit
 Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
 
-- Verwaltung heute: `livescore --version | --status | --upgrade [--source]`,
-  Deinstallation mit `sudo ./uninstall.sh [--purge [--yes]]`; `--purge` nur
-  nach Rückfrage oder mit `--yes`. Ziel: `--help`, `--check` und
-  `--uninstall [--purge]` im Kommando (#6), Upgrade aus dem Branch der
-  Installation (#15).
+- Verwaltung heute: `livescore --version | --status | --check [DATEI] | --help`,
+  `sudo livescore --upgrade [--source] | --uninstall [--purge [--yes]]`;
+  `--purge` nur nach Rückfrage oder mit `--yes`. Ziel: Upgrade aus dem Branch
+  der Installation (#15).
 - Releases: Bei einem beauftragten Release erhält der `main`-Commit einen
   unveränderlichen Tag `vX.Y.Z` und ein GitHub Release; nicht jeder Commit ist
   ein Release. Versionsquelle und Badge ändern sich im selben Commit.

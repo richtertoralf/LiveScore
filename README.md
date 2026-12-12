@@ -160,11 +160,13 @@ angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.
 | Befehl | Zweck |
 |---|---|
 | `livescore --version` | installierte Version mit Commit |
-| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
+| `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
+| `sudo livescore --check [DATEI]` | Konfiguration und Veranstaltungsdaten lesend prüfen |
+| `livescore --help` | alle Befehle |
 | `sudo livescore --upgrade` | auf den aktuellen Stand von GitHub aktualisieren |
 | `sudo livescore --upgrade --source PFAD` | aus einem lokalen Checkout aktualisieren |
-| `sudo /opt/livescore/current/uninstall.sh` | Programm entfernen; Konfiguration, Zugänge, Veranstaltungsdaten und Backups bleiben |
-| `sudo ./uninstall.sh --purge` | aus dem Checkout: zusätzlich Konfiguration, Zugänge, Veranstaltungsdaten und Backups löschen, nach Rückfrage oder mit `--yes` |
+| `sudo livescore --uninstall` | Programm entfernen; Konfiguration, Zugänge, Veranstaltungsdaten und Backups bleiben |
+| `sudo livescore --uninstall --purge` | zusätzlich Konfiguration, Zugänge, Veranstaltungsdaten und Backups löschen, nach Rückfrage oder mit `--yes` |
 
 Details: [Installation und Betrieb](docs/INSTALLATION.md).
 

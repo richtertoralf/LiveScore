@@ -96,7 +96,23 @@ class StatusTest(unittest.TestCase):
             self.assertNotIn(hidden, result.stdout)
         self.assertIn(f'Konfiguration: {self.config.parent}', result.stdout)
         self.assertIn(f'Veranstaltungsdaten: {self.config.parent / "data"}', result.stdout)
-        self.assertNotIn('auth.yml', result.stdout)
+        # No auth.yml in this fixture: only the login is locked, the status stays 0.
+        self.assertIn('Anmeldung:     gesperrt: auth.yml fehlt\n', result.stdout)
+
+    def test_login_state_and_disabled_login_warning(self):
+        from livescore.auth import hash_password
+        secret = hash_password('geheim-123')
+        (self.config.parent / 'auth.yml').write_text(json.dumps({'users': {
+            'admin': {'role': 'admin', 'password_hash': secret, 'default_password': True}}}))
+        self.serve()
+        result = self.status()
+        self.assertIn('Anmeldung:     Startpasswort aktiv (admin); nicht eingerichtet: operator\n', result.stdout)
+        self.assertNotIn(secret, result.stdout)
+        self.config.write_text(f'bind_host: 0.0.0.0\nport: {self.port}\ndata_dir: data\nauth:\n  enabled: false\n')
+        result = self.status()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn('Anmeldung:     abgeschaltet\n', result.stdout)
+        self.assertIn('Warnung: Anmeldung abgeschaltet (auth.enabled: false)', result.stdout)
 
     def test_stopped_service_is_not_an_error(self):
         self.service('inactive', 'disabled')
@@ -144,6 +160,7 @@ class StatusTest(unittest.TestCase):
         result = self.status()
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn('ohne Leserecht; Standardwerte angenommen (Port 8730)', result.stdout)
+        self.assertIn('Anmeldung:     ohne Leserecht nicht prüfbar', result.stdout)
         self.assertIn('  http://10.0.0.5:8730/', result.stdout)
         self.assertIn('Veranstaltungsdaten: /var/lib/livescore/data', result.stdout)
 

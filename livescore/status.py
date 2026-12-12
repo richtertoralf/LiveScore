@@ -109,14 +109,21 @@ def report(root=ROOT):
                 f'Keine Installation gefunden: {root} ist keine installierte Laufzeit.',
                 'Installation: sudo ./install.sh im Checkout'], 1
 
-    lines, notes, code = [header(version, settings), ''], [], 0
+    lines, notes, warnings, code = [header(version, settings), ''], [], [], 0
     config_path = Path(settings.get('config') or DEFAULT_CONFIG)
     bind_host, port, data_dir, port_known = '0.0.0.0', DEFAULT_PORT, DEFAULT_DATA, False
+    login = 'unbekannt'
     try:
         from .config import load_config
         config = load_config(config_path)
         bind_host, port, data_dir, port_known = config.bind_host, config.port, config.data_dir, True
+        from .bootstrap import reader_auth_state
+        from .auth import AUTH_DISABLED
+        login = reader_auth_state(config)
+        if not config.auth.enabled:
+            warnings.append(AUTH_DISABLED)
     except PermissionError:
+        login = 'ohne Leserecht nicht prüfbar'
         notes.append(f'Konfiguration ohne Leserecht; Standardwerte angenommen (Port {DEFAULT_PORT}). '
                      'Vollständig: sudo livescore --status')
     except FileNotFoundError:
@@ -152,14 +159,15 @@ def report(root=ROOT):
         if active == 'active' and port_known:
             code = max(code, 1)
     lines.append(f'Weboberfläche: {web}')
+    lines.append(f'Anmeldung:     {login}')
 
     addresses, hint = urls(bind_host, port)
     lines += ['', 'Adressen:'] + [f'  {address}' for address in addresses]
     if hint:
         lines.append(f'  ({hint})')
     lines += ['', f'Konfiguration: {config_path.parent}', f'Veranstaltungsdaten: {data_dir}']
-    if notes:
-        lines += [''] + [f'Hinweis: {note}' for note in notes]
+    if warnings or notes:
+        lines += [''] + [f'Warnung: {warning}' for warning in warnings] + [f'Hinweis: {note}' for note in notes]
     return lines, code
 
 

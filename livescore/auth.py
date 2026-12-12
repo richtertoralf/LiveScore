@@ -29,6 +29,7 @@ from .storage import atomic_write, FileLease
 
 USERS = ('admin', 'operator')
 RESET_COMMAND = 'sudo livescore --reset-admin-password'
+AUTH_DISABLED = 'Anmeldung abgeschaltet (auth.enabled: false): Bedienung und Verwaltung ohne Passwort erreichbar.'
 # Vorgabe für neue Passwörter (#12); einstellbar unter auth in livescore.yml.
 PASSWORD_LENGTH = (5, 1024)
 PASSWORD_HINT_BELOW = 12
@@ -308,6 +309,8 @@ class Auth:
         self.limits = password_limits(config.password_min_length, config.password_max_length)
         if self.limits[2]:
             logging.error(self.limits[2])
+        if not config.enabled:
+            logging.warning(AUTH_DISABLED)
         if config.enabled:
             self.dummy_hash = hash_password(secrets.token_urlsafe(32))
             try:

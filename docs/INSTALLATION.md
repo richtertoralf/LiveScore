@@ -455,6 +455,11 @@ stehen in `installation.json` der Laufzeit; `livescore --version` zeigt sie.
 Von 0.2.2 und älter läuft das Upgrade noch mit dem alten Installer ohne
 Commit; das nächste Upgrade ergänzt ihn einmalig.
 
+Ein Upgrade ändert vorhandene Bibliotheksprofile nicht. Kennt eine Installation das
+Profil `standard-boxing` schon, erhält sie die Boxfelder von 0.3.0 deshalb nicht
+automatisch; wie sie übernommen werden, steht unter
+[Bereitstellung und Datenerhalt](SPORT_PROFILES.md#bereitstellung-und-datenerhalt).
+
 Ablauf:
 
 1. Installierte Version und Zielversion nennen; Installation exklusiv sperren.

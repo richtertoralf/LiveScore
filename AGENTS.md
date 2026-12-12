@@ -251,8 +251,9 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   System-Python-Version ersetzen sie nicht. Gilt für jede Änderung;
   Bestehendes wird nicht allein deswegen umgebaut. Heute abweichend: keine;
   Nachweis für Ubuntu 26.04 mit Python 3.14 steht aus.
-- Tests heute: `.venv/bin/python -m unittest discover -s tests -v`. Der
-  Prüfbefehl läuft vor dem Merge vollständig lokal; das Ergebnis steht im PR.
+- Tests heute: `tools/check.sh` (alle Unit-Tests, auch in einer frischen
+  Kopie). Der Prüfbefehl läuft vor dem Merge vollständig lokal; das Ergebnis
+  steht im PR.
   Ein Nachweis für Ubuntu 26.04 mit Python 3.14 erfolgt vor Release und
   Feldeinsatz. Auf einem gemeinsam genutzten Rechner warten Prüfläufe nicht
   aufeinander. Nur zeitkritische Läufe (sie messen Zeiten, nehmen Bewegung

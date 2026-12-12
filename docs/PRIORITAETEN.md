@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `412a75d`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand: 12.12.2026, geprüft an `main` `7a970ec` (`v0.3.0`). Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -12,7 +12,7 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | erledigt: gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik am 12.12. ohne Befund |
 | 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | CSV-Import für Teilnehmer und Ansetzungen, auch durch den Operator; parallel zu 2a, hängt nur am Datenmodell | P1 | gemergt mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Version 0.3.0; reale Meldeliste ab 13.12. lokal prüfen |
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
-| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Release 0.3.0 auf `main` `412a75d` und mit den Verwaltungsbefehlen aus Abschnitt 2 geprüft; Freigabe und Tag-Frage beim Betreiber |
+| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | erledigt: Release 0.3.0 am 12.12. als `v0.3.0` auf `7a970ec` veröffentlicht, mit den Verwaltungsbefehlen aus Abschnitt 2; 0.2.4 nachträglich als Tag `v0.2.4` auf `9ed7d0c` |
 
 Auf `main` vorhanden: Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste; Box-Felder und Ergebnisse kommen aus dem Box-Standardprofil. Die Abhängigkeiten zu anderen Repositories stehen in #29 und #33.
 

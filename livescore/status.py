@@ -79,13 +79,24 @@ def urls(bind_host, port):
 
 
 def probe(bind_host, port):
-    """Laufende Version über /api/version, kurzer Timeout; (version, fehler)."""
+    """Laufender Softwarestand über /api/version, kurzer Timeout; (stand, fehler)."""
     host = {'0.0.0.0': '127.0.0.1', '': '127.0.0.1', '::': '::1', 'localhost': '127.0.0.1'}.get(bind_host, bind_host)
     try:
         with urlopen(url(host, port) + 'api/version', timeout=2) as response:
-            return json.load(response).get('version'), None
+            running = json.load(response)
+            return (running if running.get('version') else None), None
     except (OSError, ValueError, AttributeError) as exc:
         return None, f'{url(host, port)}: {getattr(exc, "reason", exc)}'
+
+
+def short(state):
+    """Kurzform des Softwarestands: 0.3.1 (4b19819, main); Fehlendes heißt unbekannt."""
+    commit = state.get('commit')
+    parts = [commit[:7] if commit else 'commit unbekannt']
+    if state.get('dirty'):
+        parts.append('dirty')
+    parts.append(state.get('branch') or 'branch unbekannt')
+    return f"{state.get('version')} ({', '.join(parts)})"
 
 
 def backups(staging_root):
@@ -174,7 +185,11 @@ def report(root=ROOT):
 
     running, error = probe(bind_host, port)
     if running:
-        web = 'erreichbar' + (f' – läuft noch {running}, Neustart nötig' if running != version else '')
+        # Ältere Versionen melden keinen Commit; dann entscheidet die Version allein.
+        commits = running.get('commit'), settings.get('commit')
+        stale = running['version'] != version or (None not in commits and commits[0] != commits[1])
+        web = (f'erreichbar, läuft noch {short(running)}, Neustart nötig' if stale
+               else f'erreichbar, läuft {short(running)}')
     else:
         web = 'nicht erreichbar'
         notes.append(error)

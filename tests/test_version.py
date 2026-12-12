@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
-from livescore import __version__
+from livescore import __version__, build
 from livescore.app import create_app
 from livescore.auth import AuthConfig
 
@@ -22,10 +22,23 @@ class VersionTest(unittest.TestCase):
             with TestClient(create_app(data_dir=root / 'data', auth_config=AuthConfig(file=root / 'auth.yml'))) as client:
                 response = client.get('/api/version')
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json(), {'version': __version__})
+                # Im Checkout ohne installation.json sind Commit und Branch unbekannt.
+                self.assertEqual(response.json(), {'version': __version__, 'commit': None, 'branch': None, 'dirty': False})
                 self.assertEqual(response.headers['cache-control'], 'no-store')
                 # Ohne Kontendatei ist die Anmeldung gesperrt (503); GET bleibt öffentlich.
                 self.assertEqual(client.post('/api/version').status_code, 503)
+
+    def test_running_build_comes_from_the_installation_file(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / '.test-artifacts') as temp:
+            root = Path(temp)
+            self.assertEqual(build(root), {'version': __version__, 'commit': None, 'branch': None, 'dirty': False})
+            (root / 'installation.json').write_text(json.dumps({
+                'config': '/etc/livescore/livescore.yml', 'commit': '0123456789abcdef0123456789abcdef01234567',
+                'branch': 'main', 'dirty': True, 'source': 'github main'}))
+            self.assertEqual(build(root), {'version': __version__, 'commit': '0123456789abcdef0123456789abcdef01234567',
+                                           'branch': 'main', 'dirty': True})
+            (root / 'installation.json').write_text('{kaputt')
+            self.assertIsNone(build(root)['commit'])
 
     def test_cli_and_python_use_changed_central_version(self):
         with tempfile.TemporaryDirectory(dir=ROOT / '.test-artifacts') as temp:

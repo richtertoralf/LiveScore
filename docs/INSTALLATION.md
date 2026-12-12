@@ -46,7 +46,7 @@ livescore --status
 
 `livescore --status` ist rein lesend und braucht kein root. Er zeigt Version,
 Commit, Branch und Herkunft, den Zustand von `livescore.service` mit Autostart,
-ob die Weboberfläche lokal antwortet, den Anmeldezustand, Anzahl und Größe der
+ob die Weboberfläche lokal antwortet und welchen Stand sie ausführt, den Anmeldezustand, Anzahl und Größe der
 Upgrade-Sicherungen, die URLs für alle
 IPv4-Adressen des Rechners mit dem Namen der Schnittstelle und die Pfade von
 Konfiguration und Daten. Dazu gehören die lokale Adresse, VPN, Bridges und
@@ -120,7 +120,7 @@ Die Abschlussmeldung nennt Version, URL und Pfade. Standardzugriff:
 
 Die [erste Anmeldung und Passwortverwaltung](#benutzer-und-passwörter) erfolgt
 im Browser. EN ist Default, DE und CS sind im Header wählbar.
-Die Version erscheint im Footer.
+Version, Commit und Branch des laufenden Programms erscheinen im Footer.
 
 ## Manueller Start unter Linux und Windows
 
@@ -315,8 +315,10 @@ venv ebenfalls; beide CLI-Varianten und die Web-API lesen `VERSION`.
   Befehle zeigen das als Anmeldezustand, siehe
   [Benutzer und Passwörter](#benutzer-und-passwörter).
 - Ursache eines Startabbruchs: `sudo journalctl -u livescore -n 100 --no-pager`.
-- „läuft noch <Version>, Neustart nötig“ in `--status` bedeutet: Das Programm
-  wurde aktualisiert, der laufende Prozess aber nicht neu gestartet.
+- „läuft noch <Version> (<Commit>, <Branch>), Neustart nötig“ in `--status`
+  bedeutet: Das Programm wurde aktualisiert, der laufende Prozess aber nicht neu
+  gestartet. Das gilt auch für einen neuen Commit mit gleicher Version. Ein Prozess
+  bis 0.3.0 meldet keinen Commit; dann entscheidet die Version allein.
 
 ### HTTPS
 

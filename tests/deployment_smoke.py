@@ -56,7 +56,7 @@ def run(remote_upgrade=False):
             proc=subprocess.Popen([str(cli)],cwd=ROOT,env=environment,stdout=log,stderr=log)
             for _ in range(100):
                 try:
-                    if httpx.get(url+'/api/version').json()=={'version':expected_version}:return proc
+                    if httpx.get(url+'/api/version').json().get('version')==expected_version:return proc
                 except (httpx.HTTPError,ValueError):pass
                 if proc.poll() is not None:raise RuntimeError('Installed server failed; see deployment-smoke.log')
                 time.sleep(.1)
@@ -129,6 +129,11 @@ def run(remote_upgrade=False):
             before=repeated
             assert subprocess.check_output([cli,'--version'],text=True).startswith(f'LiveScore {target_version} (commit ')
             process=start(target_version)
+            # The running process reports the build information it read at startup.
+            installed=json.loads((runtime.resolve()/'installation.json').read_text())
+            running=httpx.get(url+'/api/version').json()
+            assert running['commit'] and running['commit']==installed['commit'], running
+            assert running['branch']==installed.get('branch'), running
             with httpx.Client(base_url=url) as client:
                 login(client,'admin',PASSWORD)
                 assert client.get('/api/v1/sport-profiles').json()['profiles'][0]['id']=='prague'

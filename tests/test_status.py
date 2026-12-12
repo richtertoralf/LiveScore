@@ -64,8 +64,10 @@ class StatusTest(unittest.TestCase):
         for path in self.bin.iterdir():
             path.chmod(0o755)
 
-    def serve(self, version=VERSION):
-        body = json.dumps({'version': version}).encode()
+    def serve(self, version=VERSION, **build):
+        # Ohne Angabe läuft derselbe Stand wie installiert.
+        build = build or {'commit': '8e5707112fcb31da0ad354bd135c24be05bd8dbc', 'branch': 'main', 'dirty': False}
+        body = json.dumps({'version': version, **build}).encode()
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802 - stdlib hook name
@@ -93,7 +95,7 @@ class StatusTest(unittest.TestCase):
         self.assertTrue(result.stdout.startswith(
             f'LiveScore {VERSION} · Commit 8e57071 · Branch main · github main 2026-10-31T14:17:14+0100\n'))
         self.assertIn('Dienst:        läuft (Autostart an)', result.stdout)
-        self.assertIn('Weboberfläche: erreichbar\n', result.stdout)
+        self.assertIn(f'Weboberfläche: erreichbar, läuft {VERSION} (8e57071, main)\n', result.stdout)
         # Alle Adressen mit Schnittstelle, auch Loopback, VPN, Bridges und Container-Netze;
         # eine doppelte Adresse erscheint einmal.
         self.assertIn('Adressen:\n' + ''.join(f'  http://{address}:{self.port}/  ({name})\n' for name, address in (
@@ -162,8 +164,16 @@ class StatusTest(unittest.TestCase):
         self.assertIn(f'Adressen:\n  http://127.0.0.1:{self.port}/\n\n', result.stdout)
 
     def test_running_older_version_needs_restart(self):
-        self.serve(version='0.0.1')
-        self.assertIn('erreichbar – läuft noch 0.0.1, Neustart nötig', self.status().stdout)
+        # Ältere Versionen melden nur die Version.
+        self.serve(version='0.0.1', dirty=None)
+        self.assertIn('erreichbar, läuft noch 0.0.1 (commit unbekannt, branch unbekannt), Neustart nötig',
+                      self.status().stdout)
+
+    def test_running_other_commit_of_the_same_version_needs_restart(self):
+        self.serve(commit='0123456789abcdef0123456789abcdef01234567', branch='main', dirty=False)
+        result = self.status()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn(f'erreichbar, läuft noch {VERSION} (0123456, main), Neustart nötig', result.stdout)
 
     def test_invalid_configuration(self):
         self.config.write_text('bind_host: 0.0.0.0\nport: kein-port\n')

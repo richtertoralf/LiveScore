@@ -510,6 +510,9 @@ Sicherungen unter `/var/lib/livescore/backups` (`before-<Zeitpunkt>-…`) behäl
 erfolgreiches Upgrade die drei jüngsten, einschließlich der eigenen; ältere löscht
 es und nennt sie. Ein fehlgeschlagenes Upgrade, die Installation und der Start
 löschen keine Sicherung; andere Einträge im Verzeichnis bleiben unberührt.
+Das Upgrade führt das Installationsprogramm der bisher installierten Version aus.
+Nach einem Upgrade von 0.2.x bleiben deshalb noch alle Sicherungen; erst das nächste
+erfolgreiche Upgrade behält nur die drei jüngsten.
 `sudo livescore --status` zeigt Anzahl und Größe. Die Sicherungen enthalten
 vertrauliche Passworthashes und ersetzen keine eigene Sicherung, siehe
 [Backup](#backup). Ein manueller Code-Rollback erfordert einen gestoppten Dienst und das

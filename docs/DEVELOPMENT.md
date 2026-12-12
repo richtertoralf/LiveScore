@@ -131,7 +131,7 @@ Spielen, Abschnittspausen, Dialogkonflikte, neue Paarung, Undo, Datenerhalt und 
 Die umgesetzte Entscheidung zu [Abschnittspausen und Wiederöffnen](issues/issue-remove-pause.md)
 beschreibt auch die Kompatibilitätsauswirkungen für ältere API-Clients.
 
-Verifikation von 0.3.0 (12.12.2026, `main` `2781cb3`): **224 Unit-Tests bestanden**,
+Verifikation von 0.3.0 (12.12.2026, `main` `412a75d`): **245 Unit-Tests bestanden**,
 in frischen Arbeitskopien unter Ubuntu 24.04 mit Python 3.12 und unter Ubuntu 26.04
 mit Python 3.14. Unter Ubuntu 24.04 bestanden außerdem alle Browser-Smokes, und zwar
 für Bedienung, Rechte, Abschnitte, Profilverwaltung, Standardprofile,
@@ -139,8 +139,22 @@ Einzelspielkorrektur, Spielplan und CSV-Import. Sie liefen mobil und mit mehrere
 Bedienern in DE/EN/CS.
 
 Der Deployment-Smoke prüfte isoliert mit venv/PyPI das echte CLI-Upgrade von der
-veröffentlichten 0.2.1 auf 0.3.0, ein wiederholtes Upgrade und eine Neuinstallation.
-Veranstaltungs-, Konfigurations- und Auth-Dateien blieben bytegleich. Angepasste,
-eigene und bewusst gelöschte Bibliotheksprofile blieben erhalten. Der Recovery-Smoke
-bestand ebenfalls. Browser- und Deployment-Smokes unter Ubuntu 26.04 sowie native
-Windows- und Host-systemd-Prüfungen sind nicht Teil dieser Verifikation.
+veröffentlichten 0.2.1 auf 0.3.0, ein wiederholtes Upgrade, `livescore --check`,
+`livescore --uninstall`, den Abbruch von `--purge` ohne Terminal und eine
+Neuinstallation. Veranstaltungs-, Konfigurations- und Auth-Dateien blieben
+bytegleich. Angepasste, eigene und bewusst gelöschte Bibliotheksprofile blieben
+erhalten. Der Recovery-Smoke bestand ebenfalls.
+
+In einem frischen Ubuntu-26.04-Container mit systemd (Python 3.14) lief eine echte
+Installation aus dem Klon von GitHub/main:
+
+- Dienstkonto, Dienststart und Live-API ohne Anmeldung.
+- `--status` und `--check` mit und ohne root.
+- Upgrade aus dem Branch der Installation mit „bereits aktuell“ sowie Abbruch bei
+  einem Branch, den es auf GitHub nicht gibt.
+- Vier Upgrades mit höchstens drei Sicherungen.
+- `--uninstall --purge` ohne und mit `--yes`, einschließlich Entfernen des
+  Dienstkontos.
+
+Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil
+dieser Verifikation.

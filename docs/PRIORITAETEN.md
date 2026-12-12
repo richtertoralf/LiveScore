@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `3a68178`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand: 12.12.2026, geprüft an `main` `412a75d`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -12,7 +12,7 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik läuft |
 | 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | CSV-Import für Teilnehmer und Ansetzungen, auch durch den Operator; parallel zu 2a, hängt nur am Datenmodell | P1 | gemergt mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Version 0.3.0; reale Meldeliste ab 13.12. lokal prüfen |
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
-| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Release 0.3.0 wird vorbereitet; Freigabe und Tag-Frage beim Betreiber |
+| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Release 0.3.0 auf `main` `412a75d` und mit den Verwaltungsbefehlen aus Abschnitt 2 geprüft; Freigabe und Tag-Frage beim Betreiber |
 
 Auf `main` vorhanden: Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste; Box-Felder und Ergebnisse kommen aus dem Box-Standardprofil. Die Abhängigkeiten zu anderen Repositories stehen in #29 und #33.
 
@@ -28,14 +28,14 @@ Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ub
 
 ## 2. Danach – Betrieb und Verwaltung
 
-Die Reihenfolge vom 15.11.2026 bleibt unverändert.
+Die Reihenfolge vom 15.11.2026 bleibt unverändert. Alle vier Punkte sind seit dem 12.12.2026 auf `main` und gehören zu 0.3.0.
 
 | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|
 | [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten | P2 | erledigt mit [PR #43](https://github.com/richtertoralf/LiveScore/pull/43) |
-| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt |
-| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt |
-| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | erledigt |
+| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt mit [PR #44](https://github.com/richtertoralf/LiveScore/pull/44) |
+| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt mit [PR #46](https://github.com/richtertoralf/LiveScore/pull/46) |
+| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | erledigt mit [PR #47](https://github.com/richtertoralf/LiveScore/pull/47) |
 
 ## 3. Später / Wartung
 

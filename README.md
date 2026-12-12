@@ -163,7 +163,7 @@ angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.
 | `livescore --status` | Version, Dienst, Erreichbarkeit der Weboberfläche, Anmeldezustand, LAN-Adressen, Pfade von Konfiguration und Daten; ohne root |
 | `sudo livescore --check [DATEI]` | Konfiguration und Veranstaltungsdaten lesend prüfen |
 | `livescore --help` | alle Befehle |
-| `sudo livescore --upgrade` | auf den aktuellen Stand von GitHub aktualisieren |
+| `sudo livescore --upgrade` | auf den aktuellen Stand des installierten Branches auf GitHub aktualisieren, in der Regel `main` |
 | `sudo livescore --upgrade --source PFAD` | aus einem lokalen Checkout aktualisieren |
 | `sudo livescore --uninstall` | Programm entfernen; Konfiguration, Zugänge, Veranstaltungsdaten und Backups bleiben |
 | `sudo livescore --uninstall --purge` | zusätzlich Konfiguration, Zugänge, Veranstaltungsdaten und Backups löschen, nach Rückfrage oder mit `--yes` |

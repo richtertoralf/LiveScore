@@ -228,8 +228,8 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
 
 - Verwaltung heute: `livescore --version | --status | --check [DATEI] | --help`,
   `sudo livescore --upgrade [--source] | --uninstall [--purge [--yes]]`;
-  `--purge` nur nach Rückfrage oder mit `--yes`. Ziel: Upgrade aus dem Branch
-  der Installation (#15).
+  `--upgrade` ohne `--source` bleibt auf dem Branch der Installation;
+  `--purge` nur nach Rückfrage oder mit `--yes`.
 - Releases: Bei einem beauftragten Release erhält der `main`-Commit einen
   unveränderlichen Tag `vX.Y.Z` und ein GitHub Release; nicht jeder Commit ist
   ein Release. Versionsquelle und Badge ändern sich im selben Commit.

@@ -9,7 +9,7 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | Schritt | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|---|
 | 1 | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Entwurf der öffentlichen Leseschnittstelle für Kampfplan, aktuellen Kampf und bestätigte Ergebnisse in `docs/API.md`; mit der externen Grafik abstimmen, bevor eine Seite baut; die heutige Live-Antwort nur verträglich erweitern | P1 | erledigt: mit der externen Grafik abgestimmt, gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36) |
-| 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik läuft |
+| 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | erledigt: gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik am 12.12. ohne Befund |
 | 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | CSV-Import für Teilnehmer und Ansetzungen, auch durch den Operator; parallel zu 2a, hängt nur am Datenmodell | P1 | gemergt mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Version 0.3.0; reale Meldeliste ab 13.12. lokal prüfen |
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
 | 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Release 0.3.0 auf `main` `412a75d` und mit den Verwaltungsbefehlen aus Abschnitt 2 geprüft; Freigabe und Tag-Frage beim Betreiber |
@@ -21,7 +21,7 @@ Abgrenzung: LiveScore führt keine Uhr und gibt keine Kampfzeit weiter ([Entsche
 Termine:
 
 - ab 13.12.: Die reale Meldeliste liegt vor. Sie wird nur lokal geprüft und nicht committet.
-- möglichst 17./18.12.: Ende-zu-Ende-Probe mit der externen Grafik, mit synthetischen Daten.
+- 12.12.: Ende-zu-Ende-Probe mit der externen Grafik, für LiveScore ohne Befund. Die Grafik wiederholt sie mit ihrem nächsten Lauf auf `main`.
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
 
 Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ubuntu 26.04 mit Python 3.14.

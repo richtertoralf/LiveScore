@@ -11,7 +11,6 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
-from uuid import uuid4
 
 from playwright.async_api import async_playwright, expect
 import yaml
@@ -116,13 +115,15 @@ async def run(executable):
                             await expect(a.locator('#reset-dialog')).not_to_be_visible()
                             assert (await live())['left']['score'] == 2
                             if sport == 'boxing' and lang == 'cs':
-                                s = await state()
-                                session = await (await a.request.get(url+'/api/auth/session')).json()
-                                response = await a.request.post(url+'/api/v1/live/pause', data=dict(
-                                    request_id=str(uuid4()), expected_revision=s['revision'], event_id=s['active_event_id'],
-                                    selection_token=s['selection_token'], match_id='match-001'),
-                                    headers={'X-CSRF-Token': session['csrf_token']})
-                                assert response.ok, await response.text()
+                                # Legacy-Zustand `paused` aus Bestandsdaten; die pause-/resume-Endpunkte gibt es seit 0.2.2 nicht mehr.
+                                process.terminate(); process.wait(timeout=10)
+                                stored = events / f'{sport}-{lang}.json'
+                                legacy = json.loads(stored.read_text())
+                                next(m for m in legacy['matches'] if m['id'] == 'match-001')['status'] = 'paused'
+                                stored.write_text(json.dumps(legacy))
+                                process = start(); await login(a); await login(b)
+                                assert (await state())['matches'][0]['status'] == 'paused'
+                                assert (await live())['status'] == 'live' and (await live())['left']['score'] == 2
                             await click(a, 'reset-dialog')
                             await a.screenshot(path=str(ARTIFACTS/f'reset-{sport}-{lang}.png'), full_page=True)
                             await expect(a.locator('#reset-confirm')).to_be_enabled(); await a.locator('#reset-confirm').click()

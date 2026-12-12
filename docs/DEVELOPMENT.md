@@ -20,6 +20,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `livescore/config.py`, `__main__.py` | Serverkonfiguration und Start |
 | `static/` | Browseroberfläche; Übersetzungen in `i18n.js` |
 | `tools/deploy.py`, Shell-Einstiege | Installation, Upgrade und Deinstallation |
+| `tools/check.sh` | Prüfbefehl: alle Unit-Tests |
 
 Die [Arbeitsregeln](../AGENTS.md) gelten für Änderungen. Fachliche Details stehen
 im [Datenmodell](DATA_MODEL.md), API-Verträge und Revisionsprüfungen in der [API](API.md).
@@ -33,6 +34,18 @@ Im Checkout mit eingerichteter `.venv`:
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m unittest discover -s tests -v
 ```
+
+Ein vollständiger Lauf, auch in einer frischen Kopie ohne `.venv`:
+
+```sh
+tools/check.sh
+```
+
+Die Tests laufen immer mit `.venv/bin/python`, weil Status- und Deployment-Tests die
+`.venv` des Repositorys verwenden. Fehlt sie, legt das Skript sie mit `$PYTHON`
+(Standard `python3`) an und installiert `requirements-dev.txt`; dafür wird PyPI
+benötigt. Eine vorhandene `.venv` bleibt unverändert. Weitere Argumente gehen an
+`unittest`. Browser- und Betriebsprüfungen gehören nicht dazu.
 
 Die Tests prüfen unter anderem Speicherung und Wiederherstellung, erlaubte
 Spielaktionen, Score-Undo, die 2:1-Seitenwechsel-Invariante, Import/Export,

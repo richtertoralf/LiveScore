@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `7a970ec` (`v0.3.0`). Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand: 12.12.2026, geprüft an `main` `4844335` (0.3.1). Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -28,7 +28,7 @@ Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ub
 
 ## 2. Danach – Betrieb und Verwaltung
 
-Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind seit dem 12.12.2026 auf `main` und gehören zu 0.3.0. #51 und #52 hat der Betreiber am 12.12.2026 mit P3 für 0.3.1 beauftragt; sie werden sofort umgesetzt, nicht erst nach Döbeln.
+Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind seit dem 12.12.2026 auf `main` und gehören zu 0.3.0. #51 und #52 hat der Betreiber am 12.12.2026 mit P3 für 0.3.1 beauftragt, sofort und nicht erst nach Döbeln; beide sind seit demselben Tag auf `main`. 0.3.1 ist geprüft, die Freigabe des Release liegt beim Betreiber.
 
 | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|
@@ -36,8 +36,8 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind se
 | [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt mit [PR #44](https://github.com/richtertoralf/LiveScore/pull/44) |
 | [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | erledigt mit [PR #46](https://github.com/richtertoralf/LiveScore/pull/46) |
 | [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | erledigt mit [PR #47](https://github.com/richtertoralf/LiveScore/pull/47) |
-| [#51](https://github.com/richtertoralf/LiveScore/issues/51) | `--status` nennt alle Adressen, auch über Bridges | P3 | auf `main` mit 0.3.1, noch ohne Release |
-| [#52](https://github.com/richtertoralf/LiveScore/issues/52) | Laufender Softwarestand mit Commit und Branch | P3 | auf `main` mit 0.3.1, noch ohne Release |
+| [#51](https://github.com/richtertoralf/LiveScore/issues/51) | `--status` nennt alle Adressen, auch über Bridges | P3 | erledigt mit [PR #54](https://github.com/richtertoralf/LiveScore/pull/54), Version 0.3.1 |
+| [#52](https://github.com/richtertoralf/LiveScore/issues/52) | Laufender Softwarestand mit Commit und Branch | P3 | erledigt mit [PR #55](https://github.com/richtertoralf/LiveScore/pull/55), Version 0.3.1 |
 
 ## 3. Später / Wartung
 

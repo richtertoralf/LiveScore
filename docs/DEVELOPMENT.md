@@ -168,3 +168,35 @@ dieser Verifikation.
 
 Veröffentlicht ist 0.3.0 als `v0.3.0` auf `7a970ec`; gegenüber `412a75d` kam nur
 Dokumentation hinzu.
+
+Verifikation von 0.3.1 (12.12.2026, `main` `4844335`): **249 Unit-Tests bestanden**,
+in frischen Arbeitskopien unter Ubuntu 24.04 mit Python 3.12 und unter Ubuntu 26.04
+mit Python 3.14. Unter Ubuntu 24.04 bestanden außerdem der Deployment-Smoke und der
+Browser-Smoke der Anmeldung. Der Deployment-Smoke prüfte das Upgrade von 0.2.1; der
+installierte Server meldete denselben Commit wie seine Buildinformation. Die
+Fußzeile mit Commit und Branch wurde in Chromium geprüft.
+
+In einem frischen Ubuntu-26.04-Container mit systemd lief eine echte Installation aus
+dem Klon von GitHub/main:
+
+- `--status` mit laufendem Stand und allen Adressen samt Schnittstelle.
+- `GET /api/version` mit Commit und Branch.
+- `--check` und ein Upgrade mit „bereits aktuell“.
+- Vier Upgrades mit höchstens drei Sicherungen; danach meldete der Dienst den neuen
+  Commit.
+- `--uninstall --purge` ohne und mit `--yes`.
+
+In einem frischen Ubuntu-24.04-Container lief der Weg einer bestehenden Installation:
+
+1. 0.2.4 vom Tag `v0.2.4`.
+2. Upgrade aus einem Checkout des Tags `v0.3.0`.
+3. `--upgrade` ohne Quelle: Der Branch der Installation war unbekannt, daher kam
+   `main`.
+
+Veranstaltungsdaten, Konfiguration und Zugänge blieben bytegleich; `--check` meldete
+gültig. Wie dokumentiert blieb das Bibliotheksprofil `standard-boxing` aus 0.2.4 ohne
+Boxfelder, siehe [Bereitstellung und Datenerhalt](SPORT_PROFILES.md#bereitstellung-und-datenerhalt).
+
+Den Abbruch bei einem Branch, den es auf GitHub nicht gibt, prüfen die Unit-Tests; im
+Container lief er diesmal nicht erneut. Browser-Smokes unter Ubuntu 26.04 sowie native
+Windows-Prüfungen sind nicht Teil dieser Verifikation.

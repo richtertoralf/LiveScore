@@ -200,3 +200,16 @@ Boxfelder, siehe [Bereitstellung und Datenerhalt](SPORT_PROFILES.md#bereitstellu
 Den Abbruch bei einem Branch, den es auf GitHub nicht gibt, prüfen die Unit-Tests; im
 Container lief er diesmal nicht erneut. Browser-Smokes unter Ubuntu 26.04 sowie native
 Windows-Prüfungen sind nicht Teil dieser Verifikation.
+
+Veröffentlicht ist 0.3.1 als `v0.3.1` auf `10384d5`; gegenüber `4844335` kam nur
+Dokumentation hinzu. Danach lief in einem frischen Ubuntu-24.04-Container der direkte
+Weg 0.2.4 → `v0.3.1`, wie er für eine bestehende 0.2.4-Installation vorgesehen ist:
+
+1. 0.2.4 vom Tag `v0.2.4`.
+2. Upgrade aus einem Checkout des Tags `v0.3.1`; `--status` meldete
+   „läuft 0.3.1 (10384d5, branch unbekannt)“, `--check` gültig.
+3. `--upgrade` ohne Quelle: Der Branch der Installation war unbekannt, daher kam
+   `main` mit demselben Stand; es wurde nichts neu installiert.
+
+Veranstaltungsdaten, Konfiguration und Zugänge blieben bytegleich; `standard-boxing`
+blieb wie dokumentiert ohne Boxfelder.

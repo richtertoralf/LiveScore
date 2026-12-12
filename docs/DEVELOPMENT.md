@@ -12,6 +12,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `livescore/models.py` | Datenmodelle, Validierung und Invarianten |
 | `livescore/service.py` | Spielaktionen, Zustandsübergänge und Live-Projektion |
 | `livescore/catalog.py` | Veranstaltungen, Auswahl, Import/Export und Migration |
+| `livescore/csv_import.py` | CSV-Listen für Teilnehmer und Spielplan: Vorlage, Prüfung, Übernahme |
 | `livescore/profiles.py`, `static/profiles.js` | Profilbibliothek, Sprachpflege und Anzeigevokabular |
 | `livescore/storage.py` | atomare JSON-Speicherung und Prozesssperre |
 | `livescore/app.py` | HTTP-Endpunkte, WebSocket und statische Seiten |
@@ -53,6 +54,10 @@ Dokumentationstests prüfen alle sechs vollständigen Live-Beispiele, den
 Score-Request und das Spielplan-Beispiel aus `docs/API.md` mit echten API-Aufrufen.
 Das Spielplan-Beispiel entsteht aus `examples/boxen-beispiel-2026.json`, einer
 synthetischen Boxveranstaltung ohne reale Personen; sie eignet sich auch für Proben.
+`tests/test_csv_import.py` liest die synthetischen Listen unter `examples/csv/` für
+Boxen und Blindenfußball ein und prüft Zeilenfehler, Wiederimport, Vorlagen, Rechte,
+die Sperre während eines laufenden Spiels und die Prag-Datei. Echte Melde- oder
+Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
 
 ## Browser- und Betriebsprüfungen
 
@@ -65,6 +70,7 @@ synthetischen Boxveranstaltung ohne reale Personen; sie eignet sich auch für Pr
 .venv/bin/python tests/browser_standard_profiles_smoke.py
 .venv/bin/python tests/browser_reset_smoke.py
 .venv/bin/python tests/browser_schedule_smoke.py
+.venv/bin/python tests/browser_csv_smoke.py
 .venv/bin/python tests/deployment_smoke.py
 .venv/bin/python tests/auth_recovery_smoke.py
 ```
@@ -97,6 +103,12 @@ der Konfiguration Verein, Profilfelder, Kampfnummer, Wiegegewicht und Funktionen
 Officials, die Freigabe des Alters im Veranstaltungsprofil sowie Ergebniserfassung
 und -korrektur auf einem 390 px breiten Bildschirm gegen den öffentlichen Spielplan
 und die Live-Antwort.
+
+`browser_csv_smoke.py` meldet zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
+breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,
+importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
+Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er
+andere Teilnehmer und liest den Kampfplan erneut ein.
 
 Unter Windows sind manueller Start und Dateisperren implementiert;
 die bisher dokumentierten praktischen Prüfungen erfolgten unter Linux/Chromium.

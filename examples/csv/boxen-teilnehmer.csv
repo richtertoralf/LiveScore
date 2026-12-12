@@ -1,0 +1,7 @@
+id;name;short_name;country_code;club;first_name;last_name;nation_code;birth_date;height;reach;record;stance
+alex-muster;Alex Muster;MUSTER;DE;BC Musterstadt;Alex;Muster;GER;02.03.2004;178;;;Rechtsauslage
+ben-beispiel;Ben Beispiel;BEISPIEL;CZ;SK Beispielov;Ben;Beispiel;CZE;20.12.2005;181;183;5-2-0;orthodox
+dana-test;Dana Test;TEST;DE;;Dana;Test;GER;;;;;
+eli-entwurf;Eli Entwurf;ENTWURF;DE;BC Musterstadt;Eli;Entwurf;GER;;;;;southpaw
+fritz-fiktiv;Fritz Fiktiv;FIKTIV;DE;SV Probe;Fritz;Fiktiv;GER;11.07.2003;186;188;3-1-0;Linksauslage
+gina-gedacht;Gina Gedacht;GEDACHT;CZ;TJ Vzor;Gina;Gedacht;CZE;;;;;

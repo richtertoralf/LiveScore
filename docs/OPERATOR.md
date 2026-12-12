@@ -8,8 +8,10 @@ Mit **EN / DE / CS** im Header lässt sich die Sprache wechseln; Englisch ist
 die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
-`operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, eine
-Veranstaltung auswählen, exportieren und Spiele bedienen. Nur `admin` legt Veranstaltungen
+`operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
+und Spielplan als CSV-Liste importieren, eine Veranstaltung auswählen, exportieren und
+Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
+zur Konfiguration, auch während eines Spiels. Nur `admin` legt Veranstaltungen
 an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter. [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
 
 ## Veranstaltung vorbereiten
@@ -45,11 +47,53 @@ Das Sportprofil richtet der Admin direkt unter **Konfiguration → Sportprofile*
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
 
 Es gibt eine aktive Veranstaltung und ein gemeinsam ausgewähltes Spiel,
-auch bei mehreren Play Areas. Ein vorbereitetes oder laufendes Spiel sperrt
-Veranstaltungswechsel und allgemeine Konfiguration. Profiltexte und Anzeigegrenzen
-bleiben auch während einer Abschnittspause bearbeitbar.
+auch bei mehreren Play Areas. Ein vorbereitetes oder laufendes Spiel sperrt den
+Veranstaltungswechsel, Veranstaltungsdaten, Play Areas sowie die Teilnehmer und
+Officials dieses Spiels. Andere Teilnehmer, Referees und geplante Spiele lassen sich
+währenddessen vorbereiten und korrigieren, auch per CSV-Liste. Profiltexte und
+Anzeigegrenzen bleiben auch während einer Abschnittspause bearbeitbar.
 Vor dem Start kann die Vorbereitung
 zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
+
+## Listen importieren (CSV)
+
+Teilnehmer und Spielplan lassen sich als CSV-Liste einlesen, etwa aus einer Meldeliste
+oder einem Kampfplan. Beides geht für jede Sportart, für Personen wie für Mannschaften.
+
+1. Veranstaltung auswählen; Sportprofil, Play Areas und Referees sind eingerichtet.
+2. Unter **Konfiguration / Import → Listen importieren (CSV)** die **Vorlage mit
+   aktuellem Stand** für Teilnehmer bzw. Spielplan herunterladen. Sie enthält alle
+   Spalten dieser Veranstaltung, auch die Profilfelder, und die vorhandenen Einträge.
+3. Die Liste in Excel oder einem anderen Tabellenprogramm ausfüllen und als
+   **CSV UTF-8** speichern. Zuerst die Teilnehmer importieren, dann den Spielplan.
+4. Die Datei auswählen. Die Vorschau zeigt neue, geänderte und unveränderte Einträge,
+   bei geänderten den alten und den neuen Wert. Bei Fehlern nennt sie Zeile und Spalte
+   und übernimmt nichts; dann die Datei korrigieren und erneut auswählen.
+5. **Import übernehmen** speichert alles auf einmal; **Verwerfen** speichert nichts.
+
+Was dabei gilt:
+
+- Die ID verbindet eine Zeile dauerhaft mit ihrem Eintrag. Dieselbe Datei erneut
+  importiert ändert nichts und legt keine Duplikate an. Ein Import löscht nichts;
+  nicht eingesetzte Teilnehmer bleiben erhalten.
+- Fehlt eine Spalte, bleibt der gespeicherte Wert. Eine leere Zelle leert den Wert.
+  So lässt sich etwa eine Liste nur mit `id`, `weigh_in_1` und `weigh_in_2`
+  nachträglich einlesen.
+- Ein erneuter Import überschreibt geänderte Werte, auch Korrekturen im Browser. Die
+  Vorschau listet sie vorher auf. Am sichersten ist es, vor dem Bearbeiten die aktuelle
+  Vorlage herunterzuladen.
+- Begonnene und beendete Spiele, Scores und Ergebnisse ändert ein Import nicht.
+  Während ein Spiel läuft, bleiben seine Teilnehmer und Officials gesperrt.
+- Alle importierten Werte lassen sich danach im Browser korrigieren; Paarungen lassen
+  sich weiterhin im Spiel-Editor ergänzen und ändern.
+- Vorlagen können nicht öffentliche Werte wie Geburtsdaten enthalten. Die Dateien
+  entsprechend sorgfältig behandeln.
+- **Zurücksetzen** einer Veranstaltung lädt ihre gespeicherte JSON-Importdatei; per
+  CSV übernommene Änderungen gehen dabei verloren.
+
+Spalten, Formate und Regeln im Einzelnen stehen in der
+[API-Beschreibung](API.md#csv-listen-für-teilnehmer-und-spielplan). Beispiele für Boxen
+und Blindenfußball liegen unter `examples/csv/`.
 
 ## Sportprofile verwalten (Admin)
 

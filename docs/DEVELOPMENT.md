@@ -84,8 +84,8 @@ Produktive Event-Dateien werden nicht verwendet.
 Browser-Smokes prüfen mobile Ansichten, mehrere Bediener, Offline/Reconnect,
 Imports, Endstandbestätigung, Sprachen und Zugriffsrechte. Deployment-Smokes
 erstellen echte venvs und prüfen Installation, das CLI-Upgrade von der veröffentlichten
-0.2.1 auf 0.2.2, wiederholte Upgrades, automatische Standardprofile und Datenerhalt sowie
-Deinstallation. Details zur [isolierten Verifikation](INSTALLATION.md#isolierte-verifikation).
+0.2.1 auf den Stand des Checkouts, wiederholte Upgrades, automatische Standardprofile und
+Datenerhalt sowie Deinstallation. Details zur [isolierten Verifikation](INSTALLATION.md#isolierte-verifikation).
 Der Recovery-Smoke prüft Passwortänderung mit echtem SIGHUP und weiterlaufenden
 Live-Daten; sein systemctl-Stub kontaktiert keine Hostdienste.
 
@@ -131,17 +131,16 @@ Spielen, Abschnittspausen, Dialogkonflikte, neue Paarung, Undo, Datenerhalt und 
 Die umgesetzte Entscheidung zu [Abschnittspausen und Wiederöffnen](issues/issue-remove-pause.md)
 beschreibt auch die Kompatibilitätsauswirkungen für ältere API-Clients.
 
-Verifikation von 0.2.2 unter Linux: **172 Unit-Tests bestanden**, darunter die sieben
-Standardprofile, Erfassungsmodi, getrennte Abschnittshistorien, manuelle Satzgewinne,
-Rollen, deaktivierte Funktionen, sechs dokumentierte API-Antworten und Neustart-/
-Veranstaltungswechsel. Browser-Smokes für Bedienung, Rechte, Profilverwaltung,
-Einzelspielkorrektur und alle Abschnittsvarianten in DE/EN/CS bestanden. Der neue
-Standardprofil-Smoke prüft alle sieben Vorlagen und die freie GUI-Pflege sämtlicher
-neuer Felder. Mobile Box-/Showdown- und Profilansichten wurden visuell geprüft.
+Verifikation von 0.3.0 (12.12.2026, `main` `2781cb3`): **224 Unit-Tests bestanden**,
+in frischen Arbeitskopien unter Ubuntu 24.04 mit Python 3.12 und unter Ubuntu 26.04
+mit Python 3.14. Unter Ubuntu 24.04 bestanden außerdem alle Browser-Smokes, und zwar
+für Bedienung, Rechte, Abschnitte, Profilverwaltung, Standardprofile,
+Einzelspielkorrektur, Spielplan und CSV-Import. Sie liefen mobil und mit mehreren
+Bedienern in DE/EN/CS.
 
-Das echte CLI-Upgrade von der veröffentlichten 0.2.1 auf 0.2.2, ein wiederholtes
-Upgrade und eine Neuinstallation wurden isoliert mit venv/PyPI geprüft.
-Veranstaltungs-, Konfigurations- und Auth-Dateien blieben bytegleich. Standardprofile
-wurden automatisch ergänzt; angepasste, eigene und bewusst gelöschte Bibliotheksprofile
-blieben erhalten. Fehler- und Rollback-Tests erhalten die vorherige Bibliothek.
-Native Windows- und Host-systemd-Prüfungen sind nicht Teil dieser Verifikation.
+Der Deployment-Smoke prüfte isoliert mit venv/PyPI das echte CLI-Upgrade von der
+veröffentlichten 0.2.1 auf 0.3.0, ein wiederholtes Upgrade und eine Neuinstallation.
+Veranstaltungs-, Konfigurations- und Auth-Dateien blieben bytegleich. Angepasste,
+eigene und bewusst gelöschte Bibliotheksprofile blieben erhalten. Der Recovery-Smoke
+bestand ebenfalls. Browser- und Deployment-Smokes unter Ubuntu 26.04 sowie native
+Windows- und Host-systemd-Prüfungen sind nicht Teil dieser Verifikation.

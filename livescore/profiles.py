@@ -1,7 +1,7 @@
 """Profilbibliothek und Anzeigevokabular; keine Wettkampfregeln."""
 from pydantic import Field, model_validator
 
-from .models import Count, ID, Model, SportProfile, CounterDefinition, ProfileRole
+from .models import Choice, Count, CounterDefinition, FieldDefinition, ID, Model, ProfileRole, SportProfile
 
 
 LANGUAGES = ("de", "en", "cs")
@@ -125,6 +125,20 @@ def standard_profiles():
         'participant_1':ProfileRole(id='red',labels=dict(zip(LANGUAGES,('Rote Ecke','Red corner','Červený roh')))),
         'participant_2':ProfileRole(id='blue',labels=dict(zip(LANGUAGES,('Blaue Ecke','Blue corner','Modrý roh'))))}
     boxing.profile.show_details = boxing.profile.show_officials = False
+    boxing.profile.fields = boxing_fields()
+    # de nach DBV-WKB, en nach World Boxing; cs: Kürzel des Kampfprotokolls nach ČBA čl. 16.
+    boxing.profile.result_methods = [choice(*item) for item in (
+        ('points', 'Sieg nach Punkten (WP)', 'Win on points', 'WP'),
+        ('rsc', 'Sieg durch Abbruch (RSC)', 'Referee stops contest', 'RSC'),
+        ('rsc_i', 'Sieg durch Verletzung (RSC-I)', 'Referee Stops Contest – Injury (RSC-I)', 'RSC-I'),
+        ('ko', 'Sieg durch Niederschlag (KO)', 'Knockout', 'KO'),
+        ('abandon', 'Sieg durch Aufgabe (ABD)', 'Abandonment', 'ABD'),
+        ('disqualification', 'Sieg durch Disqualifikation (DSQ)', 'Disqualification', 'DSQ'),
+        ('walkover', 'Sieg durch Walkover (WO)', 'Walkover', 'WO'),
+        ('draw', 'Unentschieden (DRAW)', 'Draw', 'N (remíza)'))]
+    # de nach WKB §§ 97 und 99, en nach WB 6.1.1, cs nach ČBA čl. 15.
+    boxing.profile.official_roles = [choice('referee', 'Ringrichter', 'Referee', 'ringový rozhodčí'),
+                                     choice('judge', 'Punktrichter', 'Judge', 'bodový rozhodčí')]
     football = profile('football', ('Fußball','Football','Fotbal'), 2, half, half_break)
     handball = profile('handball', ('Handball','Handball','Házená'), 2, half, half_break)
     table = profile('table-tennis', ('Tischtennis','Table tennis','Stolní tenis'), 5,
@@ -137,6 +151,41 @@ def standard_profiles():
     volleyball = profile('volleyball', ('Volleyball','Volleyball','Volejbal'), 5, set_name, set_break,
         mode='period', sets=True, score=points)
     return [blind, showdown, boxing, football, handball, table, volleyball]
+
+
+def choice(identifier, *labels):
+    return Choice(id=identifier, labels=dict(zip(LANGUAGES, labels)))
+
+
+def boxing_fields():
+    """Startfelder des Boxprofils; alle Texte und die Sichtbarkeit sind im Profil änderbar."""
+    def field(identifier, target, kind, labels, public=True, unit='', source=None, options=()):
+        return FieldDefinition(id=identifier, target=target, type=kind, unit=unit, public=public, source=source,
+                               options=[choice(*option) for option in options],
+                               translations={lang: dict(label=labels[i]) for i, lang in enumerate(LANGUAGES)})
+    return [
+        field('first_name', 'participant', 'text', ('Vorname', 'First name', 'Jméno')),
+        field('last_name', 'participant', 'text', ('Nachname', 'Last name', 'Příjmení')),
+        field('nation_code', 'participant', 'text', ('Nationenkürzel', 'Nation code', 'Kód země')),
+        field('birth_date', 'participant', 'date', ('Geburtsdatum', 'Date of birth', 'Datum narození'), public=False),
+        field('age', 'participant', 'age', ('Alter', 'Age', 'Věk'), public=False, source='birth_date'),
+        field('height', 'participant', 'number', ('Größe', 'Height', 'Výška'), unit='cm'),
+        field('reach', 'participant', 'number', ('Reichweite', 'Reach', 'Dosah'), unit='cm'),
+        field('record', 'participant', 'text', ('Bilanz', 'Record', 'Bilance')),
+        field('stance', 'participant', 'choice', ('Auslage', 'Stance', 'Postoj'), options=(
+            ('orthodox', 'Rechtsauslage', 'Orthodox', 'Pravák'),
+            ('southpaw', 'Linksauslage', 'Southpaw', 'Levák'))),
+        field('weight_category', 'match', 'text', ('Gewichtsklasse', 'Weight category', 'Váhová kategorie')),
+        field('weight_limit', 'match', 'number', ('Gewichtsgrenze', 'Weight limit', 'Váhový limit'), unit='kg'),
+        field('weight_limit_type', 'match', 'choice', ('Art der Grenze', 'Limit type', 'Typ limitu'), options=(
+            ('max', 'bis', 'up to', 'do'),
+            ('min', 'über', 'over', 'nad'))),
+        field('age_class', 'match', 'text', ('Altersklasse', 'Age category', 'Věková kategorie')),
+        field('rounds', 'match', 'number', ('Rundenzahl', 'Number of rounds', 'Počet kol')),
+        field('round_duration', 'match', 'number', ('Rundendauer', 'Round duration', 'Délka kola'), unit='s'),
+        field('rest_duration', 'match', 'number', ('Dauer der Rundenpause', 'Rest period', 'Pauza mezi koly'), unit='s'),
+        field('weigh_in', 'match_participant', 'number', ('Wiegegewicht', 'Official weight', 'Hmotnost při vážení'), unit='kg'),
+    ]
 
 
 def provision_profiles(path):

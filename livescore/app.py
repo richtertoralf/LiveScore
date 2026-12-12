@@ -14,7 +14,7 @@ from pydantic import Field, ValidationError
 from . import __version__
 from .config import ROOT
 from .catalog import Catalog, CreateEvent, SelectEvent, ImportPreview, ImportEvent, ReplaceEvent, ResetEvent, ProfileCommand, SaveProfile
-from .models import Count, ID, Model, SportProfile
+from .models import Count, ID, MatchResult, Model, SportProfile
 from .profiles import display_profile
 from .service import Conflict
 from .storage import FileLease
@@ -79,6 +79,14 @@ class Intermission(MatchCommand):
     intermission: bool = Field(strict=True)
 
 
+class Finish(MatchCommand):
+    result: MatchResult | None = None
+
+
+class ResultCommand(MatchCommand):
+    result: MatchResult | None
+
+
 def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, auth_config: AuthConfig | None = None):
     if data_dir is None:
         if data_file is None:
@@ -138,6 +146,10 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     @app.get("/api/v1/live")
     async def live():
         return app.state.service.live()
+
+    @app.get("/api/v1/schedule")
+    async def schedule():
+        return app.state.service.schedule()
 
     @app.get("/api/version")
     async def version():
@@ -257,7 +269,15 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     async def intermission(command: Intermission):
         return await app.state.service.apply("intermission", command)
 
-    for operation in ("select", "unprepare", "start", "switch-sides", "undo", "finish", "reopen", "reset"):
+    @app.post("/api/v1/live/finish")
+    async def finish(command: Finish):
+        return await app.state.service.apply("finish", command)
+
+    @app.post("/api/v1/live/result")
+    async def result(command: ResultCommand):
+        return await app.state.service.apply("result", command)
+
+    for operation in ("select", "unprepare", "start", "switch-sides", "undo", "reopen", "reset"):
         add_action(operation)
 
     @app.websocket("/api/v1/ws")

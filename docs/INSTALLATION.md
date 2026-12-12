@@ -94,6 +94,7 @@ Die Abschlussmeldung nennt Version, URL und Pfade. Standardzugriff:
 
 - Web: `http://HOST:8730/`
 - öffentliche Live-API: `http://HOST:8730/api/v1/live`
+- öffentlicher Spielplan: `http://HOST:8730/api/v1/schedule`
 - öffentliche Version: `http://HOST:8730/api/version`
 
 Die [erste Anmeldung und Passwortverwaltung](#benutzer-und-passwörter) erfolgt
@@ -369,7 +370,8 @@ Anmeldelimit (feste Werte, Zeitfenster 5 Minuten):
 - Laufende Sessions bleiben angemeldet; ein Neustart setzt das Limit zurück.
 - Hinter einem Reverse Proxy `auth.trusted_proxies` setzen, siehe [HTTPS](#https).
 
-Die Live-Daten unter `GET /api/v1/live` bleiben öffentlich lesbar.
+Die Live-Daten unter `GET /api/v1/live` und der Spielplan unter
+`GET /api/v1/schedule` bleiben öffentlich lesbar.
 Die übrigen fachlichen APIs und der WebSocket verlangen bei aktiviertem Auth
 eine Anmeldung. `/docs`, `/redoc` und `/openapi.json` sind Admin-only.
 Details zur Anmeldung eigener Clients stehen in der [API](API.md#anmeldung-eigener-clients).

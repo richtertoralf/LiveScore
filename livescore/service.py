@@ -1,12 +1,12 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import hashlib
 import json
 import re
 from uuid import uuid4
 
 from . import storage
-from .models import ActionEvent, Event, Match, MatchPlan, Participant, PlayArea, Referee, SportProfile, State
+from .models import ActionEvent, Event, Match, MatchPlan, MatchResult, Participant, PlayArea, Referee, SportProfile, State
 from .profiles import display_profile, structure
 
 
@@ -89,16 +89,127 @@ def period_info(match, profile):
                 label_en=labels['en'], labels=labels)
 
 
+# Bezeichnung der Officials, wenn das Profil keine eigene Funktion `referee` festlegt.
+REFEREE_LABELS = {"de": "Schiedsrichter", "en": "Referee", "cs": "Rozhodčí"}
+
+
+def public_profile(state):
+    """Effektives Profil für öffentliche Antworten: aufgelöste Texte, nur öffentliche Felder."""
+    if state.event is None:
+        return None
+    settings = state.event.sport_profile or SportProfile()
+    vocabulary = display_profile(settings)
+    for labels in vocabulary['translations'].values():
+        if settings.score_mode != 'none':
+            labels['score_label'] = labels['score_label'] or state.event.score_label
+    vocabulary['fields'] = [field for field in vocabulary['fields'] if field['public']]
+    return vocabulary
+
+
+def full_years(born, day):
+    return day.year - born.year - ((day.month, day.day) < (born.month, born.day))
+
+
+def field_values(state, values, target):
+    """Öffentliche Werte eines Ziels in Definitionsreihenfolge; fehlende Werte fehlen auch hier."""
+    profile = state.event.sport_profile if state.event else None
+    result = {}
+    for definition in profile.fields if profile else ():
+        if not definition.public or definition.target != target:
+            continue
+        if definition.type == 'age':
+            born = values.get(definition.source)
+            if born:
+                result[definition.id] = full_years(date.fromisoformat(born), state.event.date_from)
+        elif definition.id in values:
+            result[definition.id] = values[definition.id]
+    return result
+
+
+def participant_values(state, match, participant_id):
+    participant = next(p for p in state.participants if p.id == participant_id)
+    return {**field_values(state, participant.fields, 'participant'),
+            **field_values(state, match.participant_fields.get(participant_id, {}), 'match_participant')}
+
+
+def officials_view(state, match, settings):
+    if not settings.show_officials:
+        return None
+    referees = {referee.id: referee for referee in state.referees}
+    roles = {role.id: role for role in settings.official_roles}
+    result = []
+    # Officials sind im Modell Einträge der Referee-Liste; position = Reihenfolge im Spiel.
+    for index, referee_id in enumerate(match.officials, start=1):
+        role = match.official_roles.get(referee_id, "referee")
+        labels = dict(roles[role].labels) if role in roles else dict(REFEREE_LABELS)
+        result.append(dict(referees[referee_id].model_dump(), position=index, role=role,
+                           role_label_en=labels["en"], role_labels=labels))
+    return result
+
+
+def result_view(state, match):
+    result = match.result
+    if match.status != "finished" or result is None:
+        return None
+    methods = {method.id: method for method in state.event.sport_profile.result_methods} if state.event.sport_profile else {}
+    view = dict(winner_id=result.winner_id,
+                method=dict(id=result.method, labels=dict(methods[result.method].labels)) if result.method else None,
+                end_period=result.end_period)
+    if result.end_time is not None:
+        view["end_time"] = result.end_time
+    if result.votes:
+        view["votes"] = dict(result.votes)
+    return view
+
+
+def schedule_participant(state, match, settings, slot):
+    pid = getattr(match, slot)
+    if pid is None:
+        return None
+    participant = next(p for p in state.participants if p.id == pid)
+    confirmed = match.status != "scheduled"
+    role = settings.roles.get(slot)
+    return dict(id=pid, name=participant.name, short_name=participant.short_name,
+                country_code=participant.country_code, club=participant.club,
+                role=dict(id=role.id, labels=role.labels) if role else None,
+                score=match.scores.get(pid) if confirmed and settings.score_mode != 'none' else None,
+                sets_won=match.sets_won.get(pid) if confirmed and settings.sets_enabled else None,
+                fields=participant_values(state, match, pid))
+
+
+def schedule_view(state):
+    """Öffentlicher Spielplan aller Sportarten; erst nach Freigabe mit Spielen."""
+    event = state.event
+    result = dict(revision=state.revision, published=bool(event and event.schedule_published),
+                  timezone=event.timezone if event else None, sport_profile=public_profile(state), matches=[])
+    if not result["published"]:
+        return result
+    settings = event.sport_profile or SportProfile()
+    areas = {area.id: area for area in state.play_areas}
+    for match in sorted(state.matches, key=lambda m: (m.order is None, m.order or 0, m.date, m.time, m.id)):
+        result["matches"].append(dict(
+            id=match.id, order=match.order, date=match.date.isoformat(), time=match.time.isoformat(),
+            play_area=areas[match.play_area_id].model_dump(),
+            stage=term(match.stage, match.stage_label) if settings.show_details else None,
+            round=term(match.round, match.round_label) if settings.show_details else None,
+            status="live" if match.status == "paused" else match.status,
+            current=match.id == state.active_match_id,
+            participant_1=schedule_participant(state, match, settings, "participant_1"),
+            participant_2=schedule_participant(state, match, settings, "participant_2"),
+            placeholder_1="" if match.participant_1 else match.placeholder_1,
+            placeholder_2="" if match.participant_2 else match.placeholder_2,
+            fields=field_values(state, match.fields, 'match'),
+            officials=officials_view(state, match, settings),
+            result=result_view(state, match)))
+    return result
+
+
 def live_view(state):
     match = current_match(state)
     profile = state.event.sport_profile if state.event else None
     settings = profile or SportProfile()
-    vocabulary = display_profile(settings) if state.event else None
-    if vocabulary:
-        for labels in vocabulary['translations'].values():
-            if settings.score_mode != 'none':
-                labels['score_label'] = labels['score_label'] or state.event.score_label
-    result = dict(status="idle", revision=state.revision, match_id=None,
+    vocabulary = public_profile(state)
+    result = dict(status="idle", revision=state.revision, match_id=None, order=None, fields=None, result=None,
                   play_area=None, left=None, right=None, officials=[] if settings.show_officials else None, period=None,
                   period_info=None, stage=None, round=None, sport_profile=vocabulary,
                   pairing_confirmed=False,
@@ -114,18 +225,15 @@ def live_view(state):
                   stage=term(match.stage, match.stage_label) if settings.show_details else None,
                   round=term(match.round, match.round_label) if settings.show_details else None,
                   pairing_confirmed=match.side_l is not None and match.side_r is not None)
-    referees = {referee.id: referee for referee in state.referees}
-    # Officials sind im Modell ausschließlich Einträge der Referee-Liste; position = Reihenfolge im Spiel.
-    result["officials"] = [dict(referees[referee_id].model_dump(), position=index, role="referee",
-                                role_label_en="Referee")
-                           for index, referee_id in enumerate(match.officials, start=1)] if settings.show_officials else None
+    result.update(order=match.order, fields=field_values(state, match.fields, 'match'),
+                  result=result_view(state, match), officials=officials_view(state, match, settings))
     for key, pid in (("left", match.side_l), ("right", match.side_r)):
         if pid:
             participant = next(p for p in state.participants if p.id == pid)
             definitions = [c for c in settings.counters if c.enabled]
             counters = {d.id: counter_value(match, d, pid) for d in definitions}
             result[key] = dict(id=pid, name=participant.name, short_name=participant.short_name,
-                               country_code=participant.country_code,
+                               country_code=participant.country_code, club=participant.club,
                                score=match.scores[pid] if settings.score_mode != 'none' else None,
                                counters=counters,
                                counter_states={d.id: counter_level(d, counters[d.id]) for d in definitions},
@@ -133,7 +241,8 @@ def live_view(state):
                                period_scores=({p: values[pid] for p, values in match.period_scores.items()}
                                               if settings.score_mode == 'period' else None),
                                role=next((dict(id=definition.id, labels=definition.labels) for role, definition in settings.roles.items()
-                                          if getattr(match, role) == pid), None))
+                                          if getattr(match, role) == pid), None),
+                               fields=participant_values(state, match, pid))
     return result
 
 
@@ -178,6 +287,9 @@ class Service:
 
     def live(self):
         return live_view(self.state)
+
+    def schedule(self):
+        return schedule_view(self.state)
 
     def check_context(self, command):
         """Der Veranstaltungskatalog ergänzt die Prüfung der aktiven Auswahl."""
@@ -252,6 +364,10 @@ class Service:
                 if state.event:
                     if "sport_profile" not in item.model_fields_set:
                         item.sport_profile = state.event.sport_profile
+                    # Ältere Clients kennen Freigabe und Zeitzone nicht und dürfen sie nicht zurücksetzen.
+                    for key in ("schedule_published", "timezone"):
+                        if key not in item.model_fields_set:
+                            setattr(item, key, getattr(state.event, key))
                     self.change_profile(state, item.sport_profile)
                 state.event = item
             else:
@@ -262,17 +378,24 @@ class Service:
                 item = model.model_validate(command.data)
                 collection = getattr(state, key)
                 old = next((i for i in collection if i.id == item.id), None)
-                if kind == "participants" and old and "country_code" not in item.model_fields_set:
-                    item.country_code = old.country_code
+                if kind == "participants" and old:
+                    for key in ("country_code", "club", "fields"):
+                        if key not in item.model_fields_set:
+                            setattr(item, key, getattr(old, key))
                 if kind == "matches":
                     if old and old.status != "scheduled":
                         raise Conflict("Nur geplante Spiele können bearbeitet werden.")
                     if old and "officials" not in item.model_fields_set:
                         item.officials = list(old.officials)
                     # Ältere Clients kennen diese Felder nicht und dürfen sie nicht löschen.
-                    for key in ("stage", "stage_label", "round_label"):
-                        if old and key not in item.model_fields_set:
+                    submitted = set(item.model_fields_set)
+                    for key in ("stage", "stage_label", "round_label", "order", "fields",
+                                "participant_fields", "official_roles"):
+                        if old and key not in submitted:
                             setattr(item, key, getattr(old, key))
+                    if "official_roles" not in submitted:
+                        # Funktionen entfernter Officials entfallen mit ihnen.
+                        item.official_roles = {k: v for k, v in item.official_roles.items() if k in item.officials}
                     item = Match(**item.model_dump())
                     if old:
                         # Never reuse a control token after resetting/editing the same match.
@@ -302,7 +425,7 @@ class Service:
             "intermission": {"live", "paused"},
             "switch-sides": {"ready", "live", "paused"},
             "undo": {"live", "paused"}, "finish": {"live", "paused"},
-            "reopen": {"finished"},
+            "reopen": {"finished"}, "result": {"finished"},
             "reset": {"ready", "live", "paused", "finished"},
         }
         if match.status not in allowed[operation]:
@@ -323,6 +446,7 @@ class Service:
             match.status = "ready"
         elif operation in ("unprepare", "reset"):
             match.status = "scheduled"
+            match.result = None
             match.side_l = match.side_r = None
             match.scores = {}
             match.counters = {}
@@ -412,10 +536,18 @@ class Service:
         elif operation == "finish":
             match.status = "finished"
             match.intermission = False
+            # Das bestätigte Ergebnis kann gleich mit dem Spielende übernommen werden.
+            match.result = MatchResult.model_validate(command.result.model_dump()) if getattr(command, "result", None) else None
             event["type"] = "match_finished"
+        elif operation == "result":
+            # Ergebnis eines beendeten Spiels bestätigen oder korrigieren; null entfernt es.
+            match.result = MatchResult.model_validate(command.result.model_dump()) if command.result else None
+            event["type"] = "result_changed"
         elif operation == "reopen":
             # Wiederöffnen erhält die Wettkampfdaten und benötigt keinen weiteren Resume-Schritt.
+            # Das Ergebnis wird beim erneuten Beenden wieder bestätigt.
             match.status = "live"
+            match.result = None
             event["type"] = "match_reopened"
         if operation not in ("score", "counter", "sets"):
             match.control_revision += 1

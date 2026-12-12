@@ -1,0 +1,671 @@
+{
+  "schema_version": 1,
+  "revision": 0,
+  "event": {
+    "name": "Box-Beispielveranstaltung 2026",
+    "date_from": "2026-12-19",
+    "date_to": "2026-12-19",
+    "location": "Musterhalle, Musterstadt",
+    "logo_path": "",
+    "score_label": "Punkte",
+    "schedule_published": true,
+    "timezone": "Europe/Berlin",
+    "sport_profile": {
+      "sport": "boxing",
+      "ruleset": "",
+      "periods": 3,
+      "period_label": "Runde",
+      "counters": [],
+      "translations": {
+        "de": {
+          "name": "Boxen",
+          "period_label": "Runde",
+          "break_label": "Rundenpause",
+          "hint": "",
+          "score_label": "",
+          "sets_label": "Gewonnene Sätze"
+        },
+        "en": {
+          "name": "Boxing",
+          "period_label": "Round",
+          "break_label": "Round break",
+          "hint": "",
+          "score_label": "",
+          "sets_label": "Sets won"
+        },
+        "cs": {
+          "name": "Box",
+          "period_label": "Kolo",
+          "break_label": "Přestávka mezi koly",
+          "hint": "",
+          "score_label": "",
+          "sets_label": "Vyhrané sety"
+        }
+      },
+      "score_mode": "none",
+      "score_steps": [
+        1
+      ],
+      "sets_enabled": false,
+      "roles": {
+        "participant_1": {
+          "id": "red",
+          "labels": {
+            "de": "Rote Ecke",
+            "en": "Red corner",
+            "cs": "Červený roh"
+          }
+        },
+        "participant_2": {
+          "id": "blue",
+          "labels": {
+            "de": "Blaue Ecke",
+            "en": "Blue corner",
+            "cs": "Modrý roh"
+          }
+        }
+      },
+      "show_details": false,
+      "show_officials": true,
+      "fields": [
+        {
+          "id": "first_name",
+          "target": "participant",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Vorname"
+            },
+            "en": {
+              "label": "First name"
+            },
+            "cs": {
+              "label": "Jméno"
+            }
+          }
+        },
+        {
+          "id": "last_name",
+          "target": "participant",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Nachname"
+            },
+            "en": {
+              "label": "Last name"
+            },
+            "cs": {
+              "label": "Příjmení"
+            }
+          }
+        },
+        {
+          "id": "nation_code",
+          "target": "participant",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Nationenkürzel"
+            },
+            "en": {
+              "label": "Nation code"
+            },
+            "cs": {
+              "label": "Kód země"
+            }
+          }
+        },
+        {
+          "id": "birth_date",
+          "target": "participant",
+          "type": "date",
+          "unit": "",
+          "public": false,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Geburtsdatum"
+            },
+            "en": {
+              "label": "Date of birth"
+            },
+            "cs": {
+              "label": "Datum narození"
+            }
+          }
+        },
+        {
+          "id": "age",
+          "target": "participant",
+          "type": "age",
+          "unit": "",
+          "public": false,
+          "source": "birth_date",
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Alter"
+            },
+            "en": {
+              "label": "Age"
+            },
+            "cs": {
+              "label": "Věk"
+            }
+          }
+        },
+        {
+          "id": "height",
+          "target": "participant",
+          "type": "number",
+          "unit": "cm",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Größe"
+            },
+            "en": {
+              "label": "Height"
+            },
+            "cs": {
+              "label": "Výška"
+            }
+          }
+        },
+        {
+          "id": "reach",
+          "target": "participant",
+          "type": "number",
+          "unit": "cm",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Reichweite"
+            },
+            "en": {
+              "label": "Reach"
+            },
+            "cs": {
+              "label": "Dosah"
+            }
+          }
+        },
+        {
+          "id": "record",
+          "target": "participant",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Bilanz"
+            },
+            "en": {
+              "label": "Record"
+            },
+            "cs": {
+              "label": "Bilance"
+            }
+          }
+        },
+        {
+          "id": "stance",
+          "target": "participant",
+          "type": "choice",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [
+            {
+              "id": "orthodox",
+              "labels": {
+                "de": "Rechtsauslage",
+                "en": "Orthodox",
+                "cs": "Pravák"
+              }
+            },
+            {
+              "id": "southpaw",
+              "labels": {
+                "de": "Linksauslage",
+                "en": "Southpaw",
+                "cs": "Levák"
+              }
+            }
+          ],
+          "translations": {
+            "de": {
+              "label": "Auslage"
+            },
+            "en": {
+              "label": "Stance"
+            },
+            "cs": {
+              "label": "Postoj"
+            }
+          }
+        },
+        {
+          "id": "weight_category",
+          "target": "match",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Gewichtsklasse"
+            },
+            "en": {
+              "label": "Weight category"
+            },
+            "cs": {
+              "label": "Váhová kategorie"
+            }
+          }
+        },
+        {
+          "id": "weight_limit",
+          "target": "match",
+          "type": "number",
+          "unit": "kg",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Gewichtsgrenze"
+            },
+            "en": {
+              "label": "Weight limit"
+            },
+            "cs": {
+              "label": "Váhový limit"
+            }
+          }
+        },
+        {
+          "id": "weight_limit_type",
+          "target": "match",
+          "type": "choice",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [
+            {
+              "id": "max",
+              "labels": {
+                "de": "bis",
+                "en": "up to",
+                "cs": "do"
+              }
+            },
+            {
+              "id": "min",
+              "labels": {
+                "de": "über",
+                "en": "over",
+                "cs": "nad"
+              }
+            }
+          ],
+          "translations": {
+            "de": {
+              "label": "Art der Grenze"
+            },
+            "en": {
+              "label": "Limit type"
+            },
+            "cs": {
+              "label": "Typ limitu"
+            }
+          }
+        },
+        {
+          "id": "age_class",
+          "target": "match",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Altersklasse"
+            },
+            "en": {
+              "label": "Age category"
+            },
+            "cs": {
+              "label": "Věková kategorie"
+            }
+          }
+        },
+        {
+          "id": "rounds",
+          "target": "match",
+          "type": "number",
+          "unit": "",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Rundenzahl"
+            },
+            "en": {
+              "label": "Number of rounds"
+            },
+            "cs": {
+              "label": "Počet kol"
+            }
+          }
+        },
+        {
+          "id": "round_duration",
+          "target": "match",
+          "type": "number",
+          "unit": "s",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Rundendauer"
+            },
+            "en": {
+              "label": "Round duration"
+            },
+            "cs": {
+              "label": "Délka kola"
+            }
+          }
+        },
+        {
+          "id": "rest_duration",
+          "target": "match",
+          "type": "number",
+          "unit": "s",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Dauer der Rundenpause"
+            },
+            "en": {
+              "label": "Rest period"
+            },
+            "cs": {
+              "label": "Pauza mezi koly"
+            }
+          }
+        },
+        {
+          "id": "weigh_in",
+          "target": "match_participant",
+          "type": "number",
+          "unit": "kg",
+          "public": true,
+          "source": null,
+          "options": [],
+          "translations": {
+            "de": {
+              "label": "Wiegegewicht"
+            },
+            "en": {
+              "label": "Official weight"
+            },
+            "cs": {
+              "label": "Hmotnost při vážení"
+            }
+          }
+        }
+      ],
+      "result_methods": [
+        {
+          "id": "points",
+          "labels": {
+            "de": "Sieg nach Punkten (WP)",
+            "en": "Win on points",
+            "cs": "WP"
+          }
+        },
+        {
+          "id": "rsc",
+          "labels": {
+            "de": "Sieg durch Abbruch (RSC)",
+            "en": "Referee stops contest",
+            "cs": "RSC"
+          }
+        },
+        {
+          "id": "rsc_i",
+          "labels": {
+            "de": "Sieg durch Verletzung (RSC-I)",
+            "en": "Referee Stops Contest – Injury (RSC-I)",
+            "cs": "RSC-I"
+          }
+        },
+        {
+          "id": "ko",
+          "labels": {
+            "de": "Sieg durch Niederschlag (KO)",
+            "en": "Knockout",
+            "cs": "KO"
+          }
+        },
+        {
+          "id": "abandon",
+          "labels": {
+            "de": "Sieg durch Aufgabe (ABD)",
+            "en": "Abandonment",
+            "cs": "ABD"
+          }
+        },
+        {
+          "id": "disqualification",
+          "labels": {
+            "de": "Sieg durch Disqualifikation (DSQ)",
+            "en": "Disqualification",
+            "cs": "DSQ"
+          }
+        },
+        {
+          "id": "walkover",
+          "labels": {
+            "de": "Sieg durch Walkover (WO)",
+            "en": "Walkover",
+            "cs": "WO"
+          }
+        },
+        {
+          "id": "draw",
+          "labels": {
+            "de": "Unentschieden (DRAW)",
+            "en": "Draw",
+            "cs": "N (remíza)"
+          }
+        }
+      ],
+      "official_roles": [
+        {
+          "id": "referee",
+          "labels": {
+            "de": "Ringrichter",
+            "en": "Referee",
+            "cs": "ringový rozhodčí"
+          }
+        },
+        {
+          "id": "judge",
+          "labels": {
+            "de": "Punktrichter",
+            "en": "Judge",
+            "cs": "bodový rozhodčí"
+          }
+        }
+      ]
+    }
+  },
+  "play_areas": [
+    {
+      "id": "ring",
+      "label": "Ring"
+    }
+  ],
+  "participants": [
+    {
+      "id": "alex-muster",
+      "name": "Alex Muster",
+      "short_name": "MUSTER",
+      "country_code": "DE",
+      "club": "BC Musterstadt",
+      "fields": {
+        "first_name": "Alex",
+        "last_name": "Muster",
+        "nation_code": "GER",
+        "birth_date": "2004-03-02",
+        "height": 178,
+        "stance": "orthodox"
+      }
+    },
+    {
+      "id": "ben-beispiel",
+      "name": "Ben Beispiel",
+      "short_name": "BEISPIEL",
+      "country_code": "CZ",
+      "club": "SK Beispielov",
+      "fields": {
+        "first_name": "Ben",
+        "last_name": "Beispiel",
+        "birth_date": "2005-12-20"
+      }
+    },
+    {
+      "id": "dana-test",
+      "name": "Dana Test",
+      "short_name": "TEST",
+      "country_code": "DE",
+      "fields": {
+        "first_name": "Dana",
+        "last_name": "Test"
+      }
+    },
+    {
+      "id": "eli-entwurf",
+      "name": "Eli Entwurf",
+      "short_name": "ENTWURF",
+      "country_code": "DE",
+      "club": "BC Musterstadt",
+      "fields": {
+        "first_name": "Eli",
+        "last_name": "Entwurf",
+        "stance": "southpaw"
+      }
+    }
+  ],
+  "referees": [
+    {
+      "id": "ref-1",
+      "name": "Chris Probe",
+      "country_code": "DE"
+    },
+    {
+      "id": "judge-1",
+      "name": "Fritzi Vorlage",
+      "country_code": "CZ"
+    }
+  ],
+  "matches": [
+    {
+      "id": "bout-01",
+      "order": 1,
+      "date": "2026-12-19",
+      "time": "18:15:00",
+      "play_area_id": "ring",
+      "participant_1": "alex-muster",
+      "participant_2": "ben-beispiel",
+      "officials": [
+        "ref-1",
+        "judge-1"
+      ],
+      "official_roles": {
+        "ref-1": "referee",
+        "judge-1": "judge"
+      },
+      "fields": {
+        "weight_category": "Elite Männer",
+        "weight_limit": 75,
+        "weight_limit_type": "max",
+        "rounds": 3,
+        "round_duration": 180,
+        "rest_duration": 60
+      },
+      "participant_fields": {
+        "alex-muster": {
+          "weigh_in": 74.2
+        },
+        "ben-beispiel": {
+          "weigh_in": 74.8
+        }
+      }
+    },
+    {
+      "id": "bout-02",
+      "order": 2,
+      "date": "2026-12-19",
+      "time": "18:45:00",
+      "play_area_id": "ring",
+      "participant_1": null,
+      "participant_2": "dana-test",
+      "fields": {
+        "weight_category": "Jugend männlich",
+        "weight_limit": 60,
+        "weight_limit_type": "max",
+        "rounds": 3,
+        "round_duration": 120,
+        "rest_duration": 60
+      }
+    },
+    {
+      "id": "bout-03",
+      "order": 3,
+      "date": "2026-12-19",
+      "time": "19:15:00",
+      "play_area_id": "ring",
+      "participant_1": "eli-entwurf",
+      "participant_2": null,
+      "placeholder_2": "Sieger Kampf 2",
+      "fields": {
+        "weight_category": "Elite Männer",
+        "weight_limit": 92,
+        "weight_limit_type": "min",
+        "rounds": 3
+      }
+    }
+  ],
+  "active_match_id": null,
+  "events": []
+}

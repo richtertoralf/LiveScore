@@ -2,7 +2,8 @@
 
 Ein Sportprofil legt Erfassung und Darstellung fest. Es wertet keine Wettkampfregeln
 aus: Punkte, Satzgewinne, Zähler, Abschnittswechsel und Spielende werden manuell bedient.
-Es gibt weder Zeitmessung noch automatische Gewinnerermittlung.
+Es gibt weder Zeitmessung noch automatische Gewinnerermittlung. Profilfelder,
+Siegarten und Funktionen der Officials beschreiben Werte, die der Bediener erfasst.
 
 ## Auswahl und Pflege
 
@@ -28,6 +29,8 @@ DE, EN und CS stehen für alle Bezeichnungen gemeinsam im Editor. Die Oberfläch
 | Feste Rollen | Rollen für Teilnehmer 1 und 2 der Paarung, mit je drei Sprachtexten |
 | Spielplanangaben / Officials | In der Wettkampfbedienung und der aufbereiteten Live-API anzeigen oder ausblenden |
 | Zähler | Ein-/ausblenden, Beschriftungen, optionale Anzeigegrenzen und Rücksetzen beim Abschnittswechsel |
+| Profilfelder | Bezeichnungen in DE/EN/CS und Sichtbarkeit (öffentlich oder nicht) je Feld, Bezeichnungen der Optionen |
+| Siegarten / Funktionen | Bezeichnungen in DE/EN/CS |
 
 Rollen gehören zur Paarung: Im Boxprofil ist Teilnehmer 1 die rote, Teilnehmer 2 die
 blaue Ecke. Beim Bestätigen oder Korrigieren der Paarung werden diese Bezeichnungen
@@ -46,13 +49,21 @@ Rücksetzverhalten. Texte, Punkteschritte, Rollenbezeichnungen, Anzeigegrenzen u
 Sichtbarkeit bleiben bearbeitbar. Zum Ändern der Struktur müssen alle Spiele wieder
 geplant sein; verwendete Veranstaltungen können als Archiv erhalten bleiben.
 
+Profilfelder, Siegarten und Funktionen sind keine Erfassungsstruktur. Ihre Texte und
+die Sichtbarkeit der Felder bleiben jederzeit bearbeitbar. Neue Definitionen kommen
+über ein Profil in einer importierten Veranstaltungsdatei hinzu; der Editor legt
+keine an und entfernt keine. Eine Definition, für die Werte gespeichert sind, lässt
+sich nicht entfernen. Nicht öffentliche Felder wie das Geburtsdatum erscheinen nie in
+der Live-API oder im öffentlichen Spielplan; ein daraus berechnetes Alter erscheint
+erst, wenn sein Altersfeld öffentlich ist.
+
 ## Ausgelieferte Ausgangsprofile
 
 | Profil | Abschnitte / Pause | Punkte | Weitere Angaben |
 |---|---|---|---|
 | Blindenfußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Teamfouls je Halbzeit; Anzeigehinweise ab 4 und 5 |
 | Showdown | maximal 3 Sätze / Satzpause | Satzpunkte, ±1 und ±2 | Manuell gewonnene Sätze; Best-of-Three als Ausgangspunkt |
-| Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht |
+| Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht; Profilfelder, Siegarten und Funktionen nach [API.md](API.md#box-standardprofil) |
 | Fußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Handball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Tischtennis | maximal 5 Sätze / Satzpause | Satzpunkte, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
@@ -109,6 +120,12 @@ merkt sich bereitgestellte IDs gemeinsam in derselben Datei. Ungültige Dateien 
 zum Abbruch; Schreibfehler lassen die vorhandene Bibliothek unverändert. Scheitert das
 Upgrade nach Bereitstellung, wird die vorherige Bibliothek vor dem Neustart der alten
 Laufzeit wiederhergestellt.
+
+Ein Upgrade ändert vorhandene Bibliotheksprofile nicht. Eine Installation, die
+`standard-boxing` bereits kennt, erhält die Boxfelder ab Version 0.3.0 deshalb nicht
+automatisch. Das vollständige Profil enthält `examples/boxen-beispiel-2026.json`:
+Diese Datei als Veranstaltung importieren und ihr Profil unter **Profil auswählen**
+für die eigene Veranstaltung übernehmen oder in der Bibliothek speichern.
 
 Prag-Dateien bleiben ohne manuelle Migration importierbar. Ihre bisherigen Profile
 verwenden weiterhin fortlaufende Scores. Teilnehmer, Paarungen, Wettkampfflächen und

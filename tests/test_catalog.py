@@ -379,7 +379,8 @@ class CatalogTest(unittest.TestCase):
         original = self.snapshot()['matches'][0]['officials']
         referees = self.snapshot()['referees']
         # Bisherige Felder unverändert, Funktion und Reihenfolge additiv.
-        expected = [{**next(r for r in referees if r['id']==rid),'position':index,'role':'referee','role_label_en':'Referee'}
+        expected = [{**next(r for r in referees if r['id']==rid),'position':index,'role':'referee','role_label_en':'Referee',
+                     'role_labels':{'de':'Schiedsrichter','en':'Referee','cs':'Rozhodčí'}}
                     for index,rid in enumerate(original,start=1)]
         def check():
             self.assertEqual(self.snapshot()['matches'][0]['officials'],original)

@@ -1,6 +1,6 @@
 # LiveScore
 
-[![Version 0.2.4](https://img.shields.io/badge/version-0.2.4-blue)](VERSION)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](VERSION)
 
 LiveScore erfasst Live-Spielstände bei Turnieren und stellt sie für Anzeigetafeln,
 Dashboards und Grafikoverlays in TV- und Livestreamproduktionen bereit.
@@ -143,6 +143,11 @@ Andere Anwendungen können die URL beispielsweise einmal pro Sekunde abfragen;
 eine Anmeldung ist für diesen Endpunkt nicht nötig. LiveScore stellt die Daten
 bereit, die Darstellung übernimmt die jeweilige Anwendung.
 [API-Dokumentation und Beispielantwort](docs/API.md).
+
+**`GET /api/v1/schedule`** liefert nach Freigabe den Spielplan aller Sportarten mit
+Paarungen, Kampf- bzw. Spielnummern, öffentlichen Profilfeldern und bestätigten
+Ergebnissen. Beide Endpunkte sind ohne Anmeldung lesbar; nicht öffentliche Werte wie
+das Geburtsdatum erscheinen dort nie.
 
 Installationen vor Version 0.2.2 erhalten mit dem Upgrade diese Live-API;
 angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.

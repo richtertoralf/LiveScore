@@ -29,6 +29,9 @@ nachbauen oder frühere Satzpunkte zum Gesamtstand addieren.
 | `status` | `idle`, `scheduled`, `ready`, `live` oder `finished` |
 | `pairing_confirmed` | Ob eine Paarung und ihre Bildschirmseiten bestätigt sind |
 | `match_id`, `play_area` | Ausgewähltes Spiel und aufgelöste Wettkampffläche; ohne Auswahl `null` |
+| `order` | Kampf- bzw. Spielnummer des ausgewählten Spiels, sonst `null` |
+| `fields` | Öffentliche Werte der Spielfelder aus dem Profil, etwa Gewichtsklasse; ohne Auswahl `null` |
+| `result` | Bestätigtes Ergebnis des beendeten Spiels (siehe [Ergebnis](#ergebnis)), sonst `null` |
 | `sport_profile` | Effektive Profilkonfiguration mit sämtlichen DE/EN/CS-Texten und Counterdefinitionen |
 | `display` | Welche Informationen zur Darstellung vorgesehen sind |
 | `left`, `right` | Bestätigte Teilnehmer, bereits den Bildschirmseiten zugeordnet; sonst `null` |
@@ -56,6 +59,8 @@ der Status ist `idle`.
 | `sport_profile.translations` | Für `de`, `en`, `cs`: `name`, `period_label`, `break_label`, `score_label`, `sets_label`, `hint` |
 | `sport_profile.roles` | Feste Rollen für `participant_1` / `participant_2`, mit stabiler `id` und `labels` in DE/EN/CS |
 | `sport_profile.counters` | Definitionen mit stabiler `id`, `enabled`, `reset_each_period`, optionalen Schwellen und dreisprachigen Texten |
+| `sport_profile.fields` | Öffentliche Felddefinitionen (siehe [Profilfelder](#profilfelder-siegarten-und-funktionen)) |
+| `sport_profile.result_methods`, `sport_profile.official_roles` | Mögliche Siegarten und Funktionen der Officials als `{id, labels}` |
 
 Alle konfigurierten Counterdefinitionen werden geliefert, auch deaktivierte. Nur
 aktivierte Counter stehen in `display.counters` und in den aktuellen Teilnehmerwerten.
@@ -66,8 +71,8 @@ Leere Bestandsübersetzungen erhalten beim Lesen einen Fallback, ohne die Datei 
 
 ### Teilnehmerwerte
 
-Jede Seite enthält `id`, `name`, `short_name`, `country_code`, `score`, `sets_won`,
-`period_scores`, `counters`, `counter_states` und `role`.
+Jede Seite enthält `id`, `name`, `short_name`, `country_code`, `club`, `score`, `sets_won`,
+`period_scores`, `counters`, `counter_states`, `role` und `fields`.
 
 - `score`: Nichtnegative Zahl, wenn Punkteerfassung vorgesehen und die Paarung
   bestätigt ist. Bei `total` der Gesamtstand, bei `period` ausschließlich die Punkte
@@ -83,13 +88,18 @@ Jede Seite enthält `id`, `name`, `short_name`, `country_code`, `score`, `sets_w
   `critical` hat Vorrang. Die zugehörigen Hinweise liefert das Profil.
 - `role`: `{id, labels}` für die feste Teilnehmerrolle oder `null`. Die ID kann
   beispielsweise `red` oder `blue` sein; sie wählt keine Backend-Logik.
+- `club`: Verein bzw. Team, sonst `""`.
+- `fields`: Öffentliche Werte der Teilnehmerfelder (`target: participant`) und der
+  kampfbezogenen Teilnehmerfelder (`target: match_participant`), etwa das Wiegegewicht
+  in diesem Kampf. Unbekannte Werte fehlen; sie werden nicht als `0` oder `""` geliefert.
+  Ohne Profilfelder `{}`.
 
 Teilnehmernamen werden nicht übersetzt. Fehlende Kurznamen und Länder sind `""`;
 Länder sind zweistellige Codes wie `CZ` oder `DE`. Logos und grafische Farben sind
 keine Vorgaben der Live-API.
 
 Ein Seitenwechsel vertauscht ausschließlich `left` und `right`. Punkte, Satzgewinne,
-Historien, Länder und feste Rollen bleiben beim jeweiligen Teilnehmer. Die Rolle
+Historien, Länder, Feldwerte und feste Rollen bleiben beim jeweiligen Teilnehmer. Die Rolle
 wird über die Paarung vergeben, nicht über die Bildschirmposition. Im Standardboxprofil
 gehört Teilnehmer 1 zur roten und Teilnehmer 2 zur blauen Ecke; die Oberfläche zeigt
 bei Paarungsauswahl diese Rollenbezeichnungen.
@@ -144,9 +154,12 @@ Grafikaktion aus.
 
 Bei deaktivierten Spielplanangaben sind `stage` und `round` `null`; bei deaktivierten
 Officials ist `officials` `null`. Bei aktivierten Officials ohne Zuordnung ist die
-Liste `[]`. Officials enthalten `id`, `name`, `country_code`, `position`, `role` und
-`role_label_en`; da das Modell nur Referees verwaltet, lautet die Funktion `referee`.
-`position` bezeichnet die Listenreihenfolge, keine abgeleitete Funktion.
+Liste `[]`. Officials enthalten `id`, `name`, `country_code`, `position`, `role`,
+`role_label_en` und `role_labels` (DE/EN/CS). `role` ist die im Spiel zugeordnete
+Funktion aus `sport_profile.official_roles`, etwa `judge`; ohne Zuordnung `referee`.
+Legt das Profil keine Funktion `referee` fest, lauten die Bezeichnungen
+Schiedsrichter / Referee / Rozhodčí. `role_label_en` ist identisch mit
+`role_labels.en`. `position` bezeichnet die Listenreihenfolge, keine abgeleitete Funktion.
 
 Für Phasen und Runden bleiben bekannte Spielplanbegriffe mit Code/Englisch aufbereitet:
 „Gruppenphase“ → `group_stage`, „Gruppe A“ → `group_a`, „Play-Offs“ → `play_offs`,
@@ -169,6 +182,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "live",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Field 1"
@@ -178,6 +194,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "name": "BSC Praha",
     "short_name": "BSC",
     "country_code": "CZ",
+    "club": "",
     "score": 2,
     "counters": {
       "team_fouls": 0
@@ -187,13 +204,15 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     },
     "sets_won": null,
     "period_scores": null,
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "right": {
     "id": "fc-ingolstadt-04",
     "name": "FC Ingolstadt 04",
     "short_name": "FCI",
     "country_code": "DE",
+    "club": "",
     "score": 1,
     "counters": {
       "team_fouls": 0
@@ -203,7 +222,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     },
     "sets_won": null,
     "period_scores": null,
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "officials": [
     {
@@ -212,7 +232,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "DE",
@@ -220,7 +245,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "ES",
@@ -228,7 +258,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     }
   ],
   "period": 1,
@@ -327,7 +362,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "sets_enabled": false,
     "roles": {},
     "show_details": true,
-    "show_officials": true
+    "show_officials": true,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": true,
   "display": {
@@ -360,6 +398,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "live",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Ring A"
@@ -369,6 +410,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "name": "Alex Novák",
     "short_name": "NOV",
     "country_code": "CZ",
+    "club": "",
     "score": null,
     "counters": {},
     "counter_states": {},
@@ -381,13 +423,15 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
         "en": "Red corner",
         "cs": "Červený roh"
       }
-    }
+    },
+    "fields": {}
   },
   "right": {
     "id": "jan-svoboda",
     "name": "Jan Svoboda",
     "short_name": "SVO",
     "country_code": "CZ",
+    "club": "",
     "score": null,
     "counters": {},
     "counter_states": {},
@@ -400,7 +444,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
         "en": "Blue corner",
         "cs": "Modrý roh"
       }
-    }
+    },
+    "fields": {}
   },
   "officials": null,
   "period": 2,
@@ -479,7 +524,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       }
     },
     "show_details": false,
-    "show_officials": false
+    "show_officials": false,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": true,
   "display": {
@@ -510,6 +558,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "live",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Field 1"
@@ -519,24 +570,28 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "name": "BSC Praha",
     "short_name": "BSC",
     "country_code": "CZ",
+    "club": "",
     "score": 2,
     "counters": {},
     "counter_states": {},
     "sets_won": null,
     "period_scores": null,
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "right": {
     "id": "fc-ingolstadt-04",
     "name": "FC Ingolstadt 04",
     "short_name": "FCI",
     "country_code": "DE",
+    "club": "",
     "score": 1,
     "counters": {},
     "counter_states": {},
     "sets_won": null,
     "period_scores": null,
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "officials": [
     {
@@ -545,7 +600,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "DE",
@@ -553,7 +613,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "ES",
@@ -561,7 +626,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     }
   ],
   "period": 1,
@@ -631,7 +701,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "sets_enabled": false,
     "roles": {},
     "show_details": true,
-    "show_officials": true
+    "show_officials": true,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": true,
   "display": {
@@ -662,6 +735,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "live",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Table 1"
@@ -671,6 +747,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "name": "Alex Novák",
     "short_name": "NOV",
     "country_code": "CZ",
+    "club": "",
     "score": 3,
     "counters": {},
     "counter_states": {},
@@ -679,13 +756,15 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "1": 11,
       "2": 3
     },
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "right": {
     "id": "jan-svoboda",
     "name": "Jan Svoboda",
     "short_name": "SVO",
     "country_code": "CZ",
+    "club": "",
     "score": 4,
     "counters": {},
     "counter_states": {},
@@ -694,7 +773,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "1": 8,
       "2": 4
     },
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "officials": [
     {
@@ -703,7 +783,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "DE",
@@ -711,7 +796,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "ES",
@@ -719,7 +809,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     }
   ],
   "period": 2,
@@ -789,7 +884,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "sets_enabled": true,
     "roles": {},
     "show_details": true,
-    "show_officials": true
+    "show_officials": true,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": true,
   "display": {
@@ -820,6 +918,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "live",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Court 1"
@@ -829,6 +930,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "name": "VC Praha",
     "short_name": "PRA",
     "country_code": "CZ",
+    "club": "",
     "score": 22,
     "counters": {},
     "counter_states": {},
@@ -837,13 +939,15 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "1": 25,
       "2": 22
     },
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "right": {
     "id": "berlin-volley",
     "name": "Berlin Volley",
     "short_name": "BER",
     "country_code": "DE",
+    "club": "",
     "score": 25,
     "counters": {},
     "counter_states": {},
@@ -852,7 +956,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "1": 20,
       "2": 25
     },
-    "role": null
+    "role": null,
+    "fields": {}
   },
   "officials": [
     {
@@ -861,7 +966,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "DE",
@@ -869,7 +979,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "ES",
@@ -877,7 +992,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     }
   ],
   "period": 2,
@@ -947,7 +1067,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "sets_enabled": true,
     "roles": {},
     "show_details": true,
-    "show_officials": true
+    "show_officials": true,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": true,
   "display": {
@@ -978,6 +1101,9 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
   "status": "scheduled",
   "revision": 6,
   "match_id": "match-001",
+  "order": null,
+  "fields": {},
+  "result": null,
   "play_area": {
     "id": "field-1",
     "label": "Field 1"
@@ -991,7 +1117,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "DE",
@@ -999,7 +1130,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     },
     {
       "country_code": "ES",
@@ -1007,7 +1143,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee"
+      "role_label_en": "Referee",
+      "role_labels": {
+        "de": "Schiedsrichter",
+        "en": "Referee",
+        "cs": "Rozhodčí"
+      }
     }
   ],
   "period": 1,
@@ -1077,7 +1218,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "sets_enabled": false,
     "roles": {},
     "show_details": true,
-    "show_officials": true
+    "show_officials": true,
+    "fields": [],
+    "result_methods": [],
+    "official_roles": []
   },
   "pairing_confirmed": false,
   "display": {
@@ -1100,7 +1244,896 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 
 </details>
 
+## Öffentlicher Spielplan
+
+`GET /api/v1/schedule` ist wie `GET /api/v1/live` ohne Anmeldung verfügbar, hat keine
+Nebenwirkungen und antwortet mit `Cache-Control: no-store`. Der Endpunkt gilt für alle
+Sportarten. Polling im selben Takt wie die Live-Antwort genügt; ein Verbraucher wertet
+nur eine neue `source.revision` aus.
+
+```sh
+curl --fail http://localhost:8730/api/v1/schedule
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `source` | wie in der Live-Antwort |
+| `revision` | Persistente Revision der aktiven Veranstaltung |
+| `published` | `false`, solange der Spielplan nicht freigegeben ist; dann ist `matches` leer |
+| `timezone` | Zeitzone der Veranstaltung als IANA-Name, etwa `Europe/Berlin`, sonst `null` |
+| `sport_profile` | wie in der Live-Antwort, mit den öffentlichen Felddefinitionen |
+| `matches` | Spiele, sortiert nach `order` (Spiele ohne Nummer zuletzt), dann Datum, Uhrzeit und ID |
+
+Ohne aktive Veranstaltung: `published: false`, `timezone: null`, `sport_profile: null`,
+`matches: []`. Die Freigabe ist ein Schalter je Veranstaltung (`schedule_published`).
+Jede Änderung an Spielplan, Teilnehmern, Feldwerten, Ergebnissen und Freigabe erhöht
+`source.revision`. Abgesagte Kämpfe werden aus dem Plan entfernt; `order` der übrigen
+bleibt unverändert. Einen eigenen Status dafür gibt es nicht.
+
+Jeder Eintrag in `matches`:
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `order` | Spiel-ID und Kampf- bzw. Spielnummer (ganze Zahl ab 1 oder `null`) |
+| `date`, `time` | geplantes Datum und geplante Uhrzeit (ISO), Ortszeit der Veranstaltung |
+| `play_area` | `{id, label}` wie in der Live-Antwort |
+| `stage`, `round` | wie in der Live-Antwort |
+| `status` | `scheduled`, `ready`, `live` oder `finished`; gespeichertes `paused` erscheint als `live` |
+| `current` | `true` für das aktuell ausgewählte Spiel |
+| `participant_1`, `participant_2` | geplante Teilnehmer in Paarungsreihenfolge, nicht nach Bildschirmseite; `null`, solange offen |
+| `placeholder_1`, `placeholder_2` | Platzhaltertext für offene Teilnehmer, etwa „Sieger Kampf 3“; sonst `""` |
+| `fields` | öffentliche Werte der Spielfelder (`target: match`) |
+| `officials` | wie in der Live-Antwort |
+| `result` | bestätigtes Ergebnis bei `finished`, sonst `null` |
+
+Ein Teilnehmerobjekt enthält `id`, `name`, `short_name`, `country_code`, `club`,
+`role`, `score`, `sets_won` und `fields`. `role`, `score`, `sets_won` und `fields`
+folgen den Regeln der Live-Antwort; die Rolle ergibt sich aus der Paarungsposition.
+Vor der bestätigten Paarung sind `score` und `sets_won` `null`.
+
+### Ergebnis
+
+`result` steht in der Live-Antwort und im Spielplan, nur bei `finished`:
+
+| Feld | Bedeutung |
+|---|---|
+| `winner_id` | ID des bestätigten Siegers, sonst `null` (etwa bei Unentschieden) |
+| `method` | `{id, labels}` aus `sport_profile.result_methods`, sonst `null` |
+| `end_period` | Abschnitt, in dem der Wettkampf endete, sonst `null` |
+| `end_time` | bei vorzeitigem Ende: Sekunden seit Beginn von `end_period`; sonst fehlt das Feld |
+| `votes` | Stimmen der Punktrichter je Teilnehmer-ID, etwa `{"a": 4, "b": 1}`; sonst fehlt das Feld |
+
+LiveScore ermittelt keinen Sieger, misst keine Zeit und zählt keine Stimmen. Das
+Ergebnis ist, was der Bediener beim Spielende oder danach bestätigt (siehe
+[Bedien-API](#bedien-api)). Wiederöffnen verwirft das Ergebnis; es wird beim
+erneuten Beenden wieder bestätigt.
+
+### Profilfelder, Siegarten und Funktionen
+
+Sportartspezifische Angaben wie Gewichtsklasse oder Wiegegewicht sind Felder, die das
+Sportprofil festlegt. Das allgemeine Datenmodell kennt keine Boxbegriffe. Felder
+beschreiben Werte; sie steuern keine Uhr, keinen Abschnittswechsel und keine Regel.
+
+| Feld | Bedeutung |
+|---|---|
+| `id` | stabile ID, eindeutig über alle Ziele; gleichzeitig der Schlüssel in `fields` |
+| `target` | `participant`, `match` oder `match_participant` |
+| `type` | `text`, `number`, `date`, `age` oder `choice` |
+| `unit` | optionale Einheit, etwa `kg`, `cm` oder `s`; die Zahl bleibt ohne Einheit |
+| `public` | ob der Wert in öffentlichen Antworten erscheint; Standard `false` |
+| `source` | nur bei `age`: ID des Datumsfelds desselben Ziels, aus dem das Alter berechnet wird |
+| `options` | nur bei `choice`: Liste aus `{id, labels}` mit DE/EN/CS |
+| `translations` | `de`, `en`, `cs` mit `label` |
+
+Öffentliche Antworten enthalten nur Definitionen mit `public: true`. Ein Feld vom
+Typ `age` liefert das Alter in vollen Jahren am ersten Veranstaltungstag; das
+Datumsfeld selbst kann privat bleiben. Ein Feld vom Typ `choice` liefert die ID der
+gewählten Option; die Bezeichnung steht in der Definition. Freitext erscheint
+unübersetzt in jeder Ausgabesprache, deshalb sind wiederkehrende Begriffe Optionen.
+`date`-Werte sind ISO-Daten (`2004-03-02`), `number`-Werte JSON-Zahlen.
+
+`result_methods` und `official_roles` sind Listen aus `{id, labels}` mit DE/EN/CS.
+Gespeicherte Werte müssen zur Definition passen. Eine Definition, Option, Siegart
+oder Funktion, für die Werte gespeichert sind, lässt sich nicht entfernen.
+
+### Box-Standardprofil
+
+Das mitgelieferte Profil `standard-boxing` enthält diese Felder, Siegarten und
+Funktionen. Eine Veranstaltung erhält wie bisher eine Kopie; Texte und Sichtbarkeit
+sind dort änderbar. Bestehende Installationen behalten ihr Bibliotheksprofil; siehe
+[Upgrade](#upgrade-und-api-umstellung).
+Bezeichnungen mit Beleg folgen den DBV-Wettkampfbestimmungen (WKB, Stand 01.11.2026),
+den World Boxing Competition Rules (WB, Februar 2024) und dem ČBA Soutěžní řád 2025.
+Belegt sind bei den Feldern im Englischen Weight category, Weight limit, Number of
+rounds, Round duration, Rest period, Age category und Official weight (WB), im
+Tschechischen Váhová kategorie, Váhový limit, Počet kol, Délka kola, Pauza mezi koly
+und Věková kategorie (ČBA). Die übrigen Bezeichnungen sind Vorschläge, darunter die
+Optionen der Auslage und der Art der Grenze; WB führt dafür „Under (Max limit)“ und
+„Over (Min limit)“.
+
+| ID | Ziel | Typ | Einheit | öffentlich | Bezeichnung (de) |
+|---|---|---|---|---|---|
+| `first_name`, `last_name` | participant | text | | ja | Vorname, Nachname |
+| `nation_code` | participant | text | | ja | Nationenkürzel, etwa `GER` (optional; die Grafik übersetzt `country_code` nicht) |
+| `birth_date` | participant | date | | nein | Geburtsdatum |
+| `age` | participant | age (aus `birth_date`) | | nein, je Veranstaltung im Profil freizugeben | Alter |
+| `height` | participant | number | cm | ja | Größe |
+| `reach` | participant | number | cm | ja | Reichweite |
+| `record` | participant | text | | ja | Bilanz (Siege-Niederlagen-Unentschieden, etwa `12-3-1`) |
+| `stance` | participant | choice: `orthodox`, `southpaw` | | ja | Auslage: Rechtsauslage, Linksauslage |
+| `weight_category` | match | text | | ja | Gewichtsklasse (WB: weight category), nur die Bezeichnung, etwa „Elite Männer“ |
+| `weight_limit` | match | number | kg | ja | Gewichtsgrenze |
+| `weight_limit_type` | match | choice: `max`, `min` | | ja | Art der Grenze: bis bzw. über (für die offene schwerste Klasse) |
+| `age_class` | match | text | | ja | Altersklasse |
+| `rounds` | match | number | | ja | Rundenzahl |
+| `round_duration` | match | number | s | ja | Rundendauer |
+| `rest_duration` | match | number | s | ja | Dauer der Rundenpause |
+| `weigh_in` | match_participant | number | kg | ja | Wiegegewicht |
+
+`rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
+keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
+
+Siegarten (`result_methods`; de nach WKB, en nach WB; für cs belegt die ČBA-Ordnung,
+čl. 16, nur die Kürzel des Kampfprotokolls, die Langtexte sind offen):
+
+| ID | de | en | cs (Kürzel) |
+|---|---|---|---|
+| `points` | Sieg nach Punkten (WP) | Win on points | WP |
+| `rsc` | Sieg durch Abbruch (RSC) | Referee stops contest | RSC |
+| `rsc_i` | Sieg durch Verletzung (RSC-I) | Referee Stops Contest – Injury (RSC-I) | RSC-I |
+| `ko` | Sieg durch Niederschlag (KO) | Knockout | KO |
+| `abandon` | Sieg durch Aufgabe (ABD) | Abandonment | ABD |
+| `disqualification` | Sieg durch Disqualifikation (DSQ) | Disqualification | DSQ |
+| `walkover` | Sieg durch Walkover (WO) | Walkover | WO |
+| `draw` | Unentschieden (DRAW) | Draw | N (remíza) |
+
+„Einstimmig“ und „geteilt“ sind keine eigenen Siegarten; das Stimmenverhältnis
+steht in `result.votes` (WKB § 74).
+
+Funktionen der Officials (`official_roles`; de nach WKB §§ 97 und 99, en nach WB 6.1.1,
+cs nach ČBA čl. 15): `referee` – Ringrichter / Referee / ringový rozhodčí; `judge` –
+Punktrichter / Judge / bodový rozhodčí.
+
+### Datenschutz
+
+Private Werte wie das Geburtsdatum erscheinen nie in `GET /api/v1/live` oder
+`GET /api/v1/schedule`. Sie stehen nur in den geschützten Bedien-Endpunkten, im
+WebSocket und in Exporten. Bei `auth.enabled: false` sind auch diese ohne Anmeldung
+erreichbar; private Werte sind dann im lokalen Netz lesbar.
+
+### Beispiel: Spielplan
+
+Synthetische Daten aus `examples/boxen-beispiel-2026.json`: Kampf 1 ausgewählt,
+vorbereitet, gestartet und mit Ergebnis beendet, danach Kampf 2 ausgewählt. Das
+Beispiel wird gegen die Implementierung geprüft; die UUIDs unter `source` sind
+Beispielwerte.
+
+<details>
+<summary>Spielplan einer Boxveranstaltung</summary>
+
+```json
+{
+  "source": {
+    "available": true,
+    "instance_id": "3f0c2a1e-8b4d-4e6f-9a7b-1c2d3e4f5a6b",
+    "revision": 6,
+    "event_id": "box",
+    "selection_token": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+  },
+  "revision": 5,
+  "published": true,
+  "timezone": "Europe/Berlin",
+  "sport_profile": {
+    "sport": "boxing",
+    "ruleset": "",
+    "periods": 3,
+    "period_label": "Runde",
+    "counters": [],
+    "translations": {
+      "de": {
+        "name": "Boxen",
+        "period_label": "Runde",
+        "break_label": "Rundenpause",
+        "hint": "",
+        "score_label": "",
+        "sets_label": "Gewonnene Sätze"
+      },
+      "en": {
+        "name": "Boxing",
+        "period_label": "Round",
+        "break_label": "Round break",
+        "hint": "",
+        "score_label": "",
+        "sets_label": "Sets won"
+      },
+      "cs": {
+        "name": "Box",
+        "period_label": "Kolo",
+        "break_label": "Přestávka mezi koly",
+        "hint": "",
+        "score_label": "",
+        "sets_label": "Vyhrané sety"
+      }
+    },
+    "score_mode": "none",
+    "score_steps": [
+      1
+    ],
+    "sets_enabled": false,
+    "roles": {
+      "participant_1": {
+        "id": "red",
+        "labels": {
+          "de": "Rote Ecke",
+          "en": "Red corner",
+          "cs": "Červený roh"
+        }
+      },
+      "participant_2": {
+        "id": "blue",
+        "labels": {
+          "de": "Blaue Ecke",
+          "en": "Blue corner",
+          "cs": "Modrý roh"
+        }
+      }
+    },
+    "show_details": false,
+    "show_officials": true,
+    "fields": [
+      {
+        "id": "first_name",
+        "target": "participant",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Vorname"
+          },
+          "en": {
+            "label": "First name"
+          },
+          "cs": {
+            "label": "Jméno"
+          }
+        }
+      },
+      {
+        "id": "last_name",
+        "target": "participant",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Nachname"
+          },
+          "en": {
+            "label": "Last name"
+          },
+          "cs": {
+            "label": "Příjmení"
+          }
+        }
+      },
+      {
+        "id": "nation_code",
+        "target": "participant",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Nationenkürzel"
+          },
+          "en": {
+            "label": "Nation code"
+          },
+          "cs": {
+            "label": "Kód země"
+          }
+        }
+      },
+      {
+        "id": "height",
+        "target": "participant",
+        "type": "number",
+        "unit": "cm",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Größe"
+          },
+          "en": {
+            "label": "Height"
+          },
+          "cs": {
+            "label": "Výška"
+          }
+        }
+      },
+      {
+        "id": "reach",
+        "target": "participant",
+        "type": "number",
+        "unit": "cm",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Reichweite"
+          },
+          "en": {
+            "label": "Reach"
+          },
+          "cs": {
+            "label": "Dosah"
+          }
+        }
+      },
+      {
+        "id": "record",
+        "target": "participant",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Bilanz"
+          },
+          "en": {
+            "label": "Record"
+          },
+          "cs": {
+            "label": "Bilance"
+          }
+        }
+      },
+      {
+        "id": "stance",
+        "target": "participant",
+        "type": "choice",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [
+          {
+            "id": "orthodox",
+            "labels": {
+              "de": "Rechtsauslage",
+              "en": "Orthodox",
+              "cs": "Pravák"
+            }
+          },
+          {
+            "id": "southpaw",
+            "labels": {
+              "de": "Linksauslage",
+              "en": "Southpaw",
+              "cs": "Levák"
+            }
+          }
+        ],
+        "translations": {
+          "de": {
+            "label": "Auslage"
+          },
+          "en": {
+            "label": "Stance"
+          },
+          "cs": {
+            "label": "Postoj"
+          }
+        }
+      },
+      {
+        "id": "weight_category",
+        "target": "match",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Gewichtsklasse"
+          },
+          "en": {
+            "label": "Weight category"
+          },
+          "cs": {
+            "label": "Váhová kategorie"
+          }
+        }
+      },
+      {
+        "id": "weight_limit",
+        "target": "match",
+        "type": "number",
+        "unit": "kg",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Gewichtsgrenze"
+          },
+          "en": {
+            "label": "Weight limit"
+          },
+          "cs": {
+            "label": "Váhový limit"
+          }
+        }
+      },
+      {
+        "id": "weight_limit_type",
+        "target": "match",
+        "type": "choice",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [
+          {
+            "id": "max",
+            "labels": {
+              "de": "bis",
+              "en": "up to",
+              "cs": "do"
+            }
+          },
+          {
+            "id": "min",
+            "labels": {
+              "de": "über",
+              "en": "over",
+              "cs": "nad"
+            }
+          }
+        ],
+        "translations": {
+          "de": {
+            "label": "Art der Grenze"
+          },
+          "en": {
+            "label": "Limit type"
+          },
+          "cs": {
+            "label": "Typ limitu"
+          }
+        }
+      },
+      {
+        "id": "age_class",
+        "target": "match",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Altersklasse"
+          },
+          "en": {
+            "label": "Age category"
+          },
+          "cs": {
+            "label": "Věková kategorie"
+          }
+        }
+      },
+      {
+        "id": "rounds",
+        "target": "match",
+        "type": "number",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Rundenzahl"
+          },
+          "en": {
+            "label": "Number of rounds"
+          },
+          "cs": {
+            "label": "Počet kol"
+          }
+        }
+      },
+      {
+        "id": "round_duration",
+        "target": "match",
+        "type": "number",
+        "unit": "s",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Rundendauer"
+          },
+          "en": {
+            "label": "Round duration"
+          },
+          "cs": {
+            "label": "Délka kola"
+          }
+        }
+      },
+      {
+        "id": "rest_duration",
+        "target": "match",
+        "type": "number",
+        "unit": "s",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Dauer der Rundenpause"
+          },
+          "en": {
+            "label": "Rest period"
+          },
+          "cs": {
+            "label": "Pauza mezi koly"
+          }
+        }
+      },
+      {
+        "id": "weigh_in",
+        "target": "match_participant",
+        "type": "number",
+        "unit": "kg",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Wiegegewicht"
+          },
+          "en": {
+            "label": "Official weight"
+          },
+          "cs": {
+            "label": "Hmotnost při vážení"
+          }
+        }
+      }
+    ],
+    "result_methods": [
+      {
+        "id": "points",
+        "labels": {
+          "de": "Sieg nach Punkten (WP)",
+          "en": "Win on points",
+          "cs": "WP"
+        }
+      },
+      {
+        "id": "rsc",
+        "labels": {
+          "de": "Sieg durch Abbruch (RSC)",
+          "en": "Referee stops contest",
+          "cs": "RSC"
+        }
+      },
+      {
+        "id": "rsc_i",
+        "labels": {
+          "de": "Sieg durch Verletzung (RSC-I)",
+          "en": "Referee Stops Contest – Injury (RSC-I)",
+          "cs": "RSC-I"
+        }
+      },
+      {
+        "id": "ko",
+        "labels": {
+          "de": "Sieg durch Niederschlag (KO)",
+          "en": "Knockout",
+          "cs": "KO"
+        }
+      },
+      {
+        "id": "abandon",
+        "labels": {
+          "de": "Sieg durch Aufgabe (ABD)",
+          "en": "Abandonment",
+          "cs": "ABD"
+        }
+      },
+      {
+        "id": "disqualification",
+        "labels": {
+          "de": "Sieg durch Disqualifikation (DSQ)",
+          "en": "Disqualification",
+          "cs": "DSQ"
+        }
+      },
+      {
+        "id": "walkover",
+        "labels": {
+          "de": "Sieg durch Walkover (WO)",
+          "en": "Walkover",
+          "cs": "WO"
+        }
+      },
+      {
+        "id": "draw",
+        "labels": {
+          "de": "Unentschieden (DRAW)",
+          "en": "Draw",
+          "cs": "N (remíza)"
+        }
+      }
+    ],
+    "official_roles": [
+      {
+        "id": "referee",
+        "labels": {
+          "de": "Ringrichter",
+          "en": "Referee",
+          "cs": "ringový rozhodčí"
+        }
+      },
+      {
+        "id": "judge",
+        "labels": {
+          "de": "Punktrichter",
+          "en": "Judge",
+          "cs": "bodový rozhodčí"
+        }
+      }
+    ]
+  },
+  "matches": [
+    {
+      "id": "bout-01",
+      "order": 1,
+      "date": "2026-12-19",
+      "time": "18:15:00",
+      "play_area": {
+        "id": "ring",
+        "label": "Ring"
+      },
+      "stage": null,
+      "round": null,
+      "status": "finished",
+      "current": false,
+      "participant_1": {
+        "id": "alex-muster",
+        "name": "Alex Muster",
+        "short_name": "MUSTER",
+        "country_code": "DE",
+        "club": "BC Musterstadt",
+        "role": {
+          "id": "red",
+          "labels": {
+            "de": "Rote Ecke",
+            "en": "Red corner",
+            "cs": "Červený roh"
+          }
+        },
+        "score": null,
+        "sets_won": null,
+        "fields": {
+          "first_name": "Alex",
+          "last_name": "Muster",
+          "nation_code": "GER",
+          "height": 178,
+          "stance": "orthodox",
+          "weigh_in": 74.2
+        }
+      },
+      "participant_2": {
+        "id": "ben-beispiel",
+        "name": "Ben Beispiel",
+        "short_name": "BEISPIEL",
+        "country_code": "CZ",
+        "club": "SK Beispielov",
+        "role": {
+          "id": "blue",
+          "labels": {
+            "de": "Blaue Ecke",
+            "en": "Blue corner",
+            "cs": "Modrý roh"
+          }
+        },
+        "score": null,
+        "sets_won": null,
+        "fields": {
+          "first_name": "Ben",
+          "last_name": "Beispiel",
+          "weigh_in": 74.8
+        }
+      },
+      "placeholder_1": "",
+      "placeholder_2": "",
+      "fields": {
+        "weight_category": "Elite Männer",
+        "weight_limit": 75,
+        "weight_limit_type": "max",
+        "rounds": 3,
+        "round_duration": 180,
+        "rest_duration": 60
+      },
+      "officials": [
+        {
+          "country_code": "DE",
+          "id": "ref-1",
+          "name": "Chris Probe",
+          "position": 1,
+          "role": "referee",
+          "role_label_en": "Referee",
+          "role_labels": {
+            "de": "Ringrichter",
+            "en": "Referee",
+            "cs": "ringový rozhodčí"
+          }
+        },
+        {
+          "country_code": "CZ",
+          "id": "judge-1",
+          "name": "Fritzi Vorlage",
+          "position": 2,
+          "role": "judge",
+          "role_label_en": "Judge",
+          "role_labels": {
+            "de": "Punktrichter",
+            "en": "Judge",
+            "cs": "bodový rozhodčí"
+          }
+        }
+      ],
+      "result": {
+        "winner_id": "alex-muster",
+        "method": {
+          "id": "points",
+          "labels": {
+            "de": "Sieg nach Punkten (WP)",
+            "en": "Win on points",
+            "cs": "WP"
+          }
+        },
+        "end_period": 3,
+        "votes": {
+          "alex-muster": 4,
+          "ben-beispiel": 1
+        }
+      }
+    },
+    {
+      "id": "bout-02",
+      "order": 2,
+      "date": "2026-12-19",
+      "time": "18:45:00",
+      "play_area": {
+        "id": "ring",
+        "label": "Ring"
+      },
+      "stage": null,
+      "round": null,
+      "status": "scheduled",
+      "current": true,
+      "participant_1": null,
+      "participant_2": {
+        "id": "dana-test",
+        "name": "Dana Test",
+        "short_name": "TEST",
+        "country_code": "DE",
+        "club": "",
+        "role": {
+          "id": "blue",
+          "labels": {
+            "de": "Blaue Ecke",
+            "en": "Blue corner",
+            "cs": "Modrý roh"
+          }
+        },
+        "score": null,
+        "sets_won": null,
+        "fields": {
+          "first_name": "Dana",
+          "last_name": "Test"
+        }
+      },
+      "placeholder_1": "Noch offen",
+      "placeholder_2": "",
+      "fields": {
+        "weight_category": "Jugend männlich",
+        "weight_limit": 60,
+        "weight_limit_type": "max",
+        "rounds": 3,
+        "round_duration": 120,
+        "rest_duration": 60
+      },
+      "officials": [],
+      "result": null
+    },
+    {
+      "id": "bout-03",
+      "order": 3,
+      "date": "2026-12-19",
+      "time": "19:15:00",
+      "play_area": {
+        "id": "ring",
+        "label": "Ring"
+      },
+      "stage": null,
+      "round": null,
+      "status": "scheduled",
+      "current": false,
+      "participant_1": {
+        "id": "eli-entwurf",
+        "name": "Eli Entwurf",
+        "short_name": "ENTWURF",
+        "country_code": "DE",
+        "club": "BC Musterstadt",
+        "role": {
+          "id": "red",
+          "labels": {
+            "de": "Rote Ecke",
+            "en": "Red corner",
+            "cs": "Červený roh"
+          }
+        },
+        "score": null,
+        "sets_won": null,
+        "fields": {
+          "first_name": "Eli",
+          "last_name": "Entwurf",
+          "stance": "southpaw"
+        }
+      },
+      "participant_2": null,
+      "placeholder_1": "",
+      "placeholder_2": "Sieger Kampf 2",
+      "fields": {
+        "weight_category": "Elite Männer",
+        "weight_limit": 92,
+        "weight_limit_type": "min",
+        "rounds": 3
+      },
+      "officials": [],
+      "result": null
+    }
+  ]
+}
+```
+
+</details>
+
 ## Upgrade und API-Umstellung
+
+Version 0.3.0 ergänzt den öffentlichen Spielplan `GET /api/v1/schedule`, Profilfelder,
+bestätigte Ergebnisse und Funktionen der Officials. `GET /api/v1/live` erhält nur neue
+Felder: `order`, `fields`, `result`, je Seite `club` und `fields`, bei Officials
+`role_labels` und im Profil `fields`, `result_methods` und `official_roles`. Kein
+bestehendes Feld ändert Namen oder Bedeutung; ohne neue Profildefinitionen lautet die
+Funktion der Officials weiterhin `referee`. Bestehende Dateien bleiben ohne Umschreiben
+ladbar, die JSON-Schema-Version bleibt 1. Dateien mit Profilfeldern, Ergebnissen oder
+Funktionen benötigen 0.3.0 oder neuer.
+
+Das Upgrade ändert vorhandene Bibliotheksprofile nicht. Eine Installation, die
+`standard-boxing` bereits kennt, erhält die neuen Boxfelder deshalb nicht automatisch.
+Das vollständige Profil enthält `examples/boxen-beispiel-2026.json`: Diese Datei als
+Veranstaltung importieren und ihr Profil unter „Sportprofile“ für die eigene
+Veranstaltung übernehmen oder in der Bibliothek speichern.
 
 Version 0.2.2 liefert die hier beschriebene Live-Ausgabe am bestehenden Endpunkt;
 es gibt keine parallele alte API. Die allgemeinen `pause`-/`resume`-Endpunkte
@@ -1129,11 +2162,11 @@ Interaktive OpenAPI-Dokumentation liegt unter `/docs`, das Schema unter
 | `GET /api/v1/tournament` | vollständiger UI-Snapshot, ohne Ereignisliste, mit `live` und `can_undo` |
 | `GET /api/v1/matches` | Spielplan inklusive Spielstatus und teilnehmerbezogenen Scores |
 | `GET /api/v1/events` | Ereignisse ohne interne Request-Signatur |
-| `POST /api/v1/config/event` | Veranstaltung setzen |
+| `POST /api/v1/config/event` | Veranstaltung setzen, einschließlich `schedule_published` und `timezone` |
 | `POST /api/v1/config/play-areas` | Play Area anlegen/über ID aktualisieren |
-| `POST /api/v1/config/participants` | Teilnehmer anlegen/über ID aktualisieren |
+| `POST /api/v1/config/participants` | Teilnehmer anlegen/über ID aktualisieren, einschließlich `club` und `fields` |
 | `POST /api/v1/config/referees` | Referee mit `id`, `name`, optional `country_code` anlegen/aktualisieren |
-| `POST /api/v1/config/matches` | geplantes Spiel anlegen/über ID aktualisieren |
+| `POST /api/v1/config/matches` | geplantes Spiel anlegen/über ID aktualisieren, einschließlich `order`, `fields`, `participant_fields` und `official_roles` |
 | `POST /api/v1/live/select` | geplantes oder beendetes Spiel auswählen |
 | `POST /api/v1/live/prepare` | Paarung bestätigen/korrigieren und L/R festlegen |
 | `POST /api/v1/live/unprepare` | Vorbereitung zurücknehmen |
@@ -1145,7 +2178,8 @@ Interaktive OpenAPI-Dokumentation liegt unter `/docs`, das Schema unter
 | `POST /api/v1/live/intermission` | Pause zwischen Abschnitten setzen/zurücknehmen (`intermission`: true/false), nur live/paused |
 | `POST /api/v1/live/switch-sides` | nur L/R tauschen (ready/live/paused) |
 | `POST /api/v1/live/undo` | letzte geeignete Punkte- oder Satzaktion zurücknehmen |
-| `POST /api/v1/live/finish` | Ergebnis bestätigen (live/paused → finished) |
+| `POST /api/v1/live/finish` | Spiel beenden (live/paused → finished), optional mit bestätigtem `result` |
+| `POST /api/v1/live/result` | Ergebnis des ausgewählten beendeten Spiels bestätigen oder korrigieren; `result: null` entfernt es |
 | `POST /api/v1/live/reopen` | ausgewähltes beendetes Spiel wieder öffnen (finished → live) |
 | `POST /api/v1/live/reset` | ausgewähltes Spiel zurücksetzen (ready/live/paused/finished → scheduled), Operator und Admin |
 | `WS /api/v1/ws` | initialer UI-Snapshot, weitere Snapshots, Heartbeat alle 5 Sekunden bei Leerlauf |
@@ -1156,7 +2190,17 @@ Für Steueraktionen gilt `expected_revision`; Score, Satzstand und Counter verwe
 zusätzlich `participant_1`, `participant_2`, `side_l` und `side_r` als IDs.
 Config-Aktionen benötigen `request_id`, `expected_revision`, `event_id`,
 `selection_token` und `data` mit den
-jeweiligen Planfeldern; Status und Scores dürfen dort nicht gesetzt werden.
+jeweiligen Planfeldern; Status, Scores und Ergebnisse dürfen dort nicht gesetzt werden.
+Fehlt ein neueres Feld wie `club`, `fields`, `order`, `participant_fields`,
+`official_roles`, `schedule_published` oder `timezone` in `data`, bleibt der
+gespeicherte Wert erhalten. `participant_fields` ordnet kampfbezogene Werte je
+Teilnehmer-ID zu, `official_roles` Referee-IDs eine Funktions-ID; die Funktion eines
+entfernten Officials entfällt mit ihm.
+
+`result` bei `finish` und `result` enthält `winner_id` (Teilnehmer der Paarung oder
+`null`), `method` (ID aus `sport_profile.result_methods` oder `null`), optional
+`end_period`, `end_time` in Sekunden und `votes` je Teilnehmer-ID. Sieger oder Siegart
+ist erforderlich. Ohne `result` endet ein Spiel wie bisher ohne Ergebnis.
 
 ### Einzelnes Spiel zurücksetzen (Issue #4)
 

@@ -1,6 +1,6 @@
 import { t, periodAction, periodReturn, profileText, roleText, periodText } from './i18n.js';
 import { $, escape as e, Connection, message } from './common.js';
-let editPairing = false, showFinished = false, finishRevision = null, reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
+let editPairing = false, showFinished = false, finishRevision = null, resultMode = 'finish', reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
 const button = (action, label, cls = '', disabled = false) => `<button data-action="${action}" class="${cls}" data-disabled="${disabled}">${label}</button>`;
 const app = new Connection(render);
 const name = (state, id, fallback = t('Noch offen')) => state.participants.find(p => p.id === id)?.name || t(fallback);
@@ -13,6 +13,51 @@ function resultText(state, match) {
   if (profile?.score_mode === 'none' && !profile.sets_enabled) return `${name(state,left)} – ${name(state,right)}`;
   const values = profile?.sets_enabled ? match.sets_won : match.scores;
   return `${name(state,left)} ${values[left] ?? '—'} : ${values[right] ?? '—'} ${name(state,right)}${profile?.sets_enabled ? ' · ' + profileText(profile,'sets_label') : ''}`;
+}
+// Bestätigtes Ergebnis aus der Live-Antwort; die Siegart steht im Profil.
+function confirmedResult(state) {
+  const result = state.live.result;
+  if (!result) return '';
+  const winner = result.winner_id ? name(state,result.winner_id) : t('Kein Sieger');
+  const method = result.method ? roleText(result.method) : '';
+  const votes = result.votes ? Object.entries(result.votes).map(([id,value]) => `${name(state,id)} ${value}`).join(' : ') : '';
+  return [winner, method, votes].filter(Boolean).join(' · ');
+}
+function resultForm(state, match) {
+  const profile = state.live.sport_profile, result = state.live.result;
+  const sides = [state.live.left, state.live.right];
+  const seconds = result?.end_time;
+  return `<label for="result-winner">${t('Sieger')}</label><select id="result-winner" name="winner_id"><option value="">${t('Kein Sieger')}</option>${sides.map(p => `<option value="${e(p.id)}" ${result?.winner_id === p.id ? 'selected' : ''}>${e(p.name)}</option>`).join('')}</select>
+    <label for="result-method">${t('Siegart')}</label><select id="result-method" name="method"><option value="">${t('Bitte wählen')}</option>${profile.result_methods.map(m => `<option value="${e(m.id)}" ${result?.method?.id === m.id ? 'selected' : ''}>${e(roleText(m))}</option>`).join('')}</select>
+    <div class="form-grid"><div><label for="result-period">${e(profileText(profile,'period_label') || t('Abschnitt'))}</label><input id="result-period" name="end_period" type="number" min="1" max="${profile.periods}" step="1" value="${result?.end_period ?? match.period}"></div>
+    <div><label for="result-time">${t('Zeit im Abschnitt (optional, mm:ss)')}</label><input id="result-time" name="end_time" pattern="[0-9]{1,2}:[0-5][0-9]" placeholder="1:35" value="${seconds == null ? '' : `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}"></div></div>
+    ${resultMode === 'finish' ? `<p class="muted">${t('Ohne Sieger und Siegart endet das Spiel ohne Ergebnis; es lässt sich danach erfassen.')}</p>` : ''}
+    <p class="muted">${t('Stimmen der Punktrichter (optional)')}</p><div class="form-grid">${sides.map((p,index) => `<div><label for="result-votes-${index}">${e(p.name)}</label><input id="result-votes-${index}" data-votes="${e(p.id)}" type="number" min="0" step="1" value="${result?.votes?.[p.id] ?? ''}"></div>`).join('')}</div>`;
+}
+function readResult() {
+  const form = $('#result-form');
+  if (!form.innerHTML) return undefined;
+  if (!form.reportValidity()) return false;
+  const value = name => form.elements.namedItem(name).value;
+  const result = {winner_id:value('winner_id') || null, method:value('method') || null,
+    end_period:value('end_period') ? Number(value('end_period')) : null};
+  const details = value('end_time') || Array.from(form.querySelectorAll('[data-votes]')).some(input => input.value !== '');
+  // Beim Spielende steht die Entscheidung oft noch nicht fest; dann endet das Spiel ohne Ergebnis.
+  if (!result.winner_id && !result.method && resultMode === 'finish' && !details) return undefined;
+  if (!result.winner_id && !result.method) { message(t('Bitte Sieger oder Siegart angeben.')); return false; }
+  if (value('end_time')) { const [minutes, seconds] = value('end_time').split(':').map(Number); result.end_time = minutes*60 + seconds; }
+  const votes = Object.fromEntries(Array.from(form.querySelectorAll('[data-votes]')).filter(input => input.value !== '').map(input => [input.dataset.votes, Number(input.value)]));
+  if (Object.keys(votes).length) result.votes = votes;
+  return result;
+}
+function openResultDialog(state, match, mode) {
+  resultMode = mode; finishRevision = state.revision;
+  const methods = state.live.sport_profile?.result_methods?.length;
+  $('#finish-title').textContent = mode === 'finish' ? t('Spiel beenden?') : t('Ergebnis bearbeiten');
+  $('#finish-confirm').textContent = mode === 'finish' ? t('Ergebnis bestätigen') : t('Ergebnis speichern');
+  $('#final-result').textContent = resultText(state,match);
+  $('#result-form').innerHTML = methods ? resultForm(state,match) : '';
+  $('#finish-dialog').showModal();
 }
 function options(state, selected) {
   return `<option value="">${t("Bitte wählen")}</option>` + state.participants.map(p => `<option value="${e(p.id)}" ${p.id === selected ? 'selected' : ''}>${e(p.name)}</option>`).join('');
@@ -90,7 +135,12 @@ function render(state) {
         if (profile && match.period < profile.periods) html += button('intermission',e(match.intermission ? periodReturn(match.period,section) : pause));
         html += button('switch-sides',t('Seitenwechsel')) + '</div>' + button('finish-dialog',t('Spiel Ende'),'danger');
       }
-      if (match.status === 'finished') html += `<p>${t("Ergebnis bestätigt. Nächstes Spiel auswählen.")}</p>${button('reopen-dialog',t('Spiel wieder öffnen'))}`;
+      if (match.status === 'finished') {
+        if (state.live.result) html += `<p id="confirmed-result"><strong>${e(confirmedResult(state))}</strong></p>`;
+        html += `<p>${t("Ergebnis bestätigt. Nächstes Spiel auswählen.")}</p>`;
+        if (profile?.result_methods?.length) html += button('result-dialog',state.live.result ? t('Ergebnis bearbeiten') : t('Ergebnis erfassen'));
+        html += button('reopen-dialog',t('Spiel wieder öffnen'));
+      }
       html += `<div class="stack">${button('reset-dialog',t('Spiel zurücksetzen / Paarung korrigieren'))}</div>`;
     }
     if (profile?.show_officials !== false && state.live.officials.length) html += `<p id="officials" class="muted officials">${t("Officials:")} ${state.live.officials.map(referee => e(referee.name) + (referee.country_code ? ' (' + e(referee.country_code) + ')' : '')).join(' · ')}</p>`;
@@ -120,11 +170,8 @@ $('#live').addEventListener('click', async event => {
   const match = state.matches.find(m => m.id === state.active_match_id);
   if (action === 'edit-pair') { editPairing = true; render(state); app.controls(); return; }
   if (action === 'toggle-finished') { showFinished = !showFinished; render(state); app.controls(); return; }
-  if (action === 'finish-dialog') {
-    finishRevision = state.revision;
-    $('#final-result').textContent = resultText(state,match);
-    $('#finish-dialog').showModal(); return;
-  }
+  if (action === 'finish-dialog') { openResultDialog(state,match,'finish'); return; }
+  if (action === 'result-dialog') { openResultDialog(state,match,'result'); return; }
   if (action === 'reopen-dialog') {
     reopenRevision = state.revision;
     $('#reopen-result').textContent = resultText(state,match);
@@ -162,11 +209,15 @@ $('#live').addEventListener('click', async event => {
   if (action === 'select') editPairing = showFinished = false;
   await app.send(`live/${endpoint}`,payload);
 });
+$('#result-form').onsubmit = event => event.preventDefault();
 $('#finish-cancel').onclick = () => $('#finish-dialog').close();
 $('#finish-confirm').onclick = async () => {
-  const revision = finishRevision;
+  const revision = finishRevision, result = readResult();
+  if (result === false) return;
   $('#finish-dialog').close();
-  await app.send('live/finish',{match_id:app.state.active_match_id},revision);
+  const payload = {match_id:app.state.active_match_id};
+  if (result) payload.result = result;
+  await app.send(resultMode === 'finish' ? 'live/finish' : 'live/result',payload,revision);
 };
 $('#reopen-cancel').onclick = () => $('#reopen-dialog').close();
 $('#reopen-confirm').onclick = async () => {

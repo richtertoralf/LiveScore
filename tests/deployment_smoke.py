@@ -42,8 +42,9 @@ def run(remote_upgrade=False):
         with tarfile.open(fileobj=io.BytesIO(archive)) as contents:
             contents.extractall(initial_source,filter='data')
         def command(*args, check=True):
+            # No terminal: commands must never wait for an answer.
             return subprocess.run([str(a) for a in args],cwd=ROOT,env=environment,
-                                  stdout=log,stderr=log,check=check)
+                                  stdin=subprocess.DEVNULL,stdout=log,stderr=log,check=check)
         def snapshot():
             return {str(p.relative_to(root)):p.read_bytes()
                     for directory in (root/'etc/livescore',data)
@@ -141,12 +142,15 @@ def run(remote_upgrade=False):
             assert snapshot()==before
             command(runtime/'uninstall.sh') # Installed metadata carries the safe staging root.
             assert snapshot()==before and not cli.exists() and not runtime.exists()
-            command(ROOT/'uninstall.sh','--staging-root',root,'--purge')
+            # Without a terminal and without --yes, --purge changes nothing (#14).
+            assert command(ROOT/'uninstall.sh','--staging-root',root,'--purge',check=False).returncode==1
+            assert snapshot()==before
+            command(ROOT/'uninstall.sh','--staging-root',root,'--purge','--yes')
             assert not data.exists() and not config.exists()
             command(ROOT/'install.sh','--staging-root',root)
             assert len(ProfileLibrary.model_validate_json((data/'sport-profiles.json').read_bytes()).profiles)==7
-            command(ROOT/'uninstall.sh','--staging-root',root,'--purge')
-            print('PASS: published 0.2.1 install and repeated real CLI upgrade; fresh install supplies seven defaults before startup; venv/pip; customized/deleted/custom profiles preserved, event/config/auth bytes unchanged; active Prague (14/6/6); config/auth/live score/fouls/officials; restart; repeated install refuses; uninstall retains data; explicit purge.')
+            command(ROOT/'uninstall.sh','--staging-root',root,'--purge','--yes')
+            print('PASS: published 0.2.1 install and repeated real CLI upgrade; fresh install supplies seven defaults before startup; venv/pip; customized/deleted/custom profiles preserved, event/config/auth bytes unchanged; active Prague (14/6/6); config/auth/live score/fouls/officials; restart; repeated install refuses; uninstall retains data; purge refused without terminal or --yes; explicit purge with --yes.')
         finally:
             if process and process.poll() is None:process.terminate();process.wait(timeout=10)
             log.close()

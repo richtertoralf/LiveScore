@@ -145,9 +145,57 @@ class DeploymentTest(unittest.TestCase):
         self.assertFalse(self.deployment.prefix.exists())
         self.install()
         self.assertEqual(self.snapshot(),before)
-        self.deployment.uninstall(purge=True)
+        self.deployment.uninstall(purge=True, yes=True)
         self.assertFalse(self.deployment.config.exists())
         self.assertFalse(self.deployment.state.exists())
+
+    def test_purge_asks_and_changes_nothing_without_confirmation(self):
+        config = self.install(); Auth(config.auth)
+        before = self.snapshot()
+        cases = (('n', 'Abgebrochen'), ('', 'Abgebrochen'), (None, 'Terminal oder --yes'))
+        for answer, message in cases:
+            with self.subTest(answer=answer), \
+                 patch.object(deploy.sys.stdin, 'isatty', return_value=answer is not None), \
+                 patch('builtins.input', return_value=answer or '') as ask, \
+                 patch('sys.stdout', new=io.StringIO()) as out:
+                with self.assertRaisesRegex(RuntimeError, message):
+                    self.deployment.uninstall(purge=True)
+                # Paths are named before the question; nothing is removed or stopped.
+                self.assertIn(str(self.deployment.state), out.getvalue())
+                self.assertEqual(ask.called, answer is not None)
+                self.assertEqual(self.snapshot(), before)
+                self.assertTrue(self.deployment.cli.exists() and self.deployment.current.exists())
+        with patch.object(deploy.sys.stdin, 'isatty', return_value=True), \
+             patch('builtins.input', return_value='j'), patch('sys.stdout', new=io.StringIO()):
+            self.deployment.uninstall(purge=True)
+        self.assertFalse(self.deployment.config.exists() or self.deployment.state.exists())
+
+    def test_purge_removes_only_the_account_the_installer_created(self):
+        for marked in (True, False):
+            with self.subTest(marked=marked):
+                self.install()
+                if marked:
+                    atomic_text(self.deployment.state / deploy.ACCOUNT_MARKER, 'livescore\n')
+                with patch.object(Deployment, 'userdel') as userdel, patch('sys.stdout', new=io.StringIO()):
+                    self.deployment.uninstall(purge=True, yes=True)
+                self.assertEqual(userdel.called, marked)
+                self.assertFalse(self.deployment.state.exists())
+
+    def test_account_creation_is_marked_but_an_existing_account_is_not(self):
+        d = self.deployment
+        d.state.mkdir(parents=True); d.config.mkdir(parents=True)
+        user = type('User', (), dict(pw_dir=str(d.state), pw_shell='/usr/sbin/nologin', pw_uid=os.getuid(), pw_gid=os.getgid()))
+        with patch.object(d, 'staging', None), patch.object(deploy, 'run') as run, \
+             patch.object(deploy.pwd, 'getpwnam', side_effect=[KeyError('livescore'), user]):
+            d.account()
+        self.assertEqual(run.call_args.args[0], 'useradd')
+        self.assertTrue((d.state / deploy.ACCOUNT_MARKER).is_file())
+        (d.state / deploy.ACCOUNT_MARKER).unlink()
+        with patch.object(d, 'staging', None), patch.object(deploy, 'run') as run, \
+             patch.object(deploy.pwd, 'getpwnam', return_value=user):
+            d.account()
+        run.assert_not_called()
+        self.assertFalse((d.state / deploy.ACCOUNT_MARKER).exists())
 
     def test_failure_after_swap_restores_code_unit_and_data(self):
         config=self.install(); Auth(config.auth)

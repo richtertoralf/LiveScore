@@ -20,6 +20,8 @@ from uuid import uuid4
 REPOSITORY = 'https://github.com/richtertoralf/LiveScore.git'
 UNIT = 'livescore.service'
 MARKER = '.livescore-managed'
+# Im Datenverzeichnis: Der Installer hat das Dienstkonto selbst angelegt (#14).
+ACCOUNT_MARKER = '.livescore-account'
 RUNTIME = ('livescore', 'static', 'bin', 'tools', 'systemd', 'imports', 'examples', 'docs')
 FILES = ('VERSION', 'requirements.txt', 'install.sh', 'upgrade.sh', 'uninstall.sh', 'README.md', 'LICENSE')
 
@@ -30,6 +32,14 @@ def fail(message):
 
 def run(*args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, **kwargs)
+
+
+def confirmed(question):
+    """Ja/Nein am Terminal; ohne Terminal gilt die Frage als nicht beantwortbar."""
+    sys.stdout.flush()
+    if not sys.stdin.isatty():
+        fail('--purge braucht eine Bestätigung am Terminal oder --yes. Nichts geändert.')
+    return input(question + ' [j/N] ').strip().lower() in ('j', 'ja', 'y', 'yes')
 
 
 def atomic_text(path, text, mode=0o644):
@@ -237,6 +247,7 @@ class Deployment:
         except KeyError:
             run('useradd', '--system', '--user-group', '--home-dir', self.state,
                 '--shell', '/usr/sbin/nologin', 'livescore')
+            atomic_text(self.state / ACCOUNT_MARKER, 'livescore\n')
             user = pwd.getpwnam('livescore')
         for directory in (self.config, self.state):
             for path in (directory, *directory.rglob('*')):
@@ -402,9 +413,31 @@ class Deployment:
         print('Staging: keine Systemdienste/Konten verändert; Server nicht gestartet.' if self.staging
               else 'Dienst: systemctl status livescore.')
 
-    def uninstall(self, purge=False):
+    def userdel(self):
+        if not self.staging:
+            run('userdel', 'livescore')
+
+    @staticmethod
+    def has_account():
+        try:
+            pwd.getpwnam('livescore')
+            return True
+        except KeyError:
+            return False
+
+    def uninstall(self, purge=False, yes=False):
         if not any((p / MARKER).exists() for p in (self.prefix, self.config, self.state)):
             fail('Keine verwaltete LiveScore-Installation gefunden.')
+        # Nur ein nachweislich vom Installer angelegtes Konto wird entfernt.
+        account = purge and (self.state / ACCOUNT_MARKER).is_file()
+        if purge:
+            print('--purge löscht endgültig Konfiguration, Passwörter, Veranstaltungsdaten und Sicherungen:')
+            for path in (self.config, self.state):
+                print(f'  {path}')
+            if account:
+                print('  Dienstkonto livescore (vom Installer angelegt)')
+            if not yes and not confirmed('Wirklich alles löschen?'):
+                fail('Abgebrochen. Nichts geändert.')
         if self.unit.exists():
             self.systemctl('stop', UNIT)
             self.systemctl('disable', UNIT)
@@ -417,8 +450,12 @@ class Deployment:
             for path in (self.config, self.state):
                 if path.exists():
                     shutil.rmtree(path)
+            if account:
+                self.userdel()
         print('LiveScore entfernt. ' + ('Config/Auth/Eventdaten und Backups gelöscht (--purge).'
                                       if purge else 'Config/Auth/Eventdaten und Backups bleiben erhalten.'))
+        if purge and not account and not self.staging and self.has_account():
+            print('Das Dienstkonto livescore bleibt, weil nicht nachweisbar ist, dass der Installer es angelegt hat.')
 
 
 def main():
@@ -430,9 +467,12 @@ def main():
     parser.add_argument('--staging-root', type=Path, default=staging_default,
                         help='isoliertes Testziel, keine Systemdienste oder Benutzer')
     parser.add_argument('--purge', action='store_true', help='Uninstall: auch Config, Passwörter, Daten und Backups löschen')
+    parser.add_argument('--yes', action='store_true', help='Uninstall --purge: ohne Rückfrage')
     args = parser.parse_args()
     if args.purge and args.operation != 'uninstall':
         parser.error('--purge nur bei uninstall')
+    if args.yes and not args.purge:
+        parser.error('--yes nur mit --purge')
     if args.source and args.operation == 'uninstall':
         parser.error('--source nicht bei uninstall')
     deployment = Deployment(args.staging_root)
@@ -441,7 +481,7 @@ def main():
         deployment.preflight()
         with deployment.lock():
             if args.operation == 'uninstall':
-                deployment.uninstall(args.purge)
+                deployment.uninstall(args.purge, args.yes)
             elif args.source:
                 deployment.deploy(args.source.resolve(), args.operation == 'upgrade')
             else:

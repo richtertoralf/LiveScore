@@ -2,11 +2,11 @@
 
 **Stand: 12.12.2026, geprüft an `main` `1e7f9dd` und den offenen Pull Requests. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
-Die Labels `priority:P1` bis `priority:P3` bezeichnen das Betriebsrisiko, nicht die Reihenfolge auf dieser Seite.
+Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
 ## 1. Bis 19.12.2026 – Feldeinsatz Weihnachtsboxen Döbeln
 
-| Schritt | Issue | Ziel | Priorität laut Issue | Stand |
+| Schritt | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|---|
 | 1 | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Entwurf der öffentlichen Leseschnittstelle für Kampfplan, aktuellen Kampf und bestätigte Ergebnisse in `docs/API.md`; mit der externen Grafik abstimmen, bevor eine Seite baut; die heutige Live-Antwort nur verträglich erweitern | P1 | Entwurf mit der externen Grafik abgestimmt; enthalten in [PR #36](https://github.com/richtertoralf/LiveScore/pull/36) |
 | 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | umgesetzt in [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Prüfung und Merge offen |
@@ -30,19 +30,19 @@ Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ub
 
 Die Reihenfolge vom 15.11.2026 bleibt unverändert.
 
-| Issue | Ziel |
-|---|---|
-| [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten |
-| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando |
-| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch |
-| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen |
+| Issue | Ziel | Priorität |
+|---|---|---|
+| [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten | P2 |
+| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 |
+| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 |
+| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 |
 
 ## 3. Später / Wartung
 
-| Issue | Ziel |
-|---|---|
-| [#13](https://github.com/richtertoralf/LiveScore/issues/13) | UI-Standard; nicht mit den Änderungen für Döbeln koppeln |
-| [#28](https://github.com/richtertoralf/LiveScore/issues/28) | übrige Bezeichnungen nach den Regelwerken; Rolle der Offiziellen je Sportart |
+| Issue | Ziel | Priorität |
+|---|---|---|
+| [#13](https://github.com/richtertoralf/LiveScore/issues/13) | UI-Standard; nicht mit den Änderungen für Döbeln koppeln | P3 |
+| [#28](https://github.com/richtertoralf/LiveScore/issues/28) | übrige Bezeichnungen nach den Regelwerken; Rolle der Offiziellen je Sportart | P3 |
 
 ## Weitere offene Issues
 

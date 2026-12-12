@@ -165,3 +165,6 @@ diesem Stand unverändert.
 
 Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil
 dieser Verifikation.
+
+Veröffentlicht ist 0.3.0 als `v0.3.0` auf `7a970ec`; gegenüber `412a75d` kam nur
+Dokumentation hinzu.

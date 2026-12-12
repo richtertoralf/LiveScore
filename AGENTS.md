@@ -249,7 +249,7 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   Upgrader prüfen die Python-Kompatibilität und verwalten die venv; die
   System-Python-Version ersetzen sie nicht. Gilt für jede Änderung;
   Bestehendes wird nicht allein deswegen umgebaut. Heute abweichend: keine;
-  Nachweis für Ubuntu 26.04 mit Python 3.14 steht aus.
+  Ubuntu 26.04 mit Python 3.14 ist seit 0.3.0 nachgewiesen (`docs/DEVELOPMENT.md`).
 - Tests heute: `tools/check.sh` (alle Unit-Tests, auch in einer frischen
   Kopie). Der Prüfbefehl läuft vor dem Merge vollständig lokal; das Ergebnis
   steht im PR.

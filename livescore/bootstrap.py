@@ -2,12 +2,13 @@
 import argparse
 from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import sys
 
 import yaml
 
-from .auth import parse_credentials, unusable_reason
+from .auth import USERS, parse_credentials, unusable_reason
 from .catalog import Selection, save_selection
 from .config import load_config
 from .models import State
@@ -20,29 +21,55 @@ def auth_state(config):
     if not config.auth.enabled:
         return 'abgeschaltet'
     try:
-        parse_credentials(config.auth.file.read_text(encoding='utf-8'))
+        credentials, _ = parse_credentials(config.auth.file.read_text(encoding='utf-8'))
     except (OSError, ValueError, yaml.YAMLError) as error:
         return f'gesperrt: {config.auth.file.name} {unusable_reason(error)}'
-    return 'eingerichtet'
+    defaults = [name for name, user in credentials.users.items() if user.default_password]
+    state = f"Startpasswort aktiv ({', '.join(defaults)})" if defaults else 'eingerichtet'
+    missing = [name for name in USERS if name not in credentials.users]
+    return state + (f"; nicht eingerichtet: {', '.join(missing)}" if missing else '')
+
+
+def reader_auth_state(config):
+    """auth_state für lesende Befehle: Fehlendes Leserecht des Aufrufers ist keine Sperre."""
+    file = config.auth.file
+    if config.auth.enabled and file.exists() and not os.access(file, os.R_OK):
+        return 'ohne Leserecht nicht prüfbar'
+    return auth_state(config)
+
+
+def checked(path, read):
+    """Ein Fehler nennt die betroffene Datei als Notiz, ohne ihren Inhalt."""
+    try:
+        return read(path)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        error.add_note(str(path))
+        raise
+
+
+def invalid(path, message):
+    error = ValueError(message)
+    error.add_note(str(path))
+    raise error
 
 
 def inspect_config(path):
-    config = load_config(path)
-    for event in (config.data_dir / 'events').glob('*.json'):
-        load(event)
+    config = checked(path, load_config)
+    for event in sorted((config.data_dir / 'events').glob('*.json')):
+        checked(event, load)
     library = config.data_dir / 'sport-profiles.json'
     if library.is_symlink():
-        raise ValueError('Profilbibliothek darf kein symbolischer Link sein.')
+        invalid(library, 'Profilbibliothek darf kein symbolischer Link sein.')
     if library.exists():
-        ProfileLibrary.model_validate_json(library.read_text(encoding='utf-8'))
+        checked(library, lambda p: ProfileLibrary.model_validate_json(p.read_text(encoding='utf-8')))
     legacy = config.data_file or config.data_dir / 'tournament.json'
     if legacy.exists():
-        load(legacy)
+        checked(legacy, load)
     selection = config.data_dir / 'active-event.json'
     if selection.exists():
-        chosen = Selection.model_validate_json(selection.read_text())
+        chosen = checked(selection, lambda p: Selection.model_validate_json(p.read_text()))
         if chosen.active_event_id and not (config.data_dir / 'events' / f'{chosen.active_event_id}.json').is_file():
-            raise ValueError('Aktive Veranstaltung fehlt.')
+            invalid(selection, 'Aktive Veranstaltung fehlt.')
     return config
 
 

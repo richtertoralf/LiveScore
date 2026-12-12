@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `2781cb3`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand: 12.12.2026, geprüft an `main` `3a68178`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -30,12 +30,12 @@ Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ub
 
 Die Reihenfolge vom 15.11.2026 bleibt unverändert.
 
-| Issue | Ziel | Priorität |
-|---|---|---|
-| [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten | P2 |
-| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 |
-| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 |
-| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 |
+| Issue | Ziel | Priorität | Stand |
+|---|---|---|---|
+| [#14](https://github.com/richtertoralf/LiveScore/issues/14) | Purge sicher gestalten | P2 | erledigt mit [PR #43](https://github.com/richtertoralf/LiveScore/pull/43) |
+| [#6](https://github.com/richtertoralf/LiveScore/issues/6) | Lesende Konfigurationsprüfung, `--help`, `--uninstall` im Kommando | P3 | erledigt |
+| [#15](https://github.com/richtertoralf/LiveScore/issues/15) | Upgrade aus Installationsbranch | P3 | |
+| [#11](https://github.com/richtertoralf/LiveScore/issues/11) | Backup-Aufbewahrung begrenzen | P3 | |
 
 ## 3. Später / Wartung
 
@@ -50,4 +50,4 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert.
 
 ## Pflege
 
-Bei neuen Entscheidungen Reihenfolge und Status hier aktualisieren, ohne Issue-Inhalte zu duplizieren. Die Priorität bedeutet keine automatische Implementierungsfreigabe. **So einfach wie möglich, so robust wie nötig.**
+Bei neuen Entscheidungen Reihenfolge und Status hier aktualisieren, ohne Issue-Inhalte zu duplizieren. **So einfach wie möglich, so robust wie nötig.**

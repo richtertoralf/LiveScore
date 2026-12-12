@@ -280,7 +280,7 @@ venv ebenfalls; beide CLI-Varianten und die Web-API lesen `VERSION`.
 | Installation | legt `livescore.yml` und `auth.yml` nur an, wenn sie fehlen (Zufallspasswörter, einmal angezeigt); Seed nur bei leerem Datenverzeichnis, siehe [Erstinstallation](#erstinstallation) |
 | Upgrade | ersetzt keine Config; bricht ab, wenn `livescore.yml` fehlt; ändert `auth.yml` nie und meldet eine fehlende oder unbrauchbare Datei als Hinweis; prüft Config und Veranstaltungsdaten mit dem neuen Programm vor dem Umschalten; sichert Config und Daten nach `/var/lib/livescore/backups/`; ergänzt fehlende Standardprofile, siehe [Upgrade](#upgrade) |
 | Deinstallation | Config, Zugangsdaten, Veranstaltungsdaten, Backups und Dienstkonto bleiben, siehe [Deinstallation](#deinstallation) |
-| `--purge` | löscht zusätzlich `/etc/livescore` und `/var/lib/livescore` samt Backups, ohne Rückfrage (Rückfrage geplant, #14) |
+| `--purge` | löscht nach Rückfrage oder mit `--yes` zusätzlich `/etc/livescore` und `/var/lib/livescore` samt Backups sowie das vom Installer angelegte Dienstkonto |
 
 ### 9. Prüfung und Fehlerdiagnose
 
@@ -529,12 +529,20 @@ Nur wenn auch alle lokalen Daten und Passwörter ausdrücklich gelöscht werden 
 
 ```sh
 sudo ./uninstall.sh --purge
+# Ohne Rückfrage, etwa in Skripten:
+sudo ./uninstall.sh --purge --yes
 ```
 
-`--purge` ist die ausdrückliche Löschbestätigung; es entfernt auch `/etc/livescore`
-und `/var/lib/livescore` samt Backups. Nach normalem Uninstall diesen Befehl aus
-dem Checkout ausführen, da die installierte Programmdatei dann fehlt. Das gesperrte
-Dienstkonto bleibt auch bei Purge bestehen; keine fremden Konten werden verändert.
+`--purge` entfernt auch `/etc/livescore` und `/var/lib/livescore` samt Backups.
+Vorher nennt der Befehl die Pfade und fragt am Terminal nach (`[j/N]`). Ohne
+Zustimmung, ohne Terminal und ohne `--yes` bricht er mit Exit 1 ab und ändert
+nichts. Nach normalem Uninstall diesen Befehl aus dem Checkout ausführen, da die
+installierte Programmdatei dann fehlt.
+
+Das Dienstkonto `livescore` entfernt `--purge` nur, wenn der Installer es selbst
+angelegt hat. Das belegt die Datei `.livescore-account` im Datenverzeichnis, die
+der Installer beim Anlegen des Kontos schreibt. Ein vorher angelegtes oder fremdes
+Konto bleibt bestehen, und der Befehl sagt das; andere Konten werden nie verändert.
 
 ## Isolierte Verifikation
 

@@ -164,6 +164,7 @@ angeschlossene Anwendungen müssen dann gegebenenfalls angepasst werden.
 | `sudo livescore --upgrade` | auf den aktuellen Stand von GitHub aktualisieren |
 | `sudo livescore --upgrade --source PFAD` | aus einem lokalen Checkout aktualisieren |
 | `sudo /opt/livescore/current/uninstall.sh` | Programm entfernen; Konfiguration, Zugänge, Veranstaltungsdaten und Backups bleiben |
+| `sudo ./uninstall.sh --purge` | aus dem Checkout: zusätzlich Konfiguration, Zugänge, Veranstaltungsdaten und Backups löschen, nach Rückfrage oder mit `--yes` |
 
 Details: [Installation und Betrieb](docs/INSTALLATION.md).
 

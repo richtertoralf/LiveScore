@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `1e7f9dd` und den offenen Pull Requests. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand: 12.12.2026, geprüft an `main` `2781cb3`. Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -8,13 +8,13 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 
 | Schritt | Issue | Ziel | Priorität | Stand |
 |---|---|---|---|---|
-| 1 | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Entwurf der öffentlichen Leseschnittstelle für Kampfplan, aktuellen Kampf und bestätigte Ergebnisse in `docs/API.md`; mit der externen Grafik abstimmen, bevor eine Seite baut; die heutige Live-Antwort nur verträglich erweitern | P1 | Entwurf mit der externen Grafik abgestimmt; enthalten in [PR #36](https://github.com/richtertoralf/LiveScore/pull/36) |
-| 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | umgesetzt in [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Prüfung und Merge offen |
-| 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | CSV-Import für Teilnehmer und Ansetzungen, auch durch den Operator; parallel zu 2a, hängt nur am Datenmodell | P1 | umgesetzt in [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), baut auf PR #36 auf; Prüfung und Merge offen |
-| 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen in PR #36; unbelegte tschechische Texte zur Prüfung in #28 |
-| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Entscheidung offen |
+| 1 | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Entwurf der öffentlichen Leseschnittstelle für Kampfplan, aktuellen Kampf und bestätigte Ergebnisse in `docs/API.md`; mit der externen Grafik abstimmen, bevor eine Seite baut; die heutige Live-Antwort nur verträglich erweitern | P1 | erledigt: mit der externen Grafik abgestimmt, gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36) |
+| 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik läuft |
+| 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | CSV-Import für Teilnehmer und Ansetzungen, auch durch den Operator; parallel zu 2a, hängt nur am Datenmodell | P1 | gemergt mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Version 0.3.0; reale Meldeliste ab 13.12. lokal prüfen |
+| 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
+| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | Release 0.3.0 wird vorbereitet; Freigabe und Tag-Frage beim Betreiber |
 
-Auf `main` vorhanden: Der Operator bearbeitet Teilnehmer und Spiele unter `/config`, erreichbar über die Kopfleiste. CSV-Import und Box-Felder kommen mit PR #36 und #37; bis zu deren Merge fehlen sie auf `main`. Die Abhängigkeiten zu anderen Repositories stehen in #29 und #33.
+Auf `main` vorhanden: Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste; Box-Felder und Ergebnisse kommen aus dem Box-Standardprofil. Die Abhängigkeiten zu anderen Repositories stehen in #29 und #33.
 
 Abgrenzung: LiveScore führt keine Uhr und gibt keine Kampfzeit weiter ([Entscheidung](issues/issue-match-clock.md)). Runde und Status kommen aus LiveScore.
 

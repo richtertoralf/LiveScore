@@ -73,6 +73,8 @@ löst die Zuordnung bereits in `left` und `right` auf; siehe [API](API.md).
 | Ergebnis bestätigen oder korrigieren | Status bleibt `finished` |
 | Wiederöffnen | `finished → live` |
 | Einzelnes Spiel zurücksetzen | `ready/live/paused/finished → scheduled` |
+| Geplante Paarung in einem Schritt starten | `scheduled → live` mit Vorbereitung und Start in einer Transaktion |
+| Geplantes Spiel aus dem Plan entfernen | `scheduled`; Protokolleintrag `match_removed`, übrige Spiel-IDs und Nummern unverändert |
 
 `ready` verlangt zwei verschiedene bekannte Teilnehmer, eine gültige
 Seitenzuordnung und Scores von null. Score, Counter und Undo sind nur bei

@@ -1,7 +1,7 @@
 import { t, errorText } from './i18n.js';
 import { auth, csrfHeaders, canOperate } from './auth-client.js';
 export const $ = (selector) => document.querySelector(selector);
-export const escape = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export { escape } from './match-summary.js';
 export function uuid() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;

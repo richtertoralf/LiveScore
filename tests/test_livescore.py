@@ -73,6 +73,16 @@ class APITest(unittest.TestCase):
         self.ready()
         self.action('start')
 
+    def test_cancel_after_reset_preserves_score_history_and_other_matches(self):
+        self.action('start-planned')
+        self.score()
+        self.action('reset')
+        state = self.request('config/matches/remove', match_id='m1').json()
+        self.assertIsNone(state['active_match_id'])
+        self.assertEqual([match['id'] for match in state['matches']], ['m2'])
+        history = self.client.get('/api/v1/events').json()
+        self.assertEqual([event['type'] for event in history[-3:]], ['score', 'match_reset', 'match_removed'])
+
     def score_payload(self, side='L', delta=1):
         state = self.state()
         match = next(m for m in state['matches'] if m['id'] == state['active_match_id'])

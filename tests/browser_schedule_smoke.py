@@ -1,6 +1,7 @@
 """Spielplan, Profilfelder und Ergebniserfassung (#29) über die Weboberfläche prüfen."""
 import argparse
 import asyncio
+import json
 import os
 from pathlib import Path
 import socket
@@ -13,6 +14,102 @@ from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / '.test-artifacts'
+
+
+def full_card(path):
+    event = json.loads((ROOT / 'examples/boxen-beispiel-2026.json').read_text(encoding='utf-8'))
+    event['event'].update(name='Synthetischer Kampfabend', location='Probehalle', schedule_published=False,
+                          logo_path='/static/test-logo.png')
+    event.update(participants=[], matches=[], active_match_id=None, events=[])
+    for number in range(1, 23):
+        red, blue = f'test-red-{number}', f'test-blue-{number}'
+        event['participants'].extend([
+            dict(id=red, name=f'Test Rot {number}', club='Testverein Rot',
+                 fields=dict(total_bouts=4, wins=3, losses=1, draws=0, birth_year=2002)),
+            dict(id=blue, name=f'Test Blau {number}', club='Testverein Blau', fields=dict(total_bouts=0)),
+        ])
+        event['matches'].append(dict(
+            id=f'test-bout-{number}', order=number, date='2026-12-19', time='19:00', play_area_id='ring',
+            participant_1=red, participant_2=blue, fields=dict(time_status='event_start_placeholder'),
+            participant_fields={red: dict(planned_weight=62.5), blue: dict(planned_weight=63.5)}))
+    event['matches'].append(dict(event['matches'][-1], id='test-cancelled', order=23))
+    path.write_text(json.dumps(event), encoding='utf-8')
+
+
+async def exercise_full_card(admin, operator, commentator, url, directory, click, get):
+    fixture = directory / 'full-card.json'
+    full_card(fixture)
+    await admin.goto(url + '/events')
+    await admin.locator('#json-import summary').click()
+    await admin.locator('#import-file').set_input_files(fixture)
+    await expect(admin.locator('#import-preview')).to_contain_text('44 Participants')
+    await click(admin, '[data-action=confirm-import]')
+    await click(admin, '[data-action=select-event][data-id=full-card]')
+    await commentator.goto(url + '/briefing')
+    await expect(commentator.locator('#briefing-title')).to_have_text('Synthetischer Kampfabend')
+    await expect(commentator.locator('#briefing-matches')).to_contain_text('The schedule has not been published yet.')
+    await expect(commentator.locator('#briefing-next')).to_have_count(0)
+    await admin.goto(url + '/config?match=test-cancelled#match-editor')
+    await click(admin, '[data-action=remove-match]')
+    await click(admin, '#remove-match-confirm')
+    await expect(admin.locator('#message')).to_have_text('Match removed.')
+    await admin.locator('[name=schedule_published]').check()
+    await click(admin, 'form[data-kind=event] button[type=submit]')
+    await expect(commentator.locator('#briefing-next')).to_contain_text('Testverein Blau')
+    await expect(commentator.locator('#briefing-next')).not_to_contain_text('19:00')
+    await expect(commentator.locator('#briefing-next')).to_contain_text('Declared weight 62.5 kg')
+    await expect(commentator.locator('#briefing-next')).to_contain_text('Draws 0')
+    await expect(commentator.locator('#briefing-next')).not_to_contain_text('2002')
+    await expect(commentator.locator('.briefing-schedule li')).to_have_count(22)
+    await operator.goto(url + '/')
+    await expect(operator.locator('#next-match')).to_contain_text('Test Rot 1')
+    completed = []
+    for number in [1, *range(3, 23), 2]:
+        match_id = f'test-bout-{number}'
+        await click(operator, f'#next-match [data-action=start-planned][data-id="{match_id}"]')
+        await expect(operator.locator('#name-L')).to_have_text(f'Test Rot {number}')
+        if number == 1:
+            await expect(commentator.locator('#briefing-current')).to_contain_text('Test Rot 1')
+            await operator.locator('#next-match a').click()
+            form = operator.locator('#match-editor')
+            await expect(form.locator('[name=order]')).to_have_value('2')
+            await form.locator('[name=participant_2]').select_option('test-blue-3')
+            await expect(form.locator('[name="participant_field:2:planned_weight"]')).to_have_value('')
+            await form.locator('[name="participant_field:2:weigh_in"]').fill('64.1')
+            await form.locator('[name=order]').fill('24')
+            await click(operator, '#match-editor button[type=submit]')
+            await expect(operator.locator('#message')).to_have_text('Saved.')
+            await expect(form.locator('[name=order]')).to_have_value('24')
+            await expect(form.locator('[data-action=remove-match]')).to_be_enabled()
+            await click(operator, 'a[href="/"]')
+            await expect(operator.locator('#name-L')).to_have_text('Test Rot 1')
+            await expect(operator.locator('#next-match')).to_contain_text('Test Rot 3')
+        if number == 2:
+            await expect(operator.locator('#name-R')).to_have_text('Test Blau 3')
+            await expect(operator.locator('#live')).to_contain_text('Official weight 64.1 kg')
+        if number != 9:  # Ein Abbruch im ersten Abschnitt, alle anderen mit zwei Rundenpausen.
+            for period in (2, 3):
+                await click(operator, '[data-action=intermission]')
+                await click(operator, '[data-action=period-dialog]')
+                await click(operator, '#period-confirm')
+                await expect(operator.locator('#period-label')).to_contain_text(f'Round {period}')
+        await click(operator, '[data-action=finish-dialog]')
+        if number == 1:  # Die Entscheidung kommt erst nach dem Schlussgong.
+            await click(operator, '#finish-confirm')
+            await click(operator, '[data-action=result-dialog]')
+        await operator.locator('#result-winner').select_option(f'test-red-{number}')
+        await operator.locator('#result-method').select_option('rsc' if number == 9 else 'points')
+        await click(operator, '#finish-confirm')
+        await expect(operator.locator('#confirmed-result')).to_contain_text(f'Test Rot {number}')
+        completed.append(match_id)
+    assert len(set(completed)) == 22
+    schedule = await get('/api/v1/schedule')
+    assert schedule['event']['logo_path'] == '/static/test-logo.png'
+    assert [match['id'] for match in schedule['matches']] == completed
+    assert all(match['status'] == 'finished' and match['result'] for match in schedule['matches'])
+    await expect(commentator.locator('#briefing-current')).to_contain_text('Win on points')
+    await expect(commentator.locator('#briefing-next')).to_have_count(0)
+    print('PASS: full 22-bout card; quick start, 42 round changes, early stop, cancellations and mobile edits, results and commentator view.')
 
 
 async def run(executable):
@@ -172,6 +269,9 @@ async def run(executable):
                     await expect(operator.locator('#message')).to_have_text('Please enter a winner or a method of victory.')
                     await expect(operator.locator('#finish-dialog')).to_be_visible()
                     await click(operator, '#finish-cancel')
+                    commentator = await browser.new_page(viewport={'width': 800, 'height': 850})
+                    commentator.on('pageerror', lambda error: errors.append(str(error)))
+                    await exercise_full_card(admin, operator, commentator, url, directory, click, get)
                     assert not errors, errors
                     await browser.close()
                     print('PASS: imported boxing example; club, profile fields, bout number, weigh-in and official roles '

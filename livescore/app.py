@@ -267,6 +267,10 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     async def csv_import(kind: Literal["participants", "matches"], command: CsvImport):
         return await app.state.service.apply("csv/" + kind, command)
 
+    @app.post("/api/v1/config/matches/remove")
+    async def remove_match(command: MatchCommand):
+        return await app.state.service.apply("remove-match", command)
+
     @app.post("/api/v1/live/prepare")
     async def prepare(command: Prepare):
         return await app.state.service.apply("prepare", command)
@@ -310,7 +314,7 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     async def result(command: ResultCommand):
         return await app.state.service.apply("result", command)
 
-    for operation in ("select", "unprepare", "start", "switch-sides", "undo", "reopen", "reset"):
+    for operation in ("select", "unprepare", "start", "start-planned", "switch-sides", "undo", "reopen", "reset"):
         add_action(operation)
 
     @app.websocket("/api/v1/ws")
@@ -367,6 +371,10 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     @app.get("/events", include_in_schema=False)
     async def events_page():
         return FileResponse(ROOT / "static/events.html")
+
+    @app.get("/briefing", include_in_schema=False)
+    async def briefing_page():
+        return FileResponse(ROOT / "static/briefing.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
     return app

@@ -32,5 +32,13 @@
     <div id="forms"></div>
     <footer><span data-i18n="Alle Daten werden lokal gespeichert. Logos werden als Pfad hinterlegt; kein Upload. Finale Paarungen können zunächst offen bleiben.">All data is stored locally. Logos are stored as paths; no upload. Final pairings may be left open.</span></footer>
   </main>
+  <dialog id="remove-match-dialog" aria-labelledby="remove-match-title">
+    <h2 id="remove-match-title" data-i18n="Spiel aus dem Plan entfernen?">Remove match from the schedule?</h2>
+    <p id="remove-match-label"></p>
+    <div class="stack">
+      <button id="remove-match-confirm" data-action="confirm-remove-match" class="danger" data-i18n="Spiel entfernen">Remove match</button>
+      <button id="remove-match-cancel" data-i18n="Abbrechen">Cancel</button>
+    </div>
+  </dialog>
 </body>
 </html>

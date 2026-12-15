@@ -21,6 +21,7 @@ Abgrenzung: LiveScore führt keine Uhr und gibt keine Kampfzeit weiter ([Entsche
 Termine:
 
 - 15.12.: Die reale Meldeliste mit 22 Ansetzungen und 44 Teilnehmern wurde lokal vollständig im Browser importiert und geprüft. Die gemeinsame Grafikprobe bleibt offen.
+- Für den Kampftag sind Schnellstart, aktuelle und nächste Paarung, Entfernung geplanter Ausfälle und die eigene Kommentatorenansicht Teil des Bedienablaufs. Die übergreifende Probe koordiniert [Architektur #453](https://github.com/richtertoralf/richter-production-architecture/issues/453).
 - 12.12.: Ende-zu-Ende-Probe mit der externen Grafik, für LiveScore ohne Befund. Die Grafik wiederholt sie mit ihrem nächsten Lauf auf `main`.
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
 

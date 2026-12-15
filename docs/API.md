@@ -26,6 +26,7 @@ nachbauen oder frühere Satzpunkte zum Gesamtstand addieren.
 | `source.event_id` | Aktive Veranstaltungs-ID, sonst `null` |
 | `source.selection_token` | Auswahlkennung; ändert sich auch bei Wechsel A → B → A und Ersetzen/Zurücksetzen der Veranstaltung |
 | `revision` | Persistente Revision der aktiven Veranstaltung; kann beim Wechsel sinken |
+| `event` | Öffentliche Veranstaltungsdaten mit `name`, `location`, `date_from`, `date_to` und `logo_path`, ohne aktive Veranstaltung `null` |
 | `status` | `idle`, `scheduled`, `ready`, `live` oder `finished` |
 | `pairing_confirmed` | Ob eine Paarung und ihre Bildschirmseiten bestätigt sind |
 | `match_id`, `play_area` | Ausgewähltes Spiel und aufgelöste Wettkampffläche; ohne Auswahl `null` |
@@ -44,6 +45,12 @@ Standardmodell: fortlaufender Score mit ±1, ein Abschnitt, keine Zähler oder f
 Rollen, kein Satzstand. Das effektive `sport_profile` beschreibt diesen generischen
 Fall ebenfalls. Ohne aktive Veranstaltung sind `sport_profile` und `display` `null`,
 der Status ist `idle`.
+
+Die Daten unter `event` gelten für die aktive Veranstaltung, auch ohne
+ausgewähltes Spiel. Datum und Enddatum verwenden ISO-Datumsangaben. Leere Strings
+bei `location` und `logo_path` bedeuten, dass der Eintrag fehlt. `logo_path` ist
+der hinterlegte Verweis. Damit ein Grafiksystem das Logo laden kann, muss der
+Pfad oder die Adresse von dort erreichbar sein.
 
 ### Funktionen und Beschriftungen
 
@@ -181,6 +188,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "live",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -397,6 +411,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "live",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -557,6 +578,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "live",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -734,6 +762,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "live",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -917,6 +952,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "live",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -1100,6 +1142,13 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 {
   "status": "scheduled",
   "revision": 6,
+  "event": {
+    "name": "13th Cup of Central Europe Cities 2026",
+    "date_from": "2026-10-03",
+    "date_to": "2026-10-04",
+    "location": "U Parku 140/3, Březiněves, Tschechien",
+    "logo_path": ""
+  },
   "match_id": "match-001",
   "order": null,
   "fields": {},
@@ -1259,6 +1308,7 @@ curl --fail http://localhost:8730/api/v1/schedule
 |---|---|
 | `source` | wie in der Live-Antwort |
 | `revision` | Persistente Revision der aktiven Veranstaltung |
+| `event` | Wie bei `GET /api/v1/live`, auch vor Freigabe des Spielplans |
 | `published` | `false`, solange der Spielplan nicht freigegeben ist; dann ist `matches` leer |
 | `timezone` | Zeitzone der Veranstaltung als IANA-Name, etwa `Europe/Berlin`, sonst `null` |
 | `sport_profile` | wie in der Live-Antwort, mit den öffentlichen Felddefinitionen |
@@ -1441,6 +1491,13 @@ Beispielwerte.
     "selection_token": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
   },
   "revision": 5,
+  "event": {
+    "name": "Box-Beispielveranstaltung 2026",
+    "date_from": "2026-12-19",
+    "date_to": "2026-12-19",
+    "location": "Musterhalle, Musterstadt",
+    "logo_path": ""
+  },
   "published": true,
   "timezone": "Europe/Berlin",
   "sport_profile": {
@@ -2336,6 +2393,8 @@ Interaktive OpenAPI-Dokumentation liegt unter `/docs`, das Schema unter
 | `POST /api/v1/live/prepare` | Paarung bestätigen/korrigieren und L/R festlegen |
 | `POST /api/v1/live/unprepare` | Vorbereitung zurücknehmen |
 | `POST /api/v1/live/start` | vorbereitetes Spiel starten |
+| `POST /api/v1/live/start-planned` | geplantes Spiel mit vorhandener Paarung in einer Aktion auswählen, vorbereiten und starten |
+| `POST /api/v1/config/matches/remove` | geplantes Spiel aus dem Plan entfernen |
 | `POST /api/v1/live/score` | konfigurierter positiver oder negativer Punkteschritt für die aktuelle Seite |
 | `POST /api/v1/live/sets` | manuell +1 oder −1 gewonnener Satz für die aktuelle Seite |
 | `POST /api/v1/live/counter` | +1 oder −1 für einen Teilnehmer-Counter im aktuellen Abschnitt |
@@ -2358,6 +2417,11 @@ zusätzlich `participant_1`, `participant_2`, `side_l` und `side_r` als IDs.
 Config-Aktionen benötigen `request_id`, `expected_revision`, `event_id`,
 `selection_token` und `data` mit den
 jeweiligen Planfeldern; Status, Scores und Ergebnisse dürfen dort nicht gesetzt werden.
+`config/matches/remove` erwartet `match_id` statt `data`. Die Aktion ist auf
+geplante Spiele beschränkt. Ein entfernter Eintrag bleibt im Protokoll nachvollziehbar.
+`start-planned` verwendet Teilnehmer 1 links und Teilnehmer 2 rechts und schreibt
+die Auswahl und den Start gemeinsam. Ein anderes vorbereitetes oder laufendes
+Spiel blockiert den Schnellstart.
 Fehlt ein neueres Feld wie `club`, `fields`, `order`, `participant_fields`,
 `official_roles`, `schedule_published` oder `timezone` in `data`, bleibt der
 gespeicherte Wert erhalten. `participant_fields` ordnet kampfbezogene Werte je

@@ -32,6 +32,8 @@ Ermittlung von Finalpaarungen.
   alle Profiltexte gemeinsam für DE/EN/CS pflegen. Wettkampfdaten werden manuell
   erfasst; Wettkampfregeln wertet LiveScore nicht automatisch aus.
 - Mehrere Bediener sehen und bearbeiten gemeinsam denselben aktuellen Spielstand.
+- Hinterlegte Paarungen direkt aus der Vorschau starten. Unter **Kommentatoren**
+  stehen aktueller Kampf, nächste Paarung und der freigegebene Spielplan lesend bereit.
 - Oberfläche auf Englisch, Deutsch und Tschechisch; getrennte Zugänge für
   Administration und Bedienung.
 
@@ -135,7 +137,8 @@ Details zu Abschnitten, Zählern, Ergebniskorrekturen und Importen stehen in der
 
 Der öffentliche Endpunkt **`GET /api/v1/live`** liefert den aktuellen Spielzustand
 als JSON mit Teilnehmern, Scores und den bereits zugeordneten Seiten `left` und
-`right`. Das Profil kennzeichnet, welche Daten vorgesehen sind; Abschnittspunkte, Satzgewinne,
+`right` sowie Name, Ort, Datum und Logo-Verweis der Veranstaltung. Das Profil
+kennzeichnet, welche Daten vorgesehen sind; Abschnittspunkte, Satzgewinne,
 Pausen und feste Teilnehmerrollen sind eindeutig unterscheidbar.
 
 ```sh

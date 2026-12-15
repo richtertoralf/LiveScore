@@ -133,6 +133,26 @@ laden**, prüfen und erneut bearbeiten.
 
 ## Spiel bedienen
 
+### Kurzeinweisung für den Kampfabend
+
+1. Unter **Als Nächstes** Nummer, Ecken und Namen prüfen und **Spiel starten**
+   drücken. LiveScore übernimmt die bereits erfasste Paarung.
+2. Zwischen Runden **Rundenpause** drücken. Zum nächsten Gong die nächste Runde
+   starten und bestätigen.
+3. **Spiel Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
+   bestätigen. Steht die Entscheidung noch aus, lässt sie sich später erfassen.
+4. Unter **Als Nächstes** den folgenden Kampf starten.
+
+Für Änderungen führt der Link unter der Paarung direkt zum jeweiligen Eintrag
+im Spielplan. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
+angezeigte Paarung bestätigen. Andere Kampfnummern bleiben erhalten. Die
+Kommentatoren öffnen **Kommentatoren** in der Kopfleiste oder direkt `/briefing`.
+Diese Ansicht wird automatisch aktualisiert. Aktueller Kampf und bestätigte
+Ergebnisse stammen aus LiveScore. Der nächste Kampf und der vollständige Plan
+werden nach deren öffentlicher Freigabe angezeigt.
+
+### Ablauf mit manueller Paarungs- und Seitenprüfung
+
 1. In der **Bedienung** ein Spiel auswählen. Die Liste folgt zuerst der Kampf- bzw.
    Spielnummer. Spiele ohne Nummer folgen anschließend nach Datum und Uhrzeit.
 2. **Paarung bestätigen** oder **Paarung ändern**. Zwei verschiedene bekannte

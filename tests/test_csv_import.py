@@ -80,6 +80,20 @@ class CsvImportTest(unittest.TestCase):
         self.load('participants', self.example('boxen-teilnehmer.csv'))
         self.load('matches', self.example('boxen-kampfplan.csv'))
 
+    def test_bout_counts_import_warn_and_keep_blanks_separate_from_zero(self):
+        report, state = self.load('participants',
+                                  'id;name;total_bouts;wins;losses;draws\n'
+                                  'a;Beispiel A;7;4;2;0\nb;Beispiel B;0;;;\n')
+        self.assertEqual([(w['line'], w['id']) for w in report['warnings']], [(2, 'a')])
+        self.assertEqual(state['bout_record_warnings'], ['a'])
+        self.assertEqual(state['participants'][0]['fields']['draws'], 0)
+        self.assertEqual(state['participants'][1]['fields'], {'total_bouts': 0})
+        report, state = self.load('participants', 'id;total_bouts\na;6\n')
+        self.assertEqual((report['warnings'], state['bout_record_warnings']), ([], []))
+        for value in ('-1', '0,5'):
+            self.assertEqual(self.errors('participants', f'id;wins\na;{value}\n'),
+                             [(2, 'wins', 'Kampfstatistik benötigt nichtnegative ganze Zahlen.')])
+
     def test_boxing_lists_import_and_reimport_without_duplicates(self):
         report, _ = self.load('participants', self.example('boxen-teilnehmer.csv'))
         self.assertEqual([e['id'] for e in report['created']][:2], ['alex-muster', 'ben-beispiel'])

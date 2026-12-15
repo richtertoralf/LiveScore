@@ -9,6 +9,16 @@ export function uuid() {
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
 export function message(text) { $('#message').textContent = text; }
+export function matchOrder(a, b) {
+  return (a.order ?? Infinity) - (b.order ?? Infinity)
+    || (a.date + a.time).localeCompare(b.date + b.time)
+    || a.id.localeCompare(b.id);
+}
+export function matchDateTime(match) {
+  return [match.order ? '#' + match.order : '', match.date,
+    match.fields?.time_status === 'event_start_placeholder' ? '' : match.time.slice(0,5)]
+    .filter(Boolean).join(' · ');
+}
 export class Connection {
   constructor(render) {
     this.render = render; this.state = null; this.online = false; this.busy = false; this.socket = null;

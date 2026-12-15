@@ -75,6 +75,16 @@ async def run(executable):
                     alex = bout(await get('/api/v1/schedule'))['participant_1']
                     assert alex['fields']['reach'] == 183 and alex['fields']['record'] == '12-3-1', alex
                     assert alex['fields']['height'] == 178 and alex['club'] == 'BC Musterstadt', alex
+                    await admin.locator('[data-edit=participants][data-id=alex-muster]').click()
+                    for field, value in {'total_bouts': '8', 'wins': '5', 'losses': '2', 'draws': '0'}.items():
+                        await form.locator(f'[name="field:{field}"]').fill(value)
+                    await click(admin, 'form[data-kind=participants] button[type=submit]')
+                    await expect(form.locator('.security-warning')).to_contain_text('Total bouts does not match')
+                    await form.locator('[name="field:total_bouts"]').fill('7')
+                    await click(admin, 'form[data-kind=participants] button[type=submit]')
+                    await expect(form.locator('.security-warning')).to_have_count(0)
+                    alex = bout(await get('/api/v1/schedule'))['participant_1']
+                    assert (alex['fields']['record'], alex['fields']['draws']) == ('5-2-0', 0), alex
 
                     await admin.locator('[data-edit=matches][data-id=bout-01]').click()
                     form = admin.locator('form[data-kind=matches]')
@@ -90,6 +100,27 @@ async def run(executable):
                     assert entry['fields']['age_class'] == 'Elite' and entry['order'] == 1, entry
                     assert [o['role'] for o in entry['officials']] == ['referee', 'judge'], entry
 
+                    # Ersatz übernimmt keine Gewichte, ein Eckentausch behält sie pro Person.
+                    await admin.locator('[data-edit=matches][data-id=bout-01]').click()
+                    await form.locator('[name=participant_1]').select_option('dana-test')
+                    await expect(form.locator('[name="participant_field:1:weigh_in"]')).to_have_value('')
+                    await form.locator('[name=participant_1]').select_option('ben-beispiel')
+                    await form.locator('[name=participant_2]').select_option('alex-muster')
+                    await expect(form.locator('[name="participant_field:1:weigh_in"]')).to_have_value('74.6')
+                    await expect(form.locator('[name="participant_field:2:weigh_in"]')).to_have_value('74.2')
+                    await admin.locator('[data-edit=matches][data-id=bout-02]').click()
+                    await form.locator('[name=order]').fill('4')
+                    await form.locator('[name="field:time_status"]').fill('event_start_placeholder')
+                    await form.locator('[name=participant_1]').select_option('alex-muster')
+                    await form.locator('[name="participant_field:1:planned_weight"]').fill('65')
+                    await expect(form.locator('[name="participant_field:1:weigh_in"]')).to_have_value('')
+                    await click(admin, 'form[data-kind=matches] button[type=submit]')
+                    await expect(admin.locator('#list-matches button').last).to_have_attribute('data-id', 'bout-02')
+                    entry = bout(await get('/api/v1/schedule'), 'bout-02')
+                    assert entry['time_confirmed'] is False
+                    assert entry['participant_1']['fields']['planned_weight'] == 65
+                    assert 'weigh_in' not in entry['participant_1']['fields']
+
                     # Profil: Alter für diese Veranstaltung freigeben; das Geburtsdatum bleibt privat.
                     card = admin.locator('[data-field-id=age]')
                     await card.locator('[name=public]').check()
@@ -102,6 +133,8 @@ async def run(executable):
 
                     # Bedienung am Handy: Kampf beenden und Ergebnis bestätigen, danach korrigieren.
                     await operator.goto(url + '/')
+                    await expect(operator.locator('.match-item').last).to_have_attribute('data-id', 'bout-02')
+                    await expect(operator.locator('.match-item[data-id=bout-02] small')).to_have_text('#4 · 2026-12-19 · Ring')
                     await click(operator, '[data-action=select][data-id=bout-01]')
                     await click(operator, '[data-action=prepare]'); await click(operator, '[data-action=start]')
                     # Entscheidung steht beim Schlussgong noch nicht fest: Spiel endet ohne Ergebnis.

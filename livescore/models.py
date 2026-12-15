@@ -97,6 +97,14 @@ class FieldDefinition(Model):
 FieldValue = (Annotated[str, Field(min_length=1, max_length=200)] | Annotated[int, Field(strict=True)]
               | Annotated[float, Field(strict=True, allow_inf_nan=False)])
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+BOUT_COUNTS = ('total_bouts', 'wins', 'losses', 'draws')
+BOUT_COUNT_ERROR = 'Kampfstatistik benötigt nichtnegative ganze Zahlen.'
+BOUT_TOTAL_WARNING = 'Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.'
+
+
+def bout_total_mismatch(fields):
+    return all(isinstance(fields.get(key), int) for key in BOUT_COUNTS) and (
+        fields['total_bouts'] != sum(fields[key] for key in BOUT_COUNTS[1:]))
 
 
 class ProfileRole(Model):
@@ -323,6 +331,9 @@ class State(Model):
                         valid = False
                 if not valid:
                     raise ValueError("Ein Feldwert passt nicht zur Felddefinition.")
+                if target == 'participant' and definition.type == 'number' and key in BOUT_COUNTS:
+                    if not isinstance(value, int) or value < 0:
+                        raise ValueError(BOUT_COUNT_ERROR)
 
         for participant in self.participants:
             check_fields(participant.fields, 'participant')

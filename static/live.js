@@ -1,11 +1,11 @@
 import { t, periodAction, periodReturn, profileText, roleText, periodText } from './i18n.js';
-import { $, escape as e, Connection, message } from './common.js';
+import { $, escape as e, Connection, matchDateTime, matchOrder, message } from './common.js';
 let editPairing = false, showFinished = false, finishRevision = null, resultMode = 'finish', reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
 const button = (action, label, cls = '', disabled = false) => `<button data-action="${action}" class="${cls}" data-disabled="${disabled}">${label}</button>`;
 const app = new Connection(render);
 const name = (state, id, fallback = t('Noch offen')) => state.participants.find(p => p.id === id)?.name || t(fallback);
 function matchInfo(state, match) {
-  return `${e(match.date)} · ${e(match.time.slice(0,5))} · ${e(state.play_areas.find(a => a.id === match.play_area_id)?.label)}${match.stage ? ' · ' + e(match.stage) : ''}${match.round ? ' · ' + e(match.round) : ''}`;
+  return `${e(matchDateTime(match))} · ${e(state.play_areas.find(a => a.id === match.play_area_id)?.label)}${match.stage ? ' · ' + e(match.stage) : ''}${match.round ? ' · ' + e(match.round) : ''}`;
 }
 function resultText(state, match) {
   const profile = state.live.sport_profile;
@@ -149,12 +149,12 @@ function render(state) {
     html += '</div>';
   }
   if (!match || ['scheduled','finished'].includes(match.status)) {
-    const next = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    const next = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort(matchOrder);
     html += `<h1>${t("Nächstes Spiel auswählen")}</h1>`;
     html += next.map(m => `<button class="match-item" data-action="select" data-id="${e(m.id)}"><small>${matchInfo(state,m)}</small>${e(name(state,m.participant_1,m.placeholder_1))} – ${e(name(state,m.participant_2,m.placeholder_2))}</button>`).join('');
     if (!next.length) html += `<p class="muted">${t("Keine weiteren geplanten Spiele. Veranstaltungsdaten und Spielplan lassen sich in der")} <a href="/config">${t("Konfiguration")}</a> ${t("erfassen.")}</p>`;
     // Beendete Spiele lassen sich erneut auswählen und dort mit „Spiel wieder öffnen“ fortführen.
-    const finished = state.matches.filter(m => m.status === 'finished' && m.id !== match?.id).sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    const finished = state.matches.filter(m => m.status === 'finished' && m.id !== match?.id).sort(matchOrder);
     if (finished.length) {
       html += button('toggle-finished',`${showFinished ? t('Beendete Spiele ausblenden') : t('Beendete Spiele anzeigen')} (${finished.length})`);
       if (showFinished) html += finished.map(m => `<button class="match-item" data-action="select" data-id="${e(m.id)}"><small>${matchInfo(state,m)} · ${t('BEENDET')}</small>${e(resultText(state,m))}</button>`).join('');
@@ -185,7 +185,7 @@ $('#live').addEventListener('click', async event => {
   }
   if (action === 'reset-dialog') {
     resetRevision = state.revision;
-    $('#reset-match').textContent = `${match.id} · ${match.date} · ${match.time.slice(0,5)} · ${state.live.play_area.label}`;
+    $('#reset-match').textContent = `${match.id} · ${matchDateTime(match)} · ${state.live.play_area.label}`;
     $('#reset-result').textContent = resultText(state,match);
     $('#reset-dialog').showModal(); return;
   }

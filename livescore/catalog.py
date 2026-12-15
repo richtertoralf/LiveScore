@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 from pydantic import Field, TypeAdapter
 
 from . import csv_import, storage
-from .models import Count, Event, ID, Model, SportProfile, State
+from .models import Count, Event, ID, Model, SportProfile, State, bout_total_mismatch
 from .profiles import provision_profiles, ProfileEntry, ProfileLibrary, save_library
 from .service import Conflict, Service, current_match, persist
 
@@ -245,6 +245,8 @@ class Catalog(Service):
         return dict(event_id=event_id, event=state.event.model_dump(mode='json'),
                     participants=len(state.participants), referees=len(state.referees),
                     play_areas=len(state.play_areas), matches=len(state.matches),
+                    bout_record_warnings=[dict(id=p.id, name=p.name) for p in state.participants
+                                          if bout_total_mismatch(p.fields)],
                     collision=event_id in self.states or self.event_path(event_id).exists(),
                     preview_token=self.preview_token(state, event_id))
 

@@ -95,6 +95,31 @@ Spalten, Formate und Regeln im Einzelnen stehen in der
 [API-Beschreibung](API.md#csv-listen-für-teilnehmer-und-spielplan). Beispiele für Boxen
 und Blindenfußball liegen unter `examples/csv/`.
 
+### Kampfplan am Wiegetag
+
+1. Als Admin die native LiveScore-JSON-Datei unter **Veranstaltungen → JSON
+   importieren** prüfen, übernehmen und auswählen. Das in der Datei enthaltene
+   Sportprofil mit seinen Feldern bleibt dabei erhalten. Den vorläufigen
+   Spielplan bis zum offiziellen Abgleich ohne öffentliche Freigabe führen.
+2. Unter **Konfiguration / Import → Spielplan** die Paarung und Kampfnummer
+   korrigieren. Die Liste zeigt beide Namen. Profilrollen wie rote und blaue
+   Ecke beschriften die Auswahlfelder. Beim Wechsel der Person bleiben die
+   Gewichte an der bisherigen Teilnehmer-ID. Den Nachrücker bei Bedarf zuerst
+   unter **Teilnehmer** anlegen.
+3. Das **gemeldete Gewicht** bei Bedarf korrigieren. Das **Wiegegewicht** nach
+   dem Wiegen separat pro Person im Kampf eintragen. Platzhalterzeiten
+   erscheinen in den Listen ohne Uhrzeit. Gibt es eine konkrete Zeit für einen
+   Kampf, diese eintragen und das interne Feld **Zeitstatus** leeren.
+4. Unter **Teilnehmer** die bisherige Kampfanzahl sowie Siege, Niederlagen und
+   Unentschieden pflegen. Bei fehlender Information das Feld leer lassen.
+   Eine bestätigte Null als `0` eintragen. JSON- und CSV-Vorschau sowie die
+   Teilnehmerliste melden eine vollständige Bilanz mit abweichender Summe.
+   Für strukturierte Angaben wird der Bilanztext automatisch für die API
+   gebildet. Bei älteren Datensätzen bleibt das Textfeld **Bilanz** verwendbar.
+5. Nach dem offiziellen Abgleich unter **Veranstaltung** den Spielplan
+   öffentlich freigeben. In der Grafikprobenausgabe Kampfnummern, Ecken und
+   die Anzeige von Bilanz und Wiegegewicht kontrollieren.
+
 ## Sportprofile verwalten (Admin)
 
 Unter **Konfiguration → Sportprofile** ein Standardprofil auswählen und **Für
@@ -108,7 +133,8 @@ laden**, prüfen und erneut bearbeiten.
 
 ## Spiel bedienen
 
-1. In der **Bedienung** ein Spiel auswählen. Die Liste ist nach Datum und Uhrzeit sortiert.
+1. In der **Bedienung** ein Spiel auswählen. Die Liste folgt zuerst der Kampf- bzw.
+   Spielnummer. Spiele ohne Nummer folgen anschließend nach Datum und Uhrzeit.
 2. **Paarung bestätigen** oder **Paarung ändern**. Zwei verschiedene bekannte
    Teilnehmer sind erforderlich. L/R prüfen und bei Bedarf **Seiten tauschen**.
 3. Den Wettkampf starten: je nach Profil etwa **1. Halbzeit starten**, **1. Runde starten**

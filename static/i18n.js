@@ -1,5 +1,8 @@
 export const translations = {
   "en": {
+    "Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.": "Total bouts does not match the sum of wins, losses and draws.",
+    "Kampfstatistik benötigt nichtnegative ganze Zahlen.": "Bout statistics require non-negative whole numbers.",
+    "Kampfstatistik prüfen": "Check bout record",
     "Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.": "Could not check the file. Check the connection and the CSV file.",
     "Konfiguration / Import": "Configuration / import",
     "Listen importieren (CSV)": "Import lists (CSV)",
@@ -396,6 +399,9 @@ export const translations = {
     "next_period": "Start {label} {period}"
   },
   "de": {
+    "Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.": "Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.",
+    "Kampfstatistik benötigt nichtnegative ganze Zahlen.": "Kampfstatistik benötigt nichtnegative ganze Zahlen.",
+    "Kampfstatistik prüfen": "Kampfstatistik prüfen",
     "Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.": "Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.",
     "Konfiguration / Import": "Konfiguration / Import",
     "Listen importieren (CSV)": "Listen importieren (CSV)",
@@ -792,6 +798,9 @@ export const translations = {
     "next_period": "{period}. {label} starten"
   },
   "cs": {
+    "Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.": "Celkový počet zápasů neodpovídá součtu výher, proher a remíz.",
+    "Kampfstatistik benötigt nichtnegative ganze Zahlen.": "Statistiky zápasů vyžadují nezáporná celá čísla.",
+    "Kampfstatistik prüfen": "Zkontrolovat statistiky zápasů",
     "Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.": "Soubor se nepodařilo zkontrolovat. Zkontrolujte připojení a soubor CSV.",
     "Konfiguration / Import": "Konfigurace / import",
     "Listen importieren (CSV)": "Import seznamů (CSV)",

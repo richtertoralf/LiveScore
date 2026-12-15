@@ -15,7 +15,7 @@ import re
 
 from pydantic import TypeAdapter, ValidationError
 
-from .models import ID, MatchPlan, Participant, State
+from .models import BOUT_COUNTS, BOUT_COUNT_ERROR, BOUT_TOTAL_WARNING, ID, MatchPlan, Participant, State, bout_total_mismatch
 from .service import Conflict, store
 
 KINDS = ('participants', 'matches')
@@ -167,7 +167,11 @@ def field_value(field, value):
         if not NUMBER.match(value):
             raise RowError('Zahl erwartet, etwa 74,5 oder 74.5.')
         value = value.replace(',', '.')
-        return float(value) if '.' in value else int(value)
+        number = float(value) if '.' in value else int(value)
+        if field.target == 'participant' and field.id in BOUT_COUNTS:
+            if not isinstance(number, int) or number < 0:
+                raise RowError(BOUT_COUNT_ERROR)
+        return number
     if field.type == 'date':
         return parse_date(value)
     if field.type == 'choice':
@@ -348,7 +352,7 @@ def read(content):
 
 def apply(state, kind, content):
     """Prüft die Liste zeilenweise und übernimmt sie in state; Aufrufer verwerfen state bei Fehlern."""
-    report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[])
+    report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
 
     def fail(line, error, value=None):
         if len(report['errors']) < MAX_ERRORS:
@@ -402,6 +406,8 @@ def apply(state, kind, content):
             old, data = (participant_row if kind == 'participants' else match_row)(state, item_id, cells, known)
             if old is not None and data == {k: v for k, v in old.model_dump(mode='json').items() if k in data}:
                 report['unchanged'] += 1
+                if kind == 'participants' and bout_total_mismatch(old.fields):
+                    report['warnings'].append(dict(line=line, id=old.id, message=BOUT_TOTAL_WARNING))
                 continue
             store(state, kind, data)
             item = next(i for i in collection if i.id == item_id)
@@ -422,6 +428,8 @@ def apply(state, kind, content):
             fail(line, error, cells.get(error.column) if error.column else None)
             continue
         entry = dict(line=line, id=item_id, label=describe(state, kind, item))
+        if kind == 'participants' and bout_total_mismatch(item.fields):
+            report['warnings'].append(dict(line=line, id=item.id, message=BOUT_TOTAL_WARNING))
         if old is None:
             report['created'].append(entry)
         else:

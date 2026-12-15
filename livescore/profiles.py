@@ -168,10 +168,15 @@ def boxing_fields():
         field('last_name', 'participant', 'text', ('Nachname', 'Last name', 'Příjmení')),
         field('nation_code', 'participant', 'text', ('Nationenkürzel', 'Nation code', 'Kód země')),
         field('birth_date', 'participant', 'date', ('Geburtsdatum', 'Date of birth', 'Datum narození'), public=False),
+        field('birth_year', 'participant', 'number', ('Geburtsjahr', 'Year of birth', 'Rok narození'), public=False),
         field('age', 'participant', 'age', ('Alter', 'Age', 'Věk'), public=False, source='birth_date'),
         field('height', 'participant', 'number', ('Größe', 'Height', 'Výška'), unit='cm'),
         field('reach', 'participant', 'number', ('Reichweite', 'Reach', 'Dosah'), unit='cm'),
         field('record', 'participant', 'text', ('Bilanz', 'Record', 'Bilance')),
+        field('total_bouts', 'participant', 'number', ('Bisherige Kämpfe', 'Previous bouts', 'Předchozí zápasy')),
+        field('wins', 'participant', 'number', ('Siege', 'Wins', 'Výhry')),
+        field('losses', 'participant', 'number', ('Niederlagen', 'Losses', 'Prohry')),
+        field('draws', 'participant', 'number', ('Unentschieden', 'Draws', 'Remízy')),
         field('stance', 'participant', 'choice', ('Auslage', 'Stance', 'Postoj'), options=(
             ('orthodox', 'Rechtsauslage', 'Orthodox', 'Pravák'),
             ('southpaw', 'Linksauslage', 'Southpaw', 'Levák'))),
@@ -181,10 +186,13 @@ def boxing_fields():
             ('max', 'bis', 'up to', 'do'),
             ('min', 'über', 'over', 'nad'))),
         field('age_class', 'match', 'text', ('Altersklasse', 'Age category', 'Věková kategorie')),
+        field('gender_category', 'match', 'text', ('Geschlechtsklasse', 'Gender category', 'Kategorie podle pohlaví')),
         field('rounds', 'match', 'number', ('Rundenzahl', 'Number of rounds', 'Počet kol')),
         field('round_duration', 'match', 'number', ('Rundendauer', 'Round duration', 'Délka kola'), unit='s'),
         field('rest_duration', 'match', 'number', ('Dauer der Rundenpause', 'Rest period', 'Pauza mezi koly'), unit='s'),
         field('weigh_in', 'match_participant', 'number', ('Wiegegewicht', 'Official weight', 'Hmotnost při vážení'), unit='kg'),
+        field('planned_weight', 'match_participant', 'number', ('Gemeldetes Gewicht', 'Declared weight', 'Nahlášená hmotnost'), unit='kg'),
+        field('time_status', 'match', 'text', ('Zeitstatus', 'Time status', 'Stav času'), public=False),
     ]
 
 

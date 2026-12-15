@@ -193,6 +193,8 @@ async def run(executable):
                     await form.locator('[name="field:age_class"]').fill('Elite')
                     await form.locator('button[type=submit]').click()
                     await expect(admin.locator('#message')).to_have_text('Saved.')
+                    await expect(form.locator('[name=id]')).to_have_value('bout-01')
+                    await expect(form.locator('[name="participant_field:2:weigh_in"]')).to_have_value('74.6')
                     entry = bout(await get('/api/v1/schedule'))
                     assert entry['participant_2']['fields']['weigh_in'] == 74.6, entry
                     assert entry['fields']['age_class'] == 'Elite' and entry['order'] == 1, entry

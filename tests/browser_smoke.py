@@ -239,6 +239,8 @@ async def run(executable):
                 await form('referees',dict(name='Reviewer Two'))
                 await form('referees',dict(name='Reviewer Three',country_code='HU'))
                 await form('matches',dict(date='2026-10-03',time='09:30',play_area_id='Field 1',round='Gruppe A',participant_1='BSC Praha',participant_2='FC Ingolstadt 04',official_slot_0='Reviewer One Edited (DE)',official_slot_1='Reviewer Two',official_slot_2='Reviewer Three (HU)'))
+                await expect(page_a.locator('#matches-participant_1')).to_have_value('')
+                await expect(page_a.locator('#matches-date')).to_have_value('')
                 await form('matches',dict(date='2026-10-04',time='08:30',play_area_id='Field 1',round='Finale',placeholder_1='Finalist 1',placeholder_2='Finalist 2'))
                 await expect(page_b.locator('[data-action=select]')).to_have_count(2)
                 await page_a.goto(url)

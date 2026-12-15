@@ -42,6 +42,9 @@ an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile un
    Nummern der übrigen bleiben.
 
 Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben dabei erhalten.
+Nach einer Korrektur bleibt das Spiel im Formular ausgewählt. **Neuer Eintrag**
+öffnet ein leeres Formular. Nach dem Anlegen eines neuen Spiels ist das Formular
+automatisch für das nächste Spiel frei.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
 Das Sportprofil richtet der Admin direkt unter **Konfiguration → Sportprofile** ein.
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).

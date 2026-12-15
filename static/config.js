@@ -219,7 +219,7 @@ $('#forms').addEventListener('submit', async event => {
     const needsCorrection = kind === 'participants' && app.state.bout_record_warnings?.includes(data.id);
     if (kind === 'event') fill(kind, app.state.event);
     else if (form.elements.namedItem('id').value === data.id) {
-      const keepEntry = kind === 'matches' || needsCorrection;
+      const keepEntry = (kind === 'matches' && state.matches.some(match => match.id === data.id)) || needsCorrection;
       const saved = keepEntry ? app.state[definitions[kind].key].find(item => item.id === data.id) : null;
       fill(kind, saved);
     }

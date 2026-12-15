@@ -1276,6 +1276,7 @@ Jeder Eintrag in `matches`:
 |---|---|
 | `id`, `order` | Spiel-ID und Kampf- bzw. Spielnummer (ganze Zahl ab 1 oder `null`) |
 | `date`, `time` | geplantes Datum und geplante Uhrzeit (ISO), Ortszeit der Veranstaltung |
+| `time_confirmed` | `false`, wenn `time` ein Platzhalter ist. In diesem Fall die Uhrzeit nicht als Kampfzeit anzeigen. Ohne Platzhaltermarkierung fehlt das Feld. |
 | `play_area` | `{id, label}` wie in der Live-Antwort |
 | `stage`, `round` | wie in der Live-Antwort |
 | `status` | `scheduled`, `ready`, `live` oder `finished`; gespeichertes `paused` erscheint als `live` |
@@ -1356,19 +1357,38 @@ Optionen der Auslage und der Art der Grenze; WB führt dafür „Under (Max limi
 | `first_name`, `last_name` | participant | text | | ja | Vorname, Nachname |
 | `nation_code` | participant | text | | ja | Nationenkürzel, etwa `GER` (optional; die Grafik übersetzt `country_code` nicht) |
 | `birth_date` | participant | date | | nein | Geburtsdatum |
+| `birth_year` | participant | number | | nein | Geburtsjahr |
 | `age` | participant | age (aus `birth_date`) | | nein, je Veranstaltung im Profil freizugeben | Alter |
 | `height` | participant | number | cm | ja | Größe |
 | `reach` | participant | number | cm | ja | Reichweite |
 | `record` | participant | text | | ja | Bilanz (Siege-Niederlagen-Unentschieden, etwa `12-3-1`) |
+| `total_bouts`, `wins`, `losses`, `draws` | participant | number | | ja | Bisherige Kämpfe, Siege, Niederlagen, Unentschieden |
 | `stance` | participant | choice: `orthodox`, `southpaw` | | ja | Auslage: Rechtsauslage, Linksauslage |
 | `weight_category` | match | text | | ja | Gewichtsklasse (WB: weight category), nur die Bezeichnung, etwa „Elite Männer“ |
 | `weight_limit` | match | number | kg | ja | Gewichtsgrenze |
 | `weight_limit_type` | match | choice: `max`, `min` | | ja | Art der Grenze: bis bzw. über (für die offene schwerste Klasse) |
 | `age_class` | match | text | | ja | Altersklasse |
+| `gender_category` | match | text | | ja | Geschlechtsklasse laut Meldung |
 | `rounds` | match | number | | ja | Rundenzahl |
 | `round_duration` | match | number | s | ja | Rundendauer |
 | `rest_duration` | match | number | s | ja | Dauer der Rundenpause |
 | `weigh_in` | match_participant | number | kg | ja | Wiegegewicht |
+| `planned_weight` | match_participant | number | kg | ja | Gemeldetes Gewicht |
+| `time_status` | match | text | | nein | `event_start_placeholder` markiert eine Platzhalterzeit und ergibt im öffentlichen Spielplan `time_confirmed: false`. |
+
+Die vier Kampfzahlen vor dem Kampf sind optionale, nichtnegative ganze Zahlen.
+`0` ist ein erfasster Wert. Fehlt etwa die Aufteilung, kann die Graphik
+`fields: {"total_bouts": 15}` erhalten. Sie darf daraus keine Siege ableiten oder
+die fehlenden Einzelwerte mit Null auffüllen. LiveScore veröffentlicht `record`
+bei strukturierten Angaben nur aus einer vollständigen, öffentlichen und stimmigen
+Bilanz, sofern das öffentliche Textfeld dafür definiert ist. Ohne strukturierte
+Angaben bleibt ein vorhandener `record` unverändert lesbar. Stimmen Gesamtzahl
+und Summe nicht überein, erscheinen die gelieferten Zahlen weiterhin einzeln und
+die Bedienung weist auf die Abweichung hin.
+
+`planned_weight` und `weigh_in` sind eigenständige Werte derselben Person im
+jeweiligen Kampf. Im öffentlichen Profil und in den Feldwerten bleiben
+`birth_date`, `birth_year` und `time_status` privat.
 
 `rounds` und die Dauern beschreiben den geplanten Kampf. Sie steuern keine Uhr und
 keinen Abschnittswechsel. Die Abschnittsnavigation bleibt bei `sport_profile.periods`.
@@ -1814,6 +1834,126 @@ Beispielwerte.
             "label": "Hmotnost při vážení"
           }
         }
+      },
+      {
+        "id": "total_bouts",
+        "target": "participant",
+        "type": "number",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Bisherige Kämpfe"
+          },
+          "en": {
+            "label": "Previous bouts"
+          },
+          "cs": {
+            "label": "Předchozí zápasy"
+          }
+        }
+      },
+      {
+        "id": "wins",
+        "target": "participant",
+        "type": "number",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Siege"
+          },
+          "en": {
+            "label": "Wins"
+          },
+          "cs": {
+            "label": "Výhry"
+          }
+        }
+      },
+      {
+        "id": "losses",
+        "target": "participant",
+        "type": "number",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Niederlagen"
+          },
+          "en": {
+            "label": "Losses"
+          },
+          "cs": {
+            "label": "Prohry"
+          }
+        }
+      },
+      {
+        "id": "draws",
+        "target": "participant",
+        "type": "number",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Unentschieden"
+          },
+          "en": {
+            "label": "Draws"
+          },
+          "cs": {
+            "label": "Remízy"
+          }
+        }
+      },
+      {
+        "id": "gender_category",
+        "target": "match",
+        "type": "text",
+        "unit": "",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Geschlechtsklasse"
+          },
+          "en": {
+            "label": "Gender category"
+          },
+          "cs": {
+            "label": "Kategorie podle pohlaví"
+          }
+        }
+      },
+      {
+        "id": "planned_weight",
+        "target": "match_participant",
+        "type": "number",
+        "unit": "kg",
+        "public": true,
+        "source": null,
+        "options": [],
+        "translations": {
+          "de": {
+            "label": "Gemeldetes Gewicht"
+          },
+          "en": {
+            "label": "Declared weight"
+          },
+          "cs": {
+            "label": "Nahlášená hmotnost"
+          }
+        }
       }
     ],
     "result_methods": [
@@ -2210,6 +2350,8 @@ Interaktive OpenAPI-Dokumentation liegt unter `/docs`, das Schema unter
 | `WS /api/v1/ws` | initialer UI-Snapshot, weitere Snapshots, Heartbeat alle 5 Sekunden bei Leerlauf |
 
 Mutationen geben den aktuellen UI-Snapshot zurück. Spielaktionen benötigen `request_id`, `event_id`, `selection_token` und `match_id`.
+Der geschützte UI-Snapshot enthält in `bout_record_warnings` die Teilnehmer-IDs
+vollständiger Bilanzen mit abweichender Kampfanzahl.
 Für Steueraktionen gilt `expected_revision`; Score, Satzstand und Counter verwenden stattdessen
 `control_revision`. Alle Kontextwerte stammen aus dem aktuellen UI-Snapshot. `prepare` benötigt
 zusätzlich `participant_1`, `participant_2`, `side_l` und `side_r` als IDs.
@@ -2383,6 +2525,8 @@ betroffenen Spalten, altem und neuem Wert:
 }
 ```
 
+`warnings` enthält bei einer abweichenden Kampfanzahl `line`, `id` und `message`.
+Solche Hinweise verhindern die Übernahme nicht.
 `errors` enthält höchstens 100 Einträge mit `line`, `column`, `value` und `message`;
 `column` und `value` sind `null`, wenn die Meldung die ganze Zeile betrifft. Die
 Meldungen sind deutsch; die Oberfläche übersetzt sie. Mit Fehlern antwortet die
@@ -2411,7 +2555,7 @@ Regeln:
 | `GET /api/v1/event-catalog/active` | `active_event_id` und `selection_token` |
 | `POST /api/v1/event-catalog/create` | neue Veranstaltung; `event` mit Veranstaltungsdaten |
 | `POST /api/v1/event-catalog/select` | auswählen; Ziel-`event_id` und bisheriger `selection_token` |
-| `POST /api/v1/event-catalog/import/preview` | `json_text` und optionale `event_id`; vollständig validierte Vorschau, `collision`, `preview_token` |
+| `POST /api/v1/event-catalog/import/preview` | `json_text` und optionale `event_id`; vollständig validierte Vorschau, `collision`, `preview_token`, `bout_record_warnings` (Teilnehmer mit abweichender Kampfanzahl) |
 | `POST /api/v1/event-catalog/import` | bestätigter Import mit `json_text`, Vorschau-`event_id`, `preview_token`, `as_new` (Default false) |
 | `POST /api/v1/event-catalog/replace` | nur Admin: vorhandene Veranstaltung durch geprüfte Datei ersetzen; `json_text`, `event_id`, `preview_token` aus der Vorschau |
 | `POST /api/v1/event-catalog/reset` | nur Admin: Veranstaltung `event_id` aus der gespeicherten Importdatei neu einlesen |

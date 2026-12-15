@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from . import storage
 from .models import ActionEvent, Event, Match, MatchPlan, MatchResult, Participant, PlayArea, Referee, SportProfile, State
+from .models import BOUT_COUNTS, bout_total_mismatch
 from .profiles import display_profile, structure
 
 
@@ -102,7 +103,8 @@ def public_profile(state):
     for labels in vocabulary['translations'].values():
         if settings.score_mode != 'none':
             labels['score_label'] = labels['score_label'] or state.event.score_label
-    vocabulary['fields'] = [field for field in vocabulary['fields'] if field['public']]
+    public_ids = {field.id for field in settings.fields if public_field(field)}
+    vocabulary['fields'] = [field for field in vocabulary['fields'] if field['id'] in public_ids]
     return vocabulary
 
 
@@ -110,12 +112,18 @@ def full_years(born, day):
     return day.year - born.year - ((day.month, day.day) < (born.month, born.day))
 
 
+def public_field(field):
+    return field.public and (field.target, field.id) not in {
+        ('participant', 'birth_date'), ('participant', 'birth_year'), ('match', 'time_status'),
+    }
+
+
 def field_values(state, values, target):
     """Öffentliche Werte eines Ziels in Definitionsreihenfolge; fehlende Werte fehlen auch hier."""
     profile = state.event.sport_profile if state.event else None
     result = {}
     for definition in profile.fields if profile else ():
-        if not definition.public or definition.target != target:
+        if definition.target != target or not public_field(definition):
             continue
         if definition.type == 'age':
             born = values.get(definition.source)
@@ -128,7 +136,15 @@ def field_values(state, values, target):
 
 def participant_values(state, match, participant_id):
     participant = next(p for p in state.participants if p.id == participant_id)
-    return {**field_values(state, participant.fields, 'participant'),
+    fields = field_values(state, participant.fields, 'participant')
+    record_defined = any(field.id == 'record' and field.target == 'participant'
+                         and field.type == 'text' and field.public
+                         for field in state.event.sport_profile.fields) if state.event.sport_profile else False
+    if record_defined and any(isinstance(participant.fields.get(key), int) for key in BOUT_COUNTS):
+        fields.pop('record', None)
+        if all(isinstance(fields.get(key), int) for key in BOUT_COUNTS) and not bout_total_mismatch(fields):
+            fields['record'] = '-'.join(str(fields[key]) for key in BOUT_COUNTS[1:])
+    return {**fields,
             **field_values(state, match.participant_fields.get(participant_id, {}), 'match_participant')}
 
 
@@ -201,6 +217,8 @@ def schedule_view(state):
             fields=field_values(state, match.fields, 'match'),
             officials=officials_view(state, match, settings),
             result=result_view(state, match)))
+        if match.fields.get('time_status') == 'event_start_placeholder':
+            result['matches'][-1]['time_confirmed'] = False
     return result
 
 
@@ -366,6 +384,7 @@ class Service:
     def view(self):
         result = snapshot(self.state)
         result['live'] = self.live()
+        result['bout_record_warnings'] = [p.id for p in self.state.participants if bout_total_mismatch(p.fields)]
         return result
 
     def live(self):

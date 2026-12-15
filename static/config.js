@@ -1,5 +1,5 @@
 import { t, roleText, errorText } from './i18n.js';
-import { $, escape as e, Connection, uuid, message } from './common.js';
+import { $, escape as e, Connection, uuid, matchDateTime, matchOrder, message } from './common.js';
 import { csrfHeaders } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
 const definitions = {
@@ -10,6 +10,9 @@ const definitions = {
   matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
 };
 let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
+let matchParticipantFields = new Map();
+const boutCounts = ['total_bouts', 'wins', 'losses', 'draws'];
+const boutTotalWarning = 'Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.';
 const app = new Connection(render);
 function selectOptions(kind, state) {
   return '<option value="">'+(kind === 'people' ? t('Noch offen') : t('Bitte wählen'))+'</option>' + (kind === 'people' ? state.participants : state.play_areas).map(i => `<option value="${e(i.id)}">${e(i.name || i.label)}</option>`).join('');
@@ -21,9 +24,11 @@ function fieldLabel(field) {
 }
 function fieldInput(field, name, value) {
   const id = `field-${name.replaceAll(':','-')}`;
+  const count = field.target === 'participant' && field.type === 'number' && boutCounts.includes(field.id);
+  const constraints = count ? 'min="0" step="1"' : field.type === 'number' ? 'step="any"' : 'maxlength="200"';
   const input = field.type === 'choice'
     ? `<select id="${id}" name="${e(name)}"><option value="">—</option>${field.options.map(o => `<option value="${e(o.id)}" ${o.id === value ? 'selected' : ''}>${e(roleText(o))}</option>`).join('')}</select>`
-    : `<input id="${id}" name="${e(name)}" type="${{number:'number',date:'date'}[field.type] || 'text'}" ${field.type === 'number' ? 'step="any"' : 'maxlength="200"'} value="${e(value ?? '')}">`;
+    : `<input id="${id}" name="${e(name)}" type="${{number:'number',date:'date'}[field.type] || 'text'}" ${constraints} value="${e(value ?? '')}">`;
   return `<div><label for="${id}">${e(fieldLabel(field))}</label>${input}</div>`;
 }
 function readFields(form, prefix, state, target) {
@@ -34,13 +39,33 @@ function readFields(form, prefix, state, target) {
   }
   return values;
 }
+function slotLabel(state, slot) {
+  return roleText(state.event?.sport_profile?.roles?.[`participant_${slot}`])
+    || t(slot === 1 ? 'Teilnehmer 1' : 'Teilnehmer 2');
+}
+function showMatchParticipantFields(form, state) {
+  $('#participant-fields').innerHTML = [1,2].flatMap(slot => {
+    const pid = form.elements.namedItem(`participant_${slot}`).value;
+    if (!pid) return [];
+    return profileFields(state, 'match_participant').map(field => {
+      const input = fieldInput(field, `participant_field:${slot}:${field.id}`, matchParticipantFields.get(pid)?.[field.id]);
+      return input.replace('</label>', ` · ${e(slotLabel(state, slot))}</label>`);
+    });
+  }).join('');
+}
+function matchListLabel(state, match) {
+  const names = [1,2].map(slot => state.participants.find(p => p.id === match[`participant_${slot}`])?.name
+    || match[`placeholder_${slot}`]);
+  return `${matchDateTime(match)} · ${names.join(' – ')}`;
+}
 function render(state) {
   renderProfiles(app, state);
   if (selectionToken !== state.selection_token) {
     if (document.querySelector('form[data-dirty]')) message(t('Veranstaltung wurde gewechselt. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; selectionToken = state.selection_token; showCsv(null);
   }
-  const signature = JSON.stringify(state.event?.sport_profile ? [state.event.sport_profile.fields, state.event.sport_profile.official_roles] : null);
+  const profile = state.event?.sport_profile;
+  const signature = JSON.stringify(profile ? [profile.fields, profile.official_roles, profile.roles] : null);
   if (signature !== fieldSignature) {
     if (initialized && document.querySelector('form[data-dirty]')) message(t('Profilfelder wurden geändert. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; fieldSignature = signature;
@@ -67,7 +92,16 @@ function render(state) {
       if (kind === 'event') fill(kind, state.event, state);
       else fill(kind, state[def.key].find(item => item.id === form.elements.namedItem('id').value), state);
     }
-    if (def.key) $(`#list-${kind}`).innerHTML = state[def.key].map(i => `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${(kind === 'matches' && i.status !== 'scheduled') || locked[kind]?.has(i.id) ? 'disabled' : ''}>${i.order ? '#' + e(i.order) + ' · ' : ''}${e(i.name || i.label || `${i.date} ${i.time.slice(0,5)} · ${i.round || i.id}`)}${i.status ? ' · ' + e(t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status])) : ''}</button>`).join('');
+    if (def.key) {
+      const items = kind === 'matches' ? [...state.matches].sort(matchOrder) : state[def.key];
+      $(`#list-${kind}`).innerHTML = items.map(i => {
+        const label = kind === 'matches' ? matchListLabel(state, i) : i.name || i.label;
+        const status = i.status ? ' · ' + t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status]) : '';
+        const warning = kind === 'participants' && state.bout_record_warnings?.includes(i.id) ? ' · ' + t('Kampfstatistik prüfen') : '';
+        const disabled = (kind === 'matches' && i.status !== 'scheduled') || locked[kind]?.has(i.id);
+        return `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${disabled ? 'disabled' : ''}>${e(label + status + warning)}</button>`;
+      }).join('');
+    }
   }
 }
 function fill(kind, item, state = app.state) {
@@ -77,13 +111,12 @@ function fill(kind, item, state = app.state) {
   form.elements.namedItem('id').value = item?.id || uuid();
   const target = definitions[kind].target;
   if (target) $(`#fields-${kind}`).innerHTML = profileFields(state, target).map(field => fieldInput(field, 'field:' + field.id, item?.fields?.[field.id])).join('');
+  if (kind === 'participants' && state.bout_record_warnings?.includes(item?.id)) {
+    $('#fields-participants').insertAdjacentHTML('beforeend', `<p class="security-warning">${e(t(boutTotalWarning))}</p>`);
+  }
   if (kind === 'matches') {
     const officials = item?.officials || [], roles = state.event?.sport_profile?.official_roles || [];
-    // Kampfbezogene Werte gehören zum geplanten Teilnehmer 1 bzw. 2, nicht zur Bildschirmseite.
-    $('#participant-fields').innerHTML = [1,2].flatMap(slot => profileFields(state, 'match_participant').map(field => {
-      const html = fieldInput(field, `participant_field:${slot}:${field.id}`, item?.participant_fields?.[item?.[`participant_${slot}`]]?.[field.id]);
-      return html.replace('</label>', ` · ${t(slot === 1 ? 'Teilnehmer 1' : 'Teilnehmer 2')}</label>`);
-    })).join('');
+    matchParticipantFields = new Map(Object.entries(item?.participant_fields ?? {}));
     // Imported assignments beyond three slots must remain visible and editable.
     $('#official-slots').innerHTML = Array.from({length:Math.max(3,officials.length)}, (_, index) => {
       const options = `<option value="">${t("Nicht besetzt")}</option>` + state.referees.map(referee => `<option value="${e(referee.id)}" ${referee.id === officials[index] ? 'selected' : ''}>${e(referee.name)}${referee.country_code ? ' (' + e(referee.country_code) + ')' : ''}</option>`).join('');
@@ -98,8 +131,26 @@ function fill(kind, item, state = app.state) {
     if (type === 'checkbox') input.checked = !!item?.[key];
     else input.value = item?.[key] ?? (key === 'score_label' ? t('Score') : '');
   }
+  if (kind === 'matches') {
+    for (const slot of [1,2]) {
+      form.querySelector(`label[for="matches-participant_${slot}"]`).textContent = slotLabel(state, slot);
+    }
+    showMatchParticipantFields(form, state);
+  }
 }
-$('#forms').addEventListener('input', event => { const form = event.target.closest('form'); if (form) form.dataset.dirty = 'true'; });
+$('#forms').addEventListener('input', event => {
+  const form = event.target.closest('form');
+  if (!form) return;
+  form.dataset.dirty = 'true';
+  if (form.dataset.kind !== 'matches') return;
+  const state = app.state, name = event.target.name;
+  if (name === 'participant_1' || name === 'participant_2') showMatchParticipantFields(form, state);
+  if (name?.startsWith('participant_field:')) {
+    const slot = name.split(':')[1];
+    const pid = form.elements.namedItem(`participant_${slot}`).value;
+    matchParticipantFields.set(pid, readFields(form, `participant_field:${slot}:`, state, 'match_participant'));
+  }
+});
 $('#forms').addEventListener('click', event => {
   const target = event.target.closest('button'); if (!target) return;
   if (target.dataset.new) fill(target.dataset.new,target.dataset.new === 'event' ? app.state.event : null);
@@ -133,7 +184,12 @@ $('#forms').addEventListener('submit', async event => {
     }
   }
   const success = await app.send(`config/${kind}`,{data},Number(form.dataset.revision),{event_id:form.dataset.eventId,selection_token:form.dataset.selectionToken});
-  if (success) { fill(kind,kind === 'event' ? app.state.event : null); render(app.state); app.controls(); message(t('Gespeichert.')); }
+  if (success) {
+    const needsCorrection = kind === 'participants' && app.state.bout_record_warnings?.includes(data.id);
+    const saved = needsCorrection ? app.state.participants.find(p => p.id === data.id) : null;
+    fill(kind, kind === 'event' ? app.state.event : saved);
+    render(app.state); app.controls(); message(t('Gespeichert.'));
+  }
   else if (Number(form.dataset.revision) !== app.state.revision) message(t('Daten wurden zwischenzeitlich geändert. Eintrag erneut aus der Liste laden, Änderungen prüfen und speichern.'));
 });
 
@@ -149,6 +205,7 @@ function showCsv(upload) {
   } else {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
     box.innerHTML = title + `<p>${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')} · ${report.unchanged} ${t('unverändert')}</p>`
+      + (report.warnings?.length ? `<ul class="security-warning">${report.warnings.map(w => `<li>${line(w)} · ${e(w.id)} · ${e(t(w.message))}</li>`).join('')}</ul>` : '')
       + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p><ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>` : '')
       + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '')
       + (report.created.length || report.changed.length ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;

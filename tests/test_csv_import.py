@@ -80,6 +80,20 @@ class CsvImportTest(unittest.TestCase):
         self.load('participants', self.example('boxen-teilnehmer.csv'))
         self.load('matches', self.example('boxen-kampfplan.csv'))
 
+    def test_bout_counts_import_warn_and_keep_blanks_separate_from_zero(self):
+        report, state = self.load('participants',
+                                  'id;name;total_bouts;wins;losses;draws\n'
+                                  'a;Beispiel A;7;4;2;0\nb;Beispiel B;0;;;\n')
+        self.assertEqual([(w['line'], w['id']) for w in report['warnings']], [(2, 'a')])
+        self.assertEqual(state['bout_record_warnings'], ['a'])
+        self.assertEqual(state['participants'][0]['fields']['draws'], 0)
+        self.assertEqual(state['participants'][1]['fields'], {'total_bouts': 0})
+        report, state = self.load('participants', 'id;total_bouts\na;6\n')
+        self.assertEqual((report['warnings'], state['bout_record_warnings']), ([], []))
+        for value in ('-1', '0,5'):
+            self.assertEqual(self.errors('participants', f'id;wins\na;{value}\n'),
+                             [(2, 'wins', 'Kampfstatistik benötigt nichtnegative ganze Zahlen.')])
+
     def test_boxing_lists_import_and_reimport_without_duplicates(self):
         report, _ = self.load('participants', self.example('boxen-teilnehmer.csv'))
         self.assertEqual([e['id'] for e in report['created']][:2], ['alex-muster', 'ben-beispiel'])
@@ -112,15 +126,16 @@ class CsvImportTest(unittest.TestCase):
         self.assertEqual(empty.headers['content-type'], 'text/csv; charset=utf-8')
         self.assertIn('attachment; filename="box-participants.csv"', empty.headers['content-disposition'])
         self.assertEqual(empty.text, '﻿id;name;short_name;country_code;club;logo_path;first_name;last_name;'
-                                     'nation_code;birth_date;height;reach;record;stance\r\n')
+                                     'nation_code;birth_date;height;reach;record;stance;birth_year;'
+                                     'total_bouts;wins;losses;draws\r\n')
         self.boxing_lists()
         matches = self.client.get('/api/v1/csv/matches').text
         header, first = matches.split('\r\n')[:2]
         self.assertIn(';official_1;official_role_1;official_2;official_role_2;weight_category;', header)
-        self.assertTrue(header.endswith(';weigh_in_1;weigh_in_2'))
+        self.assertTrue(header.endswith(';gender_category;time_status;weigh_in_1;weigh_in_2;planned_weight_1;planned_weight_2'))
         self.assertNotIn('age', header.split(';'))
         self.assertEqual(first, 'bout-01;1;2026-12-19;18:15;Ring;;;Vorkampf;;Alex Muster;Ben Beispiel;Noch offen;Noch offen;'
-                                'Chris Probe;referee;Fritzi Vorlage;judge;75 kg;75;max;Elite;3;180;60;74,2;74,8')
+                                'Chris Probe;referee;Fritzi Vorlage;judge;75 kg;75;max;Elite;3;180;60;;;74,2;74,8;;')
         for kind in ('participants', 'matches'):
             report = self.preview(kind, self.client.get('/api/v1/csv/' + kind).text)
             self.assertEqual((report['errors'], report['created'], report['changed']), ([], [], []))

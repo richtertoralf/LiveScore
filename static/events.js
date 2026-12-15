@@ -65,6 +65,11 @@ $('#import-file').addEventListener('change', async event => {
     const replace = data.collision && isAdmin() ? `<button data-action="replace-import" class="danger">${t('Bestehende Veranstaltung ersetzen')}</button>` : '';
     $('#import-preview').innerHTML = `<h2>${t("Diese Veranstaltung importieren?")}</h2><p><strong>${e(data.event.name)}</strong></p><p>${description(data.event)}</p><p>${data.participants} ${t("Teilnehmer")} · ${data.referees} ${t("Referees")} · ${data.play_areas} ${t("Play Areas")} · ${data.matches} ${t("Spiele")}</p><p>${data.collision ? t('Eine Veranstaltung mit dieser ID existiert bereits. Vorhandene Daten bleiben erhalten.') : t('Die Datei wird als eigene Veranstaltung gespeichert.')}</p><div class="stack"><button data-action="confirm-import" class="primary" data-as-new="${data.collision}">${data.collision ? t('Als neue Veranstaltung importieren') : t('Importieren')}</button>${replace}<button data-action="cancel-import">${t("Abbrechen")}</button></div>`;
     $('#import-preview').hidden = false; app.controls();
+    if (data.bout_record_warnings?.length) {
+      const label = t('Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.');
+      const names = data.bout_record_warnings.map(p => `<li>${e(p.name)} (${e(p.id)})</li>`).join('');
+      $('#import-preview .stack').insertAdjacentHTML('beforebegin', `<p class="security-warning">${e(label)}</p><ul>${names}</ul>`);
+    }
   } catch (error) { if (generation === uploadGeneration) message(t('Datei konnte nicht geprüft werden. Verbindung und JSON-Datei prüfen.')); }
 });
 $('#import-preview').addEventListener('click', async event => {

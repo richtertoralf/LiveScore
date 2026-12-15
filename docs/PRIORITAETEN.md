@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand: 12.12.2026, geprüft an `main` `10384d5` (`v0.3.1`). Betreiberpriorisierung.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand 15.12.2026.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -14,13 +14,13 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
 | 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | erledigt: Release 0.3.0 am 12.12. als `v0.3.0` auf `7a970ec` veröffentlicht, mit den Verwaltungsbefehlen aus Abschnitt 2; 0.2.4 nachträglich als Tag `v0.2.4` auf `9ed7d0c`; Einsatzstand für Döbeln ist 0.3.1 |
 
-Auf `main` vorhanden: Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste; Box-Felder und Ergebnisse kommen aus dem Box-Standardprofil. Die Abhängigkeiten zu anderen Repositories stehen in #29 und #33.
+Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste. Für die native Döbelner Datei enthält das Veranstaltungsprofil die vier optionalen Kampfzahlen, gemeldetes Gewicht und Wiegegewicht. Der Bedienablauf berücksichtigt Kampfnummern und Platzhalterzeiten. Details und Nachweise zum Feldeinsatz stehen in [#33](https://github.com/richtertoralf/LiveScore/issues/33), der Grafikteil in [GFX #306](https://github.com/richtertoralf/gfx-engine/issues/306).
 
 Abgrenzung: LiveScore führt keine Uhr und gibt keine Kampfzeit weiter ([Entscheidung](issues/issue-match-clock.md)). Runde und Status kommen aus LiveScore.
 
 Termine:
 
-- ab 13.12.: Die reale Meldeliste liegt vor. Sie wird nur lokal geprüft und nicht committet.
+- 15.12.: Die reale Meldeliste mit 22 Ansetzungen und 44 Teilnehmern wurde lokal vollständig im Browser importiert und geprüft. Die gemeinsame Grafikprobe bleibt offen.
 - 12.12.: Ende-zu-Ende-Probe mit der externen Grafik, für LiveScore ohne Befund. Die Grafik wiederholt sie mit ihrem nächsten Lauf auf `main`.
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
 

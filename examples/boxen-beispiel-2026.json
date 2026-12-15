@@ -441,6 +441,150 @@
               "label": "Hmotnost při vážení"
             }
           }
+        },
+        {
+          "id": "birth_year",
+          "target": "participant",
+          "type": "number",
+          "unit": "",
+          "public": false,
+          "translations": {
+            "de": {
+              "label": "Geburtsjahr"
+            },
+            "en": {
+              "label": "Year of birth"
+            },
+            "cs": {
+              "label": "Rok narození"
+            }
+          }
+        },
+        {
+          "id": "total_bouts",
+          "target": "participant",
+          "type": "number",
+          "unit": "",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Bisherige Kämpfe"
+            },
+            "en": {
+              "label": "Previous bouts"
+            },
+            "cs": {
+              "label": "Předchozí zápasy"
+            }
+          }
+        },
+        {
+          "id": "wins",
+          "target": "participant",
+          "type": "number",
+          "unit": "",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Siege"
+            },
+            "en": {
+              "label": "Wins"
+            },
+            "cs": {
+              "label": "Výhry"
+            }
+          }
+        },
+        {
+          "id": "losses",
+          "target": "participant",
+          "type": "number",
+          "unit": "",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Niederlagen"
+            },
+            "en": {
+              "label": "Losses"
+            },
+            "cs": {
+              "label": "Prohry"
+            }
+          }
+        },
+        {
+          "id": "draws",
+          "target": "participant",
+          "type": "number",
+          "unit": "",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Unentschieden"
+            },
+            "en": {
+              "label": "Draws"
+            },
+            "cs": {
+              "label": "Remízy"
+            }
+          }
+        },
+        {
+          "id": "gender_category",
+          "target": "match",
+          "type": "text",
+          "unit": "",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Geschlechtsklasse"
+            },
+            "en": {
+              "label": "Gender category"
+            },
+            "cs": {
+              "label": "Kategorie podle pohlaví"
+            }
+          }
+        },
+        {
+          "id": "planned_weight",
+          "target": "match_participant",
+          "type": "number",
+          "unit": "kg",
+          "public": true,
+          "translations": {
+            "de": {
+              "label": "Gemeldetes Gewicht"
+            },
+            "en": {
+              "label": "Declared weight"
+            },
+            "cs": {
+              "label": "Nahlášená hmotnost"
+            }
+          }
+        },
+        {
+          "id": "time_status",
+          "target": "match",
+          "type": "text",
+          "unit": "",
+          "public": false,
+          "translations": {
+            "de": {
+              "label": "Zeitstatus"
+            },
+            "en": {
+              "label": "Time status"
+            },
+            "cs": {
+              "label": "Stav času"
+            }
+          }
         }
       ],
       "result_methods": [

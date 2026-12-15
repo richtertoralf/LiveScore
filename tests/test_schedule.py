@@ -106,7 +106,9 @@ class ScheduleTest(unittest.TestCase):
         self.assertIn('2004-03-02', json.dumps(self.state()))
         # Alter freigeben: volle Jahre am ersten Veranstaltungstag, das Datum bleibt privat.
         profile = deepcopy(BOXING['event']['sport_profile'])
-        next(f for f in profile['fields'] if f['id'] == 'age')['public'] = True
+        for field in profile['fields']:
+            if field['id'] in {'age', 'birth_date', 'birth_year'}:
+                field['public'] = True
         self.request('config/sport-profile', data=dict(sport_profile=profile))
         schedule = self.schedule()
         bout = self.bout(schedule, 'bout-01')
@@ -115,6 +117,57 @@ class ScheduleTest(unittest.TestCase):
         self.assertNotIn('2004-03-02', json.dumps(schedule))
         self.assertIn('age', [f['id'] for f in schedule['sport_profile']['fields']])
         self.assertNotIn('birth_date', [f['id'] for f in schedule['sport_profile']['fields']])
+        self.assertNotIn('birth_year', [f['id'] for f in schedule['sport_profile']['fields']])
+
+    def test_bout_counts_and_weight_follow_participants_in_both_public_apis(self):
+        red, blue = deepcopy(BOXING['participants'][:2])
+        red['fields'].update(total_bouts=7, wins=5, losses=2, draws=0, birth_year=2004, record='99-0-0')
+        blue['fields'].update(total_bouts=0, record='99-0-0')
+        for participant in (red, blue):
+            self.request('config/participants', data=participant)
+        bout = deepcopy(BOXING['matches'][0])
+        bout['fields'].update(time_status='event_start_placeholder', gender_category='W')
+        bout['participant_fields'][red['id']]['planned_weight'] = 75
+        self.request('config/matches', data=bout)
+        self.start(side_l=blue['id'], side_r=red['id'])
+        scheduled = self.bout(self.schedule(), bout['id'])
+        self.assertEqual((scheduled['time'], scheduled['time_confirmed']), (bout['time'], False))
+        self.assertEqual(scheduled['fields']['gender_category'], 'W')
+        self.assertNotIn('time_status', scheduled['fields'])
+        self.assertNotIn('time_confirmed', self.bout(self.schedule(), 'bout-02'))
+        live = self.live()
+        for participant, side in (('participant_1', 'right'), ('participant_2', 'left')):
+            self.assertEqual(scheduled[participant]['fields'], live[side]['fields'])
+        full = live['right']['fields']
+        self.assertEqual([full[k] for k in ('total_bouts', 'wins', 'losses', 'draws', 'record')], [7, 5, 2, 0, '5-2-0'])
+        self.assertEqual((full['planned_weight'], full['weigh_in']), (75, 74.2))
+        self.assertNotIn('birth_year', full)
+        partial = live['left']['fields']
+        self.assertEqual(partial['total_bouts'], 0)
+        self.assertTrue({'wins', 'losses', 'draws', 'record', 'planned_weight'}.isdisjoint(partial))
+        self.action('switch-sides')
+        self.assertEqual(self.live()['left']['fields'], full)
+
+    def test_mismatched_stats_are_flagged_and_can_be_corrected(self):
+        participant = deepcopy(BOXING['participants'][0])
+        participant['fields'].update(total_bouts=8, wins=5, losses=2, draws=0)
+        pid = participant['id']
+        data = deepcopy(BOXING)
+        data['participants'][0] = participant
+        preview = self.client.post('/api/v1/event-catalog/import/preview', json=dict(json_text=json.dumps(data))).json()
+        self.assertEqual(preview['bout_record_warnings'], [dict(id=pid, name=participant['name'])])
+        state = self.request('config/participants', data=participant)
+        self.assertEqual(state['bout_record_warnings'], [pid])
+        public = self.bout(self.schedule(), 'bout-01')['participant_1']['fields']
+        self.assertEqual(public['total_bouts'], 8)
+        self.assertNotIn('record', public)
+        for invalid in (-1, 1.5, '7', True):
+            self.request('config/participants', status=422, data=dict(
+                participant, fields=dict(participant['fields'], total_bouts=invalid)))
+        participant['fields']['total_bouts'] = 7
+        state = self.request('config/participants', data=participant)
+        self.assertEqual(state['bout_record_warnings'], [])
+        self.assertEqual(self.bout(self.schedule(), 'bout-01')['participant_1']['fields']['record'], '5-2-0')
 
     def test_live_values_follow_the_participant_after_side_switch(self):
         self.start(side_l='ben-beispiel', side_r='alex-muster')

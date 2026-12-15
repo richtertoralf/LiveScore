@@ -97,6 +97,9 @@ und Blindenfußball liegen unter `examples/csv/`.
 
 ### Kampfplan am Wiegetag
 
+Name, Ort, Datum und der hinterlegte Logo-Verweis sind öffentlich. Als Logo
+eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
+
 1. Als Admin die native LiveScore-JSON-Datei unter **Veranstaltungen → JSON
    importieren** prüfen, übernehmen und auswählen. Das in der Datei enthaltene
    Sportprofil mit seinen Feldern bleibt dabei erhalten. Den vorläufigen

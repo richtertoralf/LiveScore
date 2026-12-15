@@ -85,7 +85,6 @@ function render(state) {
     editPairing = false; selectionToken = state.selection_token;
     $('#finish-dialog').close(); $('#reopen-dialog').close(); $('#period-dialog').close(); $('#reset-dialog').close();
   }
-  $('#event-name').textContent = state.event?.name || t('Veranstaltung noch nicht eingerichtet');
   const match = state.matches.find(m => m.id === state.active_match_id);
   const upcoming = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort(matchOrder);
   if ($('#finish-dialog').open && state.revision !== finishRevision) {
@@ -110,7 +109,10 @@ function render(state) {
     const section = profileText(profile, 'period_label');
     const pause = profileText(profile, 'break_label');
     const status = match.intermission ? pause : {scheduled:t('NÄCHSTES SPIEL'),ready:t('BEREIT'),live:t('LIVE'),finished:t('BEENDET')}[state.live.status];
-    html += `<div class="panel"><span class="status ${match.intermission ? 'intermission' : state.live.status}">${e(status)}</span>${profile?.show_details === false ? '' : `<p class="muted">${matchInfo(state,match)}</p>`}`;
+    html += `<div class="panel" id="current-match">
+      <div class="match-heading"><span class="status ${match.intermission ? 'intermission' : state.live.status}">${e(status)}</span>
+      ${match.order ? `<strong class="match-number">#${e(match.order)}</strong>` : ''}</div>
+      ${profile?.show_details === false ? '' : `<p class="muted">${matchInfo(state, {...match, order:null})}</p>`}`;
     if (profileText(profile,'hint')) html += `<p class="profile-hint muted">${e(profileText(profile,'hint'))}</p>`;
     if (profile) html += `<p id="period-label">${e(periodText(match.period,section))}${match.intermission ? ` · <strong id="intermission-label">${e(pause)}</strong>` : ''} · ${profile.periods} ${t("Abschnitte")}</p>`;
     if (match.status === 'scheduled') {

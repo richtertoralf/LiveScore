@@ -1427,9 +1427,9 @@ Optionen der Auslage und der Art der Grenze; WB führt dafür „Under (Max limi
 | `time_status` | match | text | | nein | `event_start_placeholder` markiert eine Platzhalterzeit und ergibt im öffentlichen Spielplan `time_confirmed: false`. |
 
 Die vier Kampfzahlen vor dem Kampf sind optionale, nichtnegative ganze Zahlen.
-`0` ist ein erfasster Wert. Fehlt etwa die Aufteilung, kann die Graphik
-`fields: {"total_bouts": 15}` erhalten. Sie darf daraus keine Siege ableiten oder
-die fehlenden Einzelwerte mit Null auffüllen. LiveScore veröffentlicht `record`
+`0` ist ein erfasster Wert. Bei `"fields": {"total_bouts": 15}` ist ausschließlich
+die Gesamtzahl bekannt. Siege, Niederlagen und Unentschieden bleiben unbekannt
+und werden in der Grafik ausgelassen oder als Strich angezeigt. LiveScore veröffentlicht `record`
 bei strukturierten Angaben nur aus einer vollständigen, öffentlichen und stimmigen
 Bilanz, sofern das öffentliche Textfeld dafür definiert ist. Ohne strukturierte
 Angaben bleibt ein vorhandener `record` unverändert lesbar. Stimmen Gesamtzahl

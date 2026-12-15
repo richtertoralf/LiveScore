@@ -68,6 +68,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
         match_id = f'test-bout-{number}'
         await click(operator, f'#next-match [data-action=start-planned][data-id="{match_id}"]')
         await expect(operator.locator('#name-L')).to_have_text(f'Test Rot {number}')
+        await expect(operator.locator('#current-match .match-number')).to_have_text(f'#{24 if number == 2 else number}')
         if number == 1:
             await expect(commentator.locator('#briefing-current')).to_contain_text('Test Rot 1')
             await operator.locator('#next-match a').click()

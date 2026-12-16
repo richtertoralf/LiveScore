@@ -1,5 +1,5 @@
 """Profilbibliothek und Anzeigevokabular; keine Wettkampfregeln."""
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from .models import Choice, Count, CounterDefinition, FieldDefinition, ID, Model, ProfileRole, SportProfile
 
@@ -196,13 +196,29 @@ def boxing_fields():
     ]
 
 
+# Listen eines Standardprofils, deren neue Einträge eine spätere Version einmal ergänzt, mit Markerpräfix.
+# Felder tragen kein Präfix: So schrieb es die erste Version dieser Ergänzung.
+UPGRADED = (('fields', ''), ('result_methods', 'result_methods--'), ('official_roles', 'official_roles--'))
+
+
+def position(items, standard, index):
+    """Platz für standard[index]: hinter dem letzten vorhandenen Vorgänger, sonst vor dem ersten Nachfolger."""
+    ids = [item.id for item in items]
+    before = [ids.index(item.id) + 1 for item in standard[:index] if item.id in ids]
+    after = [ids.index(item.id) for item in standard[index + 1:] if item.id in ids]
+    return max(before) if before else min(after) if after else len(ids)
+
+
 def provision_profiles(path, added=None):
     """Atomically add uninstalled defaults, preserving IDs, edits and deliberate deletions.
 
-    Ein schon installiertes Standardprofil erhält neue Standardfelder, je Feld genau einmal und hinter seinem
-    Standard-Vorgänger; vorhandene Felder bleiben, wie sie sind, und ein danach bewusst entferntes Feld bleibt entfernt. Bereitgestellte Felder stehen
-    als „Profil-ID--Feld-ID“ in bundled_profiles; ältere Versionen lesen diese Einträge unverändert mit.
-    Ergänzte Felder kommen als „Profil-ID: Feld-ID“ in die Liste added, falls angegeben."""
+    Ein schon installiertes Standardprofil erhält neue Standardfelder, Ergebnisarten und Funktionen, je Eintrag
+    genau einmal und an seiner Standardposition. Vorhandene Einträge und Texte bleiben, wie sie sind; ein danach
+    bewusst entfernter Eintrag bleibt entfernt. Bereitgestellte Einträge stehen als „Profil-ID--Feld-ID“ bzw.
+    „Profil-ID--result_methods--ID“ und „Profil-ID--official_roles--ID“ in bundled_profiles; ältere Versionen
+    lesen diese Einträge unverändert mit. Passt ein Eintrag nicht zu einem angepassten Profil, etwa ein
+    berechnetes Feld ohne seine Quelle, bleibt er weg. Ergänzte Einträge kommen als (Profil-ID, Liste, ID)
+    in die Liste added, falls angegeben."""
     if path.is_symlink():
         raise ValueError('Profilbibliothek darf kein symbolischer Link sein.')
     library = ProfileLibrary.model_validate_json(path.read_text(encoding='utf-8')) if path.exists() else ProfileLibrary()
@@ -216,18 +232,25 @@ def provision_profiles(path, added=None):
             library.bundled_profiles.append(entry.id)
             changed = True
         current = next((p for p in library.profiles if p.id == entry.id), None)
-        for index, field in enumerate(entry.profile.fields):
-            marker = f'{entry.id}--{field.id}'
-            if marker in installed:
-                continue
-            ids = [f.id for f in current.profile.fields] if current else []
-            if current and field.id not in ids:
-                before = [ids.index(f.id) + 1 for f in entry.profile.fields[:index] if f.id in ids]
-                current.profile.fields.insert(max(before, default=len(ids)), field.model_copy(deep=True))
-                if added is not None:
-                    added.append(f'{entry.id}: {field.id}')
-            library.bundled_profiles.append(marker)
-            changed = True
+        for key, prefix in UPGRADED:
+            standard = getattr(entry.profile, key)
+            for index, item in enumerate(standard):
+                marker = f'{entry.id}--{prefix}{item.id}'
+                if marker in installed:
+                    continue
+                items = getattr(current.profile, key) if current else []
+                if current and all(i.id != item.id for i in items):
+                    place = position(items, standard, index)
+                    items.insert(place, item.model_copy(deep=True))
+                    try:
+                        SportProfile.model_validate(current.profile.model_dump())
+                    except ValidationError:
+                        items.pop(place)
+                        continue
+                    if added is not None:
+                        added.append((entry.id, key, item.id))
+                library.bundled_profiles.append(marker)
+                changed = True
     if changed:
         library.revision += 1
         save_library(path, library)

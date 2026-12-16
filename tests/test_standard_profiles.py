@@ -3,6 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -66,7 +68,7 @@ class ProvisionTest(unittest.TestCase):
             save_library(path,old)
             added=[]
             upgraded=next(p for p in provision_profiles(path, added).profiles if p.id == 'standard-boxing').profile
-            self.assertEqual(added, [f'standard-boxing: {f}' for f in new])
+            self.assertEqual(added, [('standard-boxing', 'fields', f) for f in new])
             expected=next(p for p in standard_profiles() if p.id == 'standard-boxing').profile
             self.assertEqual([f.id for f in upgraded.fields], [f.id for f in expected.fields])
             self.assertEqual(upgraded.fields[0].translations['de'].label, 'Vorname (eigene Bezeichnung)')
@@ -78,6 +80,47 @@ class ProvisionTest(unittest.TestCase):
             edited=path.read_bytes()
             provision_profiles(path)
             self.assertEqual(path.read_bytes(),edited)
+
+    def test_library_from_0_2_gets_boxing_fields_result_methods_and_roles(self):
+        """Bibliothek aus 0.2.x: Boxprofil ohne Felder, Ergebnisarten und Funktionen; danach wie ausgeliefert."""
+        with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:
+            path=Path(directory)/'sport-profiles.json'
+            old=ProfileLibrary(profiles=standard_profiles(), bundled_profiles=[p.id for p in standard_profiles()])
+            boxing=next(p for p in old.profiles if p.id == 'standard-boxing').profile
+            boxing.fields, boxing.result_methods, boxing.official_roles = [], [], []
+            save_library(path,old)
+            added=[]
+            library=provision_profiles(path, added)
+            expected={p.id: p.profile for p in standard_profiles()}
+            self.assertEqual({p.id: p.profile for p in library.profiles}, expected)
+            self.assertEqual({(key, len([a for a in added if a[1] == key])) for key in ('fields', 'result_methods', 'official_roles')},
+                             {('fields', len(expected['standard-boxing'].fields)),
+                              ('result_methods', len(expected['standard-boxing'].result_methods)),
+                              ('official_roles', len(expected['standard-boxing'].official_roles))})
+            self.assertEqual({a[0] for a in added}, {'standard-boxing'})
+            # Die Upgrade-Ausgabe fasst je Profil zusammen.
+            config=Path(directory)/'server.yml'
+            config.write_text('bind_host: 127.0.0.1\nport: 8765\ndata_dir: data\nauth:\n  enabled: false\n')
+            (Path(directory)/'data').mkdir()
+            path.replace(Path(directory)/'data/sport-profiles.json')
+            save_library(Path(directory)/'data/sport-profiles.json',old)
+            output=subprocess.run([sys.executable,'-m','livescore.bootstrap','--config',str(config),'--profiles'],
+                                  cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
+            self.assertEqual(output,'Standardprofile bereitgestellt. Ergänzt: standard-boxing: 25 Felder, 8 Ergebnisarten, 2 Funktionen.')
+
+    def test_standard_entry_that_does_not_fit_an_edited_profile_is_left_out(self):
+        """Das Alter braucht sein Geburtsdatum; fehlt es bewusst, bleibt das Alter weg und der Rest kommt."""
+        with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:
+            path=Path(directory)/'sport-profiles.json'
+            old=ProfileLibrary(profiles=standard_profiles(), bundled_profiles=[p.id for p in standard_profiles()]
+                               + ['standard-boxing--birth_date'])
+            boxing=next(p for p in old.profiles if p.id == 'standard-boxing').profile
+            boxing.fields=[f for f in boxing.fields if f.id not in ('birth_date', 'age', 'height')]
+            save_library(path,old)
+            library=provision_profiles(path)
+            fields=[f.id for f in next(p for p in library.profiles if p.id == 'standard-boxing').profile.fields]
+            self.assertNotIn('age',fields); self.assertNotIn('birth_date',fields); self.assertIn('height',fields)
+            self.assertNotIn('standard-boxing--age',library.bundled_profiles)
 
     def test_atomic_failures_and_invalid_library_preserve_existing_bytes(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:

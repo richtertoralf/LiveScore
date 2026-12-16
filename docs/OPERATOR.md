@@ -153,8 +153,8 @@ Was für beide gilt:
   hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
   unter **Konfiguration → Sportprofil** das passende Bibliotheksprofil wählen und
   **Für Veranstaltung übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
-  ergänzen. Ein Upgrade ergänzt neue Standardfelder in der Bibliothek, nicht in
-  bestehenden Veranstaltungen.
+  ergänzen. Ein Upgrade ergänzt neue Standardfelder, Ergebnisarten und Funktionen in
+  der Bibliothek, nicht in bestehenden Veranstaltungen.
 - Begonnene und beendete Spiele, Scores und Ergebnisse ändert ein Import nicht.
   Während ein Spiel läuft, bleiben seine Teilnehmer und Officials gesperrt.
 - Alle importierten Werte lassen sich danach im Browser korrigieren; Paarungen lassen

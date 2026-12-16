@@ -61,7 +61,8 @@ p {
   background:#251e17;
   font-size:.85rem;
   line-height:1.2;
-  height:2.4em;
+  /* zwei Zeilen zuzüglich Innenabstand (border-box) */
+  height:calc(2.4em + 8px);
   overflow:auto;
 }
 #message:empty {
@@ -432,7 +433,7 @@ button.quiet { background:transparent; border-color:#3a506a; color:#b5cce2; font
   header { padding:4px 12px 0; }
   main { padding:4px 12px 16px; }
   .event-nav { padding:2px 0; margin-bottom:4px; font-size:.85rem; }
-  #message { height:2.2em; font-size:.8rem; padding:2px 8px; margin-bottom:4px; }
+  #message { height:calc(2.4em + 4px); font-size:.8rem; padding:2px 8px; margin-bottom:4px; }
   #current-match { padding:10px 12px; }
   .match-body { grid-template-columns:minmax(0,1fr) minmax(12rem,17rem); margin-top:.4rem; }
   .status { padding:4px 10px; }
@@ -510,3 +511,15 @@ header { justify-content:flex-start; }
 header #languages { margin-left:auto; }
 body.briefing .summary-name { font-size:1.25rem; }
 .briefing-result { color:#72deb6; font-weight:700; }
+
+/* Konfiguration: Sprungleiste zu den Bereichen; häufige Bereiche stehen vorn und sind aufgeklappt. */
+.section-nav { display:flex; flex-wrap:wrap; gap:6px 8px; margin:.25rem 0 .5rem; }
+.section-nav a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; border:1px solid #2f4560; border-radius:8px; text-decoration:none; }
+.section-nav a:hover, .section-nav a:focus-visible { border-color:#72deb6; }
+#forms > details, #profile-management > details, #csv-import { scroll-margin-top:8px; }
+.download-links { display:flex; flex-wrap:wrap; gap:0 1.25rem; align-items:center; }
+.download-links a { display:inline-flex; align-items:center; min-height:44px; }
+#csv-import h3 { margin:1rem 0 .25rem; }
+#csv-preview h4 { margin:.75rem 0 .25rem; }
+/* Die längste Meldung (Verbindungsabbruch, 115 Zeichen) braucht im Hochformat drei Zeilen; die Höhe bleibt fest. */
+@media(max-width:600px) { #message { height:calc(3.6em + 8px); } }

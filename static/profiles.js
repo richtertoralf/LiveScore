@@ -59,12 +59,18 @@ function profileValues() {
       ${(field.options || []).map((option,o) => `<div data-option-id="${e(option.id)}"><h4>${e(option.id)}</h4>${languageInputs(choiceLabels(option),[['label','Bezeichnung',true]],`field-${index}-option-${o}`)}</div>`).join('')}</article>`).join('')}</div>
     ${choices('result_methods','Siegarten')}${choices('official_roles','Funktionen der Officials')}`;
 }
+// Der Bereich wird bei jeder Änderung neu aufgebaut; aufgeklappt bleibt, was der Bediener aufgeklappt hat.
+// Ohne Veranstaltung ist die Bibliothek der einzige Inhalt der Seite.
+function expanded(state) {
+  const current = $('#profile-management > details');
+  return current ? current.open : !state.active_event_id || location.hash === '#profile-management';
+}
 function editor(app) {
   const state = app.state;
   const used = state.matches.some(m => m.status !== 'scheduled');
   const structureLocked = source === 'event' && used;
   const selectedEntry = library?.profiles.find(p => 'library:'+p.id === source);
-  $('#profile-management').innerHTML = `<details open><summary>${t('Sportprofile')}</summary>
+  $('#profile-management').innerHTML = `<details ${expanded(state) ? 'open' : ''}><summary>${t('Sportprofile')}</summary>
     <p class="muted">${t('Die Bibliothek ist unabhängig von Veranstaltungen. Beim Übernehmen wird eine eigene Kopie gespeichert.')}</p>
     <label for="profile-source">${t('Profil auswählen')}</label><select id="profile-source">
       ${state.event ? `<option value="event">${t('Profil dieser Veranstaltung')}</option>` : ''}
@@ -156,7 +162,7 @@ async function fetchLibrary() {
 }
 export function renderProfiles(app, state) {
   if (!isAdmin()) {
-    $('#profile-management').innerHTML = `<details><summary>${t('Sportprofil dieser Veranstaltung')}</summary><p>${e(profileText(state.live.sport_profile,'name') || t('Ohne Sportprofil'))}</p><p>${t('Sportprofile verwaltet der Administrator.')}</p></details>`;
+    $('#profile-management').innerHTML = `<details ${expanded(state) ? 'open' : ''}><summary>${t('Sportprofil dieser Veranstaltung')}</summary><p>${e(profileText(state.live.sport_profile,'name') || t('Ohne Sportprofil'))}</p><p>${t('Sportprofile verwaltet der Administrator.')}</p></details>`;
     return;
   }
   const changedEvent = selection !== state.selection_token;

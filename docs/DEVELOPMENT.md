@@ -123,13 +123,15 @@ liefern und Korrekturen über Formular und CSV beide Leseantworten erreichen.
 breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,
 importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
 Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er
-andere Teilnehmer und liest den Kampfplan erneut ein.
+andere Teilnehmer und liest den Kampfplan erneut ein. Danach lädt er die Arbeitsmappe mit
+aktuellem Stand, ändert einen Verein, liest sie nach der Vorschau je Blatt wieder ein und
+sieht bei einer Formel im Datenblatt den Fehler mit Blatt und Zelle.
 
 `browser_layout_smoke.py` prüft die Oberflächen in sieben Auflösungen: 390 × 844
 hoch und quer, 768 × 1024, 1024 × 768, 1366 × 768, 1920 × 1080 und 3840 × 2160.
 Geprüft werden Boxen in vier Zuständen, Blindenfußball mit Score und Teamfouls sowie
 Showdown mit Sätzen. Die wesentlichen Bedienknöpfe müssen ohne Scrollen sichtbar
-sein. Keine Seite darf horizontal scrollen, und in DE darf kein englischer oder
+sein, und die längste Meldung der Bedienung muss vollständig in ihr Feld fester Höhe passen. Keine Seite darf horizontal scrollen, und in DE darf kein englischer oder
 tschechischer Profiltext erscheinen. Mit `--screenshots VERZEICHNIS` entstehen
 Bildschirmfotos je Seite, Zustand und Auflösung. `--report` meldet Abweichungen,
 ohne fehlzuschlagen.

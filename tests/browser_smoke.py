@@ -60,6 +60,9 @@ async def run(executable):
 
                 async def form(kind, fields):
                     target = page_a.locator(f'form[data-kind="{kind}"]')
+                    # Seltene Bereiche sind zugeklappt; der Bediener öffnet sie über die Sprungleiste.
+                    if not await page_a.locator(f'#section-{kind}').evaluate('details => details.open'):
+                        await page_a.locator(f'.section-nav a[href="#section-{kind}"]').click()
                     for key,value in fields.items():
                         control = target.locator(f'[name="{key}"]')
                         if await control.evaluate('(node) => node.tagName') == 'SELECT':
@@ -126,7 +129,7 @@ async def run(executable):
                 await expect(page_b.locator('#active-event-name')).to_have_text('Browser Cup')
                 await expect(page_a.locator('#active-event-name')).to_have_text('Browser Cup')
                 # Open config draft must be discarded when another browser switches.
-                await page_b.goto(url+'/config')
+                await page_b.goto(url+'/config'); await page_b.locator('.section-nav a[href="#section-event"]').click()
                 await page_b.locator('#event-name').fill('Ungespeicherter alter Entwurf')
                 await choose(event_b)
                 await expect(page_b.locator('#event-name')).to_have_value('13th Cup of Central Europe Cities 2026')

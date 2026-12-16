@@ -141,7 +141,7 @@ async def run(executable):
                 download=await exported.value
                 await download.save_as(directory/'operator-export.json')
                 assert len(json.loads((directory/'operator-export.json').read_text())['matches'])==14
-                await a.goto(url+'/config')
+                await a.goto(url+'/config'); await a.locator('.section-nav a[href="#section-event"]').click()
                 await a.locator('#event-name').fill('Operator corrected Prague')
                 await a.locator('form[data-kind="event"] button[type=submit]').click()
                 await expect(a.locator('#message')).to_have_text('Saved.')

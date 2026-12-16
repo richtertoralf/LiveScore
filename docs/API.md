@@ -2566,7 +2566,7 @@ Teilnehmer und Spielplan lassen sich für jede Sportart als CSV-Datei einlesen,
 getrennt in zwei Listen. Operatoren und Admins dürfen das. Die Endpunkte verlangen bei
 aktiviertem Auth eine Anmeldung und bei Mutationen CSRF-Schutz, denn die Listen
 können nicht öffentliche Werte wie das Geburtsdatum enthalten. Die Bedienung im
-Browser beschreibt die [Bedienungsanleitung](OPERATOR.md#listen-importieren-csv);
+Browser beschreibt die [Bedienungsanleitung](OPERATOR.md#listen-importieren-und-exportieren-excel-csv);
 synthetische Beispiele liegen unter `examples/csv/`. Dieselben Spalten gibt es als
 [XLSX-Arbeitsmappe](#xlsx-arbeitsmappe).
 

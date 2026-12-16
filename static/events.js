@@ -1,13 +1,15 @@
-import { t, errorText } from './i18n.js';
+import { t, errorText, profileText } from './i18n.js';
 import { csrfHeaders, isAdmin } from './auth-client.js';
 import { $, escape as e, Connection, message } from './common.js';
 let preview = null, uploadGeneration = 0, resetTarget = null;
 const app = new Connection(render);
 $('#new-event').hidden = $('#json-import').hidden = !isAdmin();
 function description(event) {
-  const sport = event?.sport_profile?.sport;
+  // Trägt die Veranstaltung die Kennung ihres Profils oder keine eigene Sportart, erscheint der Profilname.
+  const profile = event?.sport_profile, own = event?.sport && event.sport !== profile?.sport;
+  const sport = own ? event.sport : profile && profile.sport !== 'generic' && (profileText(profile, 'name') || profile.sport);
   return [event?.date_from, event?.date_to !== event?.date_from && event?.date_to, event?.start_time,
-    event?.location, event?.sport || (sport !== 'generic' && sport), event?.organizer].filter(Boolean).map(e).join(' · ');
+    event?.location, sport, event?.organizer].filter(Boolean).map(e).join(' · ');
 }
 function render(state) {
   const match = state.matches.find(item => item.id === state.active_match_id);

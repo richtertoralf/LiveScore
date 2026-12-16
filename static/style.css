@@ -197,18 +197,20 @@ input:focus,select:focus,button:focus-visible,a:focus-visible {
   display:block;
   margin-bottom:6px;
 }
-.pairing-names {
-  font-size:1.5rem;
-  text-align:center;
-  font-weight:bold;
-  margin:24px 0;
-}
-.pairing-names span {
-  display:block;
-  color:#abc0d1;
-  font-size:1rem;
-  font-weight:400;
-  margin:8px;
+.match-heading { display:flex; align-items:center; gap:1rem; }
+.match-number { font-size:1.35rem; }
+#current-match .pair { margin:.75rem 0; }
+#current-match .name { min-height:2.5em; }
+#current-match .participant-role { margin:.25rem 0; }
+#current-match .danger { margin:.75rem 0; }
+#current-match button { overflow-wrap:anywhere; }
+.summary-club, .summary-fields, .summary-pair, .briefing-schedule { overflow-wrap:anywhere; }
+.summary-pair .side { margin:.25rem 0; }
+.summary-fields strong { white-space:nowrap; }
+@media(max-width:600px) {
+  #current-match .actions button { padding:10px 6px; }
+  #current-match .pair { gap:.6rem; }
+  #current-match, #next-match { padding:12px; }
 }
 dialog {
   color:#e9f1f8;
@@ -352,6 +354,17 @@ header { flex-wrap: wrap; }
 }
 
 .participant-role, .sets { font-weight: 700; margin: .7rem 0; }
+.summary-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:.75rem 0 1rem; }
+.summary-pair > div { min-width:0; }
+.summary-name { overflow-wrap:anywhere; }
+.summary-club, .summary-score { margin:.25rem 0; }
+.summary-fields { list-style:none; padding:0; margin:.5rem 0; font-size:.875rem; }
+.summary-fields li { margin:.2rem 0; }
+.summary-fields span { color:#b5cce2; }
+.briefing-schedule { list-style:none; margin:0; padding:0; }
+.briefing-schedule li { display:grid; gap:.3rem; padding:.75rem 0; }
+.briefing-schedule small { color:#b5cce2; }
+button[data-action="remove-match"] { margin-top:.75rem; }
 .period-history { overflow-x: auto; margin-top: 1rem; }
 .period-history table { width: 100%; border-collapse: collapse; text-align: center; }
 .period-history th, .period-history td { padding: .5rem; border-bottom: 1px solid #465d77; }

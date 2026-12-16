@@ -45,6 +45,17 @@ def initialize_period(match, profile):
                     match.counters.setdefault(definition.id, {}).setdefault(pid, {})[str(match.period)] = value
 
 
+def prepare_match(match, profile, participant_1, participant_2, side_l, side_r):
+    match.participant_1, match.participant_2 = participant_1, participant_2
+    match.side_l, match.side_r = side_l, side_r
+    match.scores = {participant_1: 0, participant_2: 0}
+    match.counters = {}
+    match.period_scores = {"1": dict(match.scores)} if profile and profile.score_mode == "period" else {}
+    match.sets_won = dict(match.scores) if profile and profile.sets_enabled else {}
+    initialize_period(match, profile)
+    match.status = "ready"
+
+
 # Bekannte Bezeichnungen der Spielleitung → stabiler Code und englische Anzeige.
 # Unbekannte Werte werden nicht übersetzt (code/label_en null). Vergleich ohne Groß-/Kleinschreibung.
 KNOWN_TERMS = {
@@ -193,10 +204,16 @@ def schedule_participant(state, match, settings, slot):
                 fields=participant_values(state, match, pid))
 
 
+def public_event(event):
+    if event is None:
+        return None
+    return event.model_dump(mode="json", include={"name", "location", "date_from", "date_to", "logo_path"})
+
+
 def schedule_view(state):
     """Öffentlicher Spielplan aller Sportarten; erst nach Freigabe mit Spielen."""
     event = state.event
-    result = dict(revision=state.revision, published=bool(event and event.schedule_published),
+    result = dict(revision=state.revision, published=bool(event and event.schedule_published), event=public_event(event),
                   timezone=event.timezone if event else None, sport_profile=public_profile(state), matches=[])
     if not result["published"]:
         return result
@@ -227,7 +244,8 @@ def live_view(state):
     profile = state.event.sport_profile if state.event else None
     settings = profile or SportProfile()
     vocabulary = public_profile(state)
-    result = dict(status="idle", revision=state.revision, match_id=None, order=None, fields=None, result=None,
+    result = dict(status="idle", revision=state.revision, event=public_event(state.event),
+                  match_id=None, order=None, fields=None, result=None,
                   play_area=None, left=None, right=None, officials=[] if settings.show_officials else None, period=None,
                   period_info=None, stage=None, round=None, sport_profile=vocabulary,
                   pairing_confirmed=False,
@@ -332,6 +350,8 @@ def store(state, kind, data):
             if key not in item.model_fields_set:
                 setattr(item, key, getattr(old, key))
     if kind == "matches":
+        if not old and any(event.type == "match_removed" and event.match_id == item.id for event in state.events):
+            raise Conflict("Die ID eines entfernten Spiels kann nicht wiederverwendet werden.")
         if old and old.status != "scheduled":
             raise Conflict("Nur geplante Spiele können bearbeitet werden.")
         if old and "officials" not in item.model_fields_set:
@@ -433,6 +453,14 @@ class Service:
 
     def mutate(self, state, operation, command):
         match = current_match(state)
+        if operation == "remove-match":
+            selected = next((m for m in state.matches if m.id == command.match_id), None)
+            if selected is None or selected.status != "scheduled":
+                raise Conflict("Nur geplante Spiele können entfernt werden.")
+            if state.active_match_id == selected.id:
+                state.active_match_id = None
+            state.matches.remove(selected)
+            return {"type": "match_removed", "match_id": selected.id}
         if operation.startswith("config/"):
             if operation == 'config/sport-profile':
                 if state.event is None:
@@ -444,15 +472,23 @@ class Service:
                 return {'type': 'configuration_changed'}
             store(state, operation.split("/")[1], command.data)
             return {"type": "configuration_changed"}
-        if operation == "select":
+        if operation in ("select", "start-planned"):
             if match and match.status in ("ready", "live", "paused"):
                 raise Conflict("Aktuelles Spiel zuerst beenden oder Vorbereitung zurücknehmen.")
             selected = next((m for m in state.matches if m.id == command.match_id), None)
             # Beendete Spiele dürfen erneut ausgewählt werden, um sie mit `reopen` fortzuführen.
-            if selected is None or selected.status not in ("scheduled", "finished"):
+            if operation == "select" and (selected is None or selected.status not in ("scheduled", "finished")):
                 raise Conflict("Bitte ein geplantes oder beendetes Spiel auswählen.")
+            if operation == "start-planned":
+                if (selected is None or selected.status != "scheduled"
+                        or selected.participant_1 is None or selected.participant_2 is None):
+                    raise Conflict("Zum Starten braucht das geplante Spiel zwei bestätigte Teilnehmer.")
+                first, second = selected.participant_1, selected.participant_2
+                prepare_match(selected, state.event.sport_profile, first, second, first, second)
+                selected.status = "live"
+                selected.control_revision += 1
             state.active_match_id = selected.id
-            return {"type": "match_selected", "match_id": selected.id}
+            return {"type": "match_started" if operation == "start-planned" else "match_selected", "match_id": selected.id}
         if match is None or command.match_id != match.id:
             raise Conflict("Das angezeigte Spiel ist nicht mehr ausgewählt.")
         allowed = {
@@ -470,18 +506,8 @@ class Service:
             raise Conflict("Diese Aktion ist im aktuellen Spielzustand nicht erlaubt.")
         event = {"match_id": match.id}
         if operation == "prepare":
-            match.participant_1 = command.participant_1
-            match.participant_2 = command.participant_2
-            match.side_l = command.side_l
-            match.side_r = command.side_r
-            match.scores = {command.participant_1: 0, command.participant_2: 0}
-            match.counters = {}
-            match.period_scores = ({"1": dict(match.scores)} if state.event.sport_profile
-                                   and state.event.sport_profile.score_mode == "period" else {})
-            match.sets_won = (dict(match.scores) if state.event.sport_profile
-                              and state.event.sport_profile.sets_enabled else {})
-            initialize_period(match, state.event.sport_profile)
-            match.status = "ready"
+            prepare_match(match, state.event.sport_profile, command.participant_1, command.participant_2,
+                          command.side_l, command.side_r)
         elif operation in ("unprepare", "reset"):
             match.status = "scheduled"
             match.result = None

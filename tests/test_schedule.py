@@ -79,18 +79,38 @@ class ScheduleTest(unittest.TestCase):
             with TestClient(create_app(auth_config=AuthConfig(enabled=False), data_dir=Path(directory))) as client:
                 empty = client.get('/api/v1/schedule').json()
         self.assertEqual({k: v for k, v in empty.items() if k != 'source'},
-                         dict(revision=0, published=False, timezone=None, sport_profile=None, matches=[]))
+                         dict(revision=0, published=False, event=None, timezone=None, sport_profile=None, matches=[]))
         event = dict(BOXING['event'], schedule_published=False)
         self.request('config/event', data=event)
         hidden = self.schedule()
         self.assertFalse(hidden['published']); self.assertEqual(hidden['matches'], [])
         self.assertEqual(hidden['timezone'], 'Europe/Berlin')
         self.assertEqual(hidden['sport_profile'], self.live()['sport_profile'])
+        self.assertEqual(hidden['event'], self.live()['event'])
+        self.assertEqual(hidden['event'], {k: event[k] for k in ('name', 'location', 'date_from', 'date_to', 'logo_path')})
         self.request('config/event', data=dict(event, schedule_published=True))
         shown = self.schedule()
         self.assertTrue(shown['published'])
         self.assertEqual([m['id'] for m in shown['matches']], ['bout-01', 'bout-02', 'bout-03'])
         self.assertGreater(shown['source']['revision'], hidden['source']['revision'])
+
+    def test_planned_start_and_cancellation_keep_stable_order_and_roles(self):
+        self.action('start-planned', status=409, match_id='bout-03')  # offene Paarung
+        self.action('start-planned')
+        live = self.live()
+        self.assertEqual((live['status'], live['left']['role']['id'], live['right']['role']['id']),
+                         ('live', 'red', 'blue'))
+        self.action('start-planned', status=409, match_id='bout-02')
+        self.request('config/matches/remove', status=409, match_id='bout-01')
+        self.request('config/matches/remove', match_id='bout-02')
+        self.assertEqual([(m['id'], m['order']) for m in self.schedule()['matches']],
+                         [('bout-01', 1), ('bout-03', 3)])
+        self.assertEqual(self.live()['match_id'], 'bout-01')
+        self.request('config/matches', status=409, data=BOXING['matches'][1])
+        report = self.client.post('/api/v1/csv/matches/preview', json=dict(
+            event_id=self.state()['active_event_id'], selection_token=self.state()['selection_token'],
+            content='id;date;time;play_area\nbout-02;2026-12-19;18:45;ring\n')).json()
+        self.assertEqual(report['errors'][0]['message'], 'Die ID eines entfernten Spiels kann nicht wiederverwendet werden.')
 
     def test_order_comes_first_then_date_time_and_id(self):
         data = deepcopy(BOXING)
@@ -275,6 +295,8 @@ class ScheduleTest(unittest.TestCase):
             with TestClient(create_app(data_dir=root / 'data', auth_config=AuthConfig(file=root / 'auth.yml'))) as client:
                 self.assertEqual(client.get('/api/v1/schedule').status_code, 200)
                 self.assertNotEqual(client.post('/api/v1/schedule').status_code, 200)
+                self.assertEqual(client.get('/briefing').status_code, 200)
+                self.assertNotEqual(client.post('/api/v1/config/matches/remove', json={}).status_code, 200)
                 self.assertEqual(client.get('/api/v1/tournament').status_code, 503)
 
 

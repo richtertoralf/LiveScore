@@ -426,14 +426,22 @@ class State(Model):
         undo_periods = {m.id: {p: dict(s) for p, s in m.period_scores.items()} for m in self.matches}
         undo_sets = {m.id: dict(m.sets_won) for m in self.matches}
         reset_matches = set()
+        removed_matches = set()
         for event in reversed(self.events):
+            if event.type == "match_removed":
+                if event.match_id is None or event.match_id in undo_scores or event.match_id in removed_matches:
+                    raise ValueError("Das entfernte Spiel darf nicht mehr im Spielplan stehen.")
+                removed_matches.add(event.match_id)
+                reset_matches.add(event.match_id)
+                continue
             if event.type == "match_reset":
-                if event.match_id not in undo_scores:
+                if event.match_id not in undo_scores and event.match_id not in removed_matches:
                     raise ValueError("Reset-Ereignis benötigt ein gültiges Spiel.")
                 reset_matches.add(event.match_id)
             if event.type not in ("score", "sets"):
                 continue
-            if (event.match_id not in undo_scores or event.participant_id not in people
+            if ((event.match_id not in undo_scores and event.match_id not in removed_matches)
+                    or event.participant_id not in people
                     or event.delta is None or event.delta == 0
                     or (event.type == "sets" and abs(event.delta) != 1)):
                 raise ValueError("Punkte-Ereignis benötigt gültiges Spiel, Teilnehmer und delta ungleich null.")

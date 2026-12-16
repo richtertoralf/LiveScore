@@ -42,6 +42,9 @@ an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile un
    Nummern der übrigen bleiben.
 
 Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben dabei erhalten.
+Nach einer Korrektur bleibt das Spiel im Formular ausgewählt. **Neuer Eintrag**
+öffnet ein leeres Formular. Nach dem Anlegen eines neuen Spiels ist das Formular
+automatisch für das nächste Spiel frei.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
 Das Sportprofil richtet der Admin direkt unter **Konfiguration → Sportprofile** ein.
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
@@ -97,6 +100,9 @@ und Blindenfußball liegen unter `examples/csv/`.
 
 ### Kampfplan am Wiegetag
 
+Name, Ort, Datum und der hinterlegte Logo-Verweis sind öffentlich. Als Logo
+eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
+
 1. Als Admin die native LiveScore-JSON-Datei unter **Veranstaltungen → JSON
    importieren** prüfen, übernehmen und auswählen. Das in der Datei enthaltene
    Sportprofil mit seinen Feldern bleibt dabei erhalten. Den vorläufigen
@@ -132,6 +138,26 @@ Erfassungsmodi, Standardprofile, Rollen und Änderungsregeln stehen in der
 laden**, prüfen und erneut bearbeiten.
 
 ## Spiel bedienen
+
+### Kurzeinweisung für den Kampfabend
+
+1. Unter **Als Nächstes** Nummer, Ecken und Namen prüfen und **Spiel starten**
+   drücken. LiveScore übernimmt die bereits erfasste Paarung.
+2. Zwischen Runden **Rundenpause** drücken. Zum nächsten Gong die nächste Runde
+   starten und bestätigen.
+3. **Spiel Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
+   bestätigen. Steht die Entscheidung noch aus, lässt sie sich später erfassen.
+4. Unter **Als Nächstes** den folgenden Kampf starten.
+
+Für Änderungen führt der Link unter der Paarung direkt zum jeweiligen Eintrag
+im Spielplan. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
+angezeigte Paarung bestätigen. Andere Kampfnummern bleiben erhalten. Die
+Kommentatoren öffnen **Kommentatoren** in der Kopfleiste oder direkt `/briefing`.
+Diese Ansicht wird automatisch aktualisiert. Aktueller Kampf und bestätigte
+Ergebnisse stammen aus LiveScore. Der nächste Kampf und der vollständige Plan
+werden nach deren öffentlicher Freigabe angezeigt.
+
+### Ablauf mit manueller Paarungs- und Seitenprüfung
 
 1. In der **Bedienung** ein Spiel auswählen. Die Liste folgt zuerst der Kampf- bzw.
    Spielnummer. Spiele ohne Nummer folgen anschließend nach Datum und Uhrzeit.

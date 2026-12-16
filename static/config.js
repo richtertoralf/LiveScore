@@ -10,6 +10,8 @@ const definitions = {
   matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
 };
 let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
+let requestedMatch = new URLSearchParams(location.search).get('match');
+let removal = null;
 let matchParticipantFields = new Map();
 const boutCounts = ['total_bouts', 'wins', 'losses', 'draws'];
 const boutTotalWarning = 'Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.';
@@ -79,6 +81,16 @@ function render(state) {
     $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details open><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${['date','time'].includes(type) ? type : 'text'}" ${type !== 'optional' ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key === 'logo_path' ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
     initialized = true;
     Object.keys(definitions).forEach(kind => fill(kind, kind === 'event' ? state.event : null, state));
+    const form = $('form[data-kind="matches"]');
+    form.id = 'match-editor';
+    form.querySelector('fieldset').insertAdjacentHTML('beforeend',
+      `<button type="button" data-action="remove-match" class="danger" hidden>${t('Spiel entfernen')}</button>`);
+    const requested = state.matches.find(match => match.id === requestedMatch && match.status === 'scheduled');
+    requestedMatch = null;
+    if (requested) {
+      fill('matches', requested, state);
+      form.scrollIntoView();
+    }
   }
   const active = state.matches.find(m => m.id === state.active_match_id);
   const running = active && ['ready','live','paused'].includes(active.status);
@@ -136,6 +148,8 @@ function fill(kind, item, state = app.state) {
       form.querySelector(`label[for="matches-participant_${slot}"]`).textContent = slotLabel(state, slot);
     }
     showMatchParticipantFields(form, state);
+    const remove = form.querySelector('[data-action="remove-match"]');
+    if (remove) remove.hidden = item?.status !== 'scheduled';
   }
 }
 $('#forms').addEventListener('input', event => {
@@ -158,7 +172,24 @@ $('#forms').addEventListener('click', event => {
     const kind = target.dataset.edit;
     fill(kind,app.state[definitions[kind].key].find(i => i.id === target.dataset.id));
   }
+  if (target.dataset.action === 'remove-match' && !target.disabled) {
+    const id = target.form.elements.namedItem('id').value;
+    const state = app.state, match = state.matches.find(item => item.id === id);
+    if (match?.status !== 'scheduled') return;
+    removal = {match_id:id, revision:state.revision, event_id:state.active_event_id, selection_token:state.selection_token};
+    $('#remove-match-label').textContent = matchListLabel(state, match);
+    $('#remove-match-dialog').showModal();
+  }
 });
+$('#remove-match-cancel').onclick = () => $('#remove-match-dialog').close();
+$('#remove-match-confirm').onclick = async () => {
+  const {match_id, revision, ...context} = removal;
+  $('#remove-match-dialog').close();
+  if (await app.send('config/matches/remove', {match_id}, revision, context)) {
+    if ($('#match-editor').elements.namedItem('id').value === match_id) fill('matches', null);
+    app.controls(); message(t('Spiel entfernt.'));
+  }
+};
 $('#forms').addEventListener('submit', async event => {
   event.preventDefault(); const form = event.target, kind = form.dataset.kind;
   const state = app.state, target = definitions[kind].target;
@@ -186,8 +217,12 @@ $('#forms').addEventListener('submit', async event => {
   const success = await app.send(`config/${kind}`,{data},Number(form.dataset.revision),{event_id:form.dataset.eventId,selection_token:form.dataset.selectionToken});
   if (success) {
     const needsCorrection = kind === 'participants' && app.state.bout_record_warnings?.includes(data.id);
-    const saved = needsCorrection ? app.state.participants.find(p => p.id === data.id) : null;
-    fill(kind, kind === 'event' ? app.state.event : saved);
+    if (kind === 'event') fill(kind, app.state.event);
+    else if (form.elements.namedItem('id').value === data.id) {
+      const keepEntry = (kind === 'matches' && state.matches.some(match => match.id === data.id)) || needsCorrection;
+      const saved = keepEntry ? app.state[definitions[kind].key].find(item => item.id === data.id) : null;
+      fill(kind, saved);
+    }
     render(app.state); app.controls(); message(t('Gespeichert.'));
   }
   else if (Number(form.dataset.revision) !== app.state.revision) message(t('Daten wurden zwischenzeitlich geändert. Eintrag erneut aus der Liste laden, Änderungen prüfen und speichern.'));

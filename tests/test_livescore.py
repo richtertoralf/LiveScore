@@ -73,6 +73,16 @@ class APITest(unittest.TestCase):
         self.ready()
         self.action('start')
 
+    def test_cancel_after_reset_preserves_score_history_and_other_matches(self):
+        self.action('start-planned')
+        self.score()
+        self.action('reset')
+        state = self.request('config/matches/remove', match_id='m1').json()
+        self.assertIsNone(state['active_match_id'])
+        self.assertEqual([match['id'] for match in state['matches']], ['m2'])
+        history = self.client.get('/api/v1/events').json()
+        self.assertEqual([event['type'] for event in history[-3:]], ['score', 'match_reset', 'match_removed'])
+
     def score_payload(self, side='L', delta=1):
         state = self.state()
         match = next(m for m in state['matches'] if m['id'] == state['active_match_id'])
@@ -114,7 +124,8 @@ class APITest(unittest.TestCase):
         # Bestehende Felder bleiben erhalten; stage, round, period_info und die Felder aus #29 kommen additiv hinzu.
         self.assertEqual(set(after),{'status','revision','match_id','play_area','left','right','officials','period',
                                      'period_info','stage','round','sport_profile','display','pairing_confirmed','source',
-                                     'order','fields','result'})
+                                     'order','fields','result','event'})
+        self.assertEqual(after['event'], before['event'])
         self.assertEqual((after['stage'],after['round']),(None,None))
         self.assertEqual(after['period_info'],dict(number=1,total=2,intermission=False,code='period_1',label_en='Period 1',labels=dict(de='1. Abschnitt',en='Period 1',cs='1. Část'),period_labels=dict(de='1. Abschnitt',en='Period 1',cs='1. Část')))
         self.assertEqual(after['play_area'],{'id':'area','label':'Court 1'})

@@ -1,5 +1,6 @@
 import { t, periodAction, periodReturn, profileText, roleText, periodText } from './i18n.js';
 import { $, escape as e, Connection, matchDateTime, matchOrder, message } from './common.js';
+import { participantDetails, participantPair } from './match-summary.js';
 let editPairing = false, showFinished = false, finishRevision = null, resultMode = 'finish', reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
 const button = (action, label, cls = '', disabled = false) => `<button data-action="${action}" class="${cls}" data-disabled="${disabled}">${label}</button>`;
 const app = new Connection(render);
@@ -62,13 +63,30 @@ function openResultDialog(state, match, mode) {
 function options(state, selected) {
   return `<option value="">${t("Bitte wählen")}</option>` + state.participants.map(p => `<option value="${e(p.id)}" ${p.id === selected ? 'selected' : ''}>${e(p.name)}</option>`).join('');
 }
+function plannedParticipants(state, match) {
+  return [1,2].map(slot => {
+    const pid = match[`participant_${slot}`];
+    const person = state.participants.find(p => p.id === pid);
+    return {name: person?.name || match[`placeholder_${slot}`], club: person?.club,
+      role: state.event.sport_profile?.roles[`participant_${slot}`],
+      fields: {...person?.fields, ...match.participant_fields[pid]}};
+  });
+}
+function plannedStart(match) {
+  return match.participant_1 && match.participant_2
+    ? `<button class="primary" data-action="start-planned" data-id="${e(match.id)}">${t('Spiel starten')}${match.order ? ` · #${e(match.order)}` : ''}</button>`
+    : '';
+}
+function configureLink(match) {
+  return `<a href="/config?match=${encodeURIComponent(match.id)}#match-editor">${t('Paarung, Gewicht und Reihenfolge ändern')}</a>`;
+}
 function render(state) {
   if (selectionToken !== state.selection_token) {
     editPairing = false; selectionToken = state.selection_token;
     $('#finish-dialog').close(); $('#reopen-dialog').close(); $('#period-dialog').close(); $('#reset-dialog').close();
   }
-  $('#event-name').textContent = state.event?.name || t('Veranstaltung noch nicht eingerichtet');
   const match = state.matches.find(m => m.id === state.active_match_id);
+  const upcoming = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort(matchOrder);
   if ($('#finish-dialog').open && state.revision !== finishRevision) {
     $('#finish-dialog').close(); message(t('Spielstand wurde geändert. Bitte Ergebnis erneut prüfen.'));
   }
@@ -91,15 +109,18 @@ function render(state) {
     const section = profileText(profile, 'period_label');
     const pause = profileText(profile, 'break_label');
     const status = match.intermission ? pause : {scheduled:t('NÄCHSTES SPIEL'),ready:t('BEREIT'),live:t('LIVE'),finished:t('BEENDET')}[state.live.status];
-    html += `<div class="panel"><span class="status ${match.intermission ? 'intermission' : state.live.status}">${e(status)}</span>${profile?.show_details === false ? '' : `<p class="muted">${matchInfo(state,match)}</p>`}`;
+    html += `<div class="panel" id="current-match">
+      <div class="match-heading"><span class="status ${match.intermission ? 'intermission' : state.live.status}">${e(status)}</span>
+      ${match.order ? `<strong class="match-number">#${e(match.order)}</strong>` : ''}</div>
+      ${profile?.show_details === false ? '' : `<p class="muted">${matchInfo(state, {...match, order:null})}</p>`}`;
     if (profileText(profile,'hint')) html += `<p class="profile-hint muted">${e(profileText(profile,'hint'))}</p>`;
     if (profile) html += `<p id="period-label">${e(periodText(match.period,section))}${match.intermission ? ` · <strong id="intermission-label">${e(pause)}</strong>` : ''} · ${profile.periods} ${t("Abschnitte")}</p>`;
     if (match.status === 'scheduled') {
-      html += `<div class="pairing-names">${e(name(state,match.participant_1,match.placeholder_1))}<span>${t("gegen")}</span>${e(name(state,match.participant_2,match.placeholder_2))}</div>`;
+      html += participantPair(plannedParticipants(state, match), profile);
       if (editPairing || !match.participant_1 || !match.participant_2) {
         html += `<label for="pair-1">${e(profile?.roles?.participant_1 ? roleText(profile.roles.participant_1) : t("Teilnehmer 1 / zunächst links"))}</label><select id="pair-1">${options(state,match.participant_1)}</select><label for="pair-2">${e(profile?.roles?.participant_2 ? roleText(profile.roles.participant_2) : t("Teilnehmer 2 / zunächst rechts"))}</label><select id="pair-2">${options(state,match.participant_2)}</select>`;
       }
-      html += `<div class="stack">${button('prepare',t('Paarung bestätigen'),'primary')}${button('edit-pair',t('Paarung ändern'))}</div>`;
+      html += `<div class="stack">${editPairing ? '' : plannedStart(match)}${button('prepare',t('Paarung bestätigen'))}${button('edit-pair',t('Paarung ändern'))}${configureLink(match)}</div>`;
     } else {
       if (state.live.display.score) html += `<p class="muted">${e(profileText(profile,'score_label') || t(state.event?.score_label || 'Score'))}</p>`;
       html += '<div class="pair">';
@@ -107,6 +128,7 @@ function render(state) {
         const person = state.live[key];
         html += `<div><div class="side">${side === 'L' ? t('LINKS') : t('RECHTS')}</div><div class="name" id="name-${side}">${e(person.name)}</div>`;
         if (person.role) html += `<p class="participant-role" id="role-${side}">${e(roleText(person.role))}</p>`;
+        html += participantDetails(person, profile);
         if (state.live.display.score && match.status !== 'ready') html += `<div class="score" id="score-${side}" aria-label="${t('Score')} ${side}">${person.score}</div>`;
         if (state.live.display.score && ['live','paused'].includes(match.status)) {
           for (const step of profile?.score_steps || [1]) html += button(`score-${side}-${step}`,`+${step}`,'add') + button(`score-${side}--${step}`,`−${step}`,'subtract',person.score < step);
@@ -136,8 +158,9 @@ function render(state) {
       }
       if (match.status === 'finished') {
         if (state.live.result) html += `<p id="confirmed-result"><strong>${e(confirmedResult(state))}</strong></p>`;
-        html += `<p>${t("Ergebnis bestätigt. Nächstes Spiel auswählen.")}</p>`;
-        if (profile?.result_methods?.length) html += button('result-dialog',state.live.result ? t('Ergebnis bearbeiten') : t('Ergebnis erfassen'));
+        const resultPending = profile?.result_methods?.length && !state.live.result;
+        if (profile?.result_methods?.length) html += button('result-dialog',
+          resultPending ? t('Ergebnis erfassen') : t('Ergebnis bearbeiten'), resultPending ? 'primary' : '');
         html += button('reopen-dialog',t('Spiel wieder öffnen'));
       }
       html += `<div class="stack">${button('reset-dialog',t('Spiel zurücksetzen / Paarung korrigieren'))}</div>`;
@@ -148,11 +171,18 @@ function render(state) {
     }
     html += '</div>';
   }
+  const next = upcoming[0];
+  if (next) {
+    const canStart = !match || match.status === 'finished';
+    html += `<section class="panel" id="next-match"><h2>${t('Als Nächstes')}</h2>
+      <p class="muted">${matchInfo(state,next)}</p>
+      ${participantPair(plannedParticipants(state,next), state.live.sport_profile)}
+      <div class="stack">${canStart ? plannedStart(next) : ''}${configureLink(next)}</div></section>`;
+  }
   if (!match || ['scheduled','finished'].includes(match.status)) {
-    const next = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort(matchOrder);
     html += `<h1>${t("Nächstes Spiel auswählen")}</h1>`;
-    html += next.map(m => `<button class="match-item" data-action="select" data-id="${e(m.id)}"><small>${matchInfo(state,m)}</small>${e(name(state,m.participant_1,m.placeholder_1))} – ${e(name(state,m.participant_2,m.placeholder_2))}</button>`).join('');
-    if (!next.length) html += `<p class="muted">${t("Keine weiteren geplanten Spiele. Veranstaltungsdaten und Spielplan lassen sich in der")} <a href="/config">${t("Konfiguration")}</a> ${t("erfassen.")}</p>`;
+    html += upcoming.map(m => `<button class="match-item" data-action="select" data-id="${e(m.id)}"><small>${matchInfo(state,m)}</small>${e(name(state,m.participant_1,m.placeholder_1))} – ${e(name(state,m.participant_2,m.placeholder_2))}</button>`).join('');
+    if (!upcoming.length) html += `<p class="muted">${t("Keine weiteren geplanten Spiele. Veranstaltungsdaten und Spielplan lassen sich in der")} <a href="/config">${t("Konfiguration")}</a> ${t("erfassen.")}</p>`;
     // Beendete Spiele lassen sich erneut auswählen und dort mit „Spiel wieder öffnen“ fortführen.
     const finished = state.matches.filter(m => m.status === 'finished' && m.id !== match?.id).sort(matchOrder);
     if (finished.length) {
@@ -189,7 +219,8 @@ $('#live').addEventListener('click', async event => {
     $('#reset-result').textContent = resultText(state,match);
     $('#reset-dialog').showModal(); return;
   }
-  let payload = {match_id: action === 'select' ? target.dataset.id : match.id}, endpoint = action;
+  const fromPlan = action === 'select' || action === 'start-planned';
+  let payload = {match_id: fromPlan ? target.dataset.id : match.id}, endpoint = action;
   if (action === 'prepare') {
     const p1 = $('#pair-1')?.value ?? match.participant_1, p2 = $('#pair-2')?.value ?? match.participant_2;
     if (!p1 || !p2 || p1 === p2) { message(t('Bitte zwei verschiedene Teilnehmer wählen.')); return; }
@@ -205,7 +236,7 @@ $('#live').addEventListener('click', async event => {
       control_revision:match.control_revision, period:match.period});
   }
   if (action === 'intermission') payload.intermission = !match.intermission;
-  if (action === 'select') editPairing = showFinished = false;
+  if (fromPlan) editPairing = showFinished = false;
   await app.send(`live/${endpoint}`,payload);
 });
 $('#result-form').onsubmit = event => event.preventDefault();

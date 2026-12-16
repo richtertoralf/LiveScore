@@ -183,10 +183,10 @@ async def flow(page, url, directory, click, api):
     await click(page, f'[data-action=select-event][data-id="{created}"]')
     await page.goto(url + '/config')
     await expect(page.locator('#state-profile')).to_contain_text('Football')
-    await page.locator('#profile-choice').select_option(label='Futsal')
+    await page.locator('#profile-choice').select_option(label='Handball')
     await click(page, '[data-action=profile-quick]')
-    await expect(page.locator('#message')).to_contain_text('Sport profile applied: Futsal')
-    assert (await api('/api/v1/tournament'))['event']['sport_profile']['sport'] == 'futsal'
+    await expect(page.locator('#message')).to_contain_text('Sport profile applied: Handball')
+    assert (await api('/api/v1/tournament'))['event']['sport_profile']['sport'] == 'handball'
 
 
 async def csrf(page, url):

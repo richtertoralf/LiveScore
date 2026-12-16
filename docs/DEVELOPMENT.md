@@ -71,6 +71,7 @@ Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
 .venv/bin/python tests/browser_reset_smoke.py
 .venv/bin/python tests/browser_schedule_smoke.py
 .venv/bin/python tests/browser_csv_smoke.py
+.venv/bin/python tests/browser_layout_smoke.py
 .venv/bin/python tests/deployment_smoke.py
 .venv/bin/python tests/auth_recovery_smoke.py
 ```
@@ -114,6 +115,15 @@ breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt di
 importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
 Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er
 andere Teilnehmer und liest den Kampfplan erneut ein.
+
+`browser_layout_smoke.py` prüft die Oberflächen in sieben Auflösungen: 390 × 844
+hoch und quer, 768 × 1024, 1024 × 768, 1366 × 768, 1920 × 1080 und 3840 × 2160.
+Geprüft werden Boxen in vier Zuständen, Blindenfußball mit Score und Teamfouls sowie
+Showdown mit Sätzen. Die wesentlichen Bedienknöpfe müssen ohne Scrollen sichtbar
+sein. Keine Seite darf horizontal scrollen, und in DE darf kein englischer oder
+tschechischer Profiltext erscheinen. Mit `--screenshots VERZEICHNIS` entstehen
+Bildschirmfotos je Seite, Zustand und Auflösung. `--report` meldet Abweichungen,
+ohne fehlzuschlagen.
 
 Unter Windows sind manueller Start und Dateisperren implementiert;
 die bisher dokumentierten praktischen Prüfungen erfolgten unter Linux/Chromium.

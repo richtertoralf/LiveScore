@@ -92,6 +92,10 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
             await expect(form.locator('[name="participant_field:2:planned_weight"]')).to_have_value('')
             await form.locator('[name="participant_field:2:weigh_in"]').fill('64.1')
             await form.locator('[name=order]').fill('24')
+            # Rundenpause an einem zweiten Gerät erhöht die Revision; der Eintrag selbst bleibt unverändert.
+            await admin.goto(url + '/')
+            await click(admin, '[data-action=intermission]')
+            await click(admin, '[data-action=intermission]')
             await click(operator, '#match-editor button[type=submit]')
             await expect(operator.locator('#message')).to_have_text('Saved.')
             await expect(form.locator('[name=order]')).to_have_value('24')

@@ -12,7 +12,7 @@ function context(source) {
 }
 
 function matchLabel(match) {
-  return [match.order ? '#' + match.order : '', match.date,
+  return [match.order ? '#' + match.order : '', day(match.date),
     match.time_confirmed === false ? '' : match.time?.slice(0,5), match.play_area?.label]
     .filter(Boolean).join(' · ');
 }
@@ -24,13 +24,20 @@ function resultText(match, people) {
     .filter(Boolean).join(' · ');
 }
 
+function day(value) {
+  return value ? new Date(value + 'T12:00:00').toLocaleDateString(document.documentElement.lang) : '';
+}
+
 function render(live, schedule) {
-  const showSchedule = matches.querySelector('details')?.open;
+  const toggle = matches.querySelector('details');
+  const showSchedule = toggle ? toggle.open : matchMedia('(min-width: 60rem)').matches;
   const event = live.event;
-  title.textContent = event?.name || t('Veranstaltung noch nicht eingerichtet');
-  details.textContent = [event?.sport, event?.organizer, event?.location, event?.date_from, event?.start_time,
-    event?.date_to === event?.date_from ? '' : event?.date_to].filter(Boolean).join(' · ');
   const profile = live.sport_profile;
+  title.textContent = event?.name || t('Veranstaltung noch nicht eingerichtet');
+  // Ohne eigene Angabe trägt die Veranstaltung die Kennung des Profils; angezeigt wird dessen Name.
+  const sport = event?.sport && event.sport === profile?.sport ? profileText(profile, 'name') || event.sport : event?.sport;
+  details.textContent = [sport, event?.organizer, event?.location, day(event?.date_from), event?.start_time,
+    event?.date_to === event?.date_from ? '' : day(event?.date_to)].filter(Boolean).join(' · ');
   const current = schedule.matches.find(match => match.id === live.match_id);
   const next = schedule.matches.find(match => match.status === 'scheduled' && match !== current);
   let html = '';
@@ -55,9 +62,10 @@ function render(live, schedule) {
   if (schedule.matches.length) {
     html += `<details ${showSchedule ? 'open' : ''}><summary>${t('Spielplan')}</summary><ol class="briefing-schedule">${schedule.matches.map(match => {
       const people = plannedPair(match), result = resultText(match, people);
-      return `<li><small>${e(matchLabel(match))}</small> <strong>${e(people.map(person =>
-        [roleText(person.role), person.name].filter(Boolean).join(' · ')).join(' – '))}</strong>
-        ${result ? `<span>${e(result)}</span>` : ''}</li>`;
+      // Ecken stehen in fester Reihenfolge; für Kommentatoren ist der Verein aufschlussreicher.
+      return `<li><small>${e(matchLabel(match))}</small> <span>${people.map(person =>
+        `<strong>${e(person.name || t('Noch offen'))}</strong>${person.club ? ` <small>(${e(person.club)})</small>` : ''}`).join(' – ')}</span>
+        ${result ? `<span class="briefing-result">${e(result)}</span>` : ''}</li>`;
     }).join('')}</ol></details>`;
   }
   matches.innerHTML = html;

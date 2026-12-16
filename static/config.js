@@ -116,8 +116,14 @@ function render(state) {
     }
   }
 }
+// Stand des Eintrags beim Ausfüllen; entscheidet, ob ein Speichern nach fremden Änderungen noch gilt.
+const snapshots = {};
+function entry(kind, id, state = app.state) {
+  return (kind === 'event' ? state.event : state[definitions[kind].key].find(item => item.id === id)) ?? null;
+}
 function fill(kind, item, state = app.state) {
   const form = $(`form[data-kind="${kind}"]`);
+  snapshots[kind] = JSON.stringify(item ?? null);
   form.reset(); delete form.dataset.dirty; form.dataset.revision = state.revision;
   form.dataset.eventId = state.active_event_id; form.dataset.selectionToken = state.selection_token;
   form.elements.namedItem('id').value = item?.id || uuid();
@@ -219,7 +225,16 @@ $('#forms').addEventListener('submit', async event => {
       data.official_roles = Object.fromEntries(slots.map((input, index) => [input.value, form.elements.namedItem(`official_role_${index}`)?.value]).filter(([referee, role]) => referee && role));
     }
   }
-  const success = await app.send(`config/${kind}`,{data},Number(form.dataset.revision),{event_id:form.dataset.eventId,selection_token:form.dataset.selectionToken});
+  // Ein Rundenwechsel oder ein anderer Eintrag erhöht die Revision, ohne diesen Eintrag zu ändern.
+  // Dann gilt das Formular für den aktuellen Stand; eine Änderung am Eintrag selbst bleibt ein Konflikt.
+  // Kommt der neue Stand erst mit der Ablehnung an, wird einmal mit ihm wiederholt.
+  const unchanged = current => form.dataset.eventId === current.active_event_id
+    && form.dataset.selectionToken === current.selection_token
+    && JSON.stringify(entry(kind, form.elements.namedItem('id').value, current)) === snapshots[kind];
+  const context = {event_id:form.dataset.eventId, selection_token:form.dataset.selectionToken};
+  const revision = unchanged(app.state) ? app.state.revision : Number(form.dataset.revision);
+  let success = await app.send(`config/${kind}`,{data},revision,context);
+  if (!success && app.state.revision !== revision && unchanged(app.state)) success = await app.send(`config/${kind}`,{data},app.state.revision,context);
   if (success) {
     const needsCorrection = kind === 'participants' && app.state.bout_record_warnings?.includes(data.id);
     if (kind === 'event') fill(kind, app.state.event);

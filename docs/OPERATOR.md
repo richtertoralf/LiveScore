@@ -3,31 +3,65 @@
 ## Zugang und Sprache
 
 Die Bedienung liegt unter `/`, die Veranstaltungsverwaltung unter `/events`,
-die Konfiguration der aktiven Veranstaltung unter `/config`.
+die Einrichtung der aktiven Veranstaltung unter `/config`.
 Mit **EN / DE / CS** im Header lässt sich die Sprache wechseln; Englisch ist
 die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
+Die Einrichtungsseiten (Veranstaltungen, Einrichtung, Benutzer) sind hell. Der
+Knopf **Dunkel** bzw. **Hell** im Header schaltet um; der Browser merkt sich die
+Wahl für alle Einrichtungsseiten. Die Bedienung und die Kommentatorenansicht
+bleiben vorerst dunkel und erhalten die Umschaltung in einer zweiten Stufe.
+Die Version steht im Header hinter „LiveScore“; Commit und Branch zeigt der
+Tooltip.
+
 `operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
 und Spielplan als Excel-Arbeitsmappe oder CSV-Liste importieren, eine Veranstaltung
 auswählen, exportieren und Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
-zur Konfiguration, auch während eines Spiels. Nur `admin` legt Veranstaltungen
-an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter. [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
+zur Einrichtung, auch während eines Spiels; auf den Einrichtungsseiten führt
+**Einrichtung** dorthin. Nur `admin` legt Veranstaltungen
+an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter.
+Ein Operator sieht diese Bedienelemente gesperrt mit dem Hinweis **nur Admin**.
+[Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
 
 ## Veranstaltung vorbereiten
 
-Die Konfiguration beginnt mit einer Leiste aller Bereiche. **Spielplan** und
-**Teilnehmer** sind aufgeklappt, denn sie ändern sich am Wettkampftag.
-**Import und Export** steht zugeklappt darüber, **Veranstaltung**, **Play Areas**,
-**Referees** und **Sportprofil** folgen zugeklappt darunter. Ein Klick in der Leiste öffnet
-den Bereich und springt hin. Ein aufgeklappter Bereich bleibt offen, bis die Seite
-neu geladen wird. Direkt erreichbar sind sie auch über die Adresse, etwa
-`/config#section-event` oder `/config#profile-management`.
+Der Ablauf ist linear: **Veranstaltungen → Neue Veranstaltung** anlegen,
+**Auswählen**, **Einrichten**, dort die Schritte 1 bis 7 abarbeiten.
 
-1. Unter **Veranstaltungen** eine Veranstaltung mit Name und Zeitraum anlegen
-   oder eine native LiveScore-JSON-Datei importieren. Danach **Auswählen** klicken;
-   Anlegen und Importieren aktivieren die Veranstaltung nicht automatisch.
-2. Unter **Konfiguration** Ort, Score-Bezeichnung und Play Areas festlegen.
+Die Einrichtung unter `/config` zeigt die Schritte als nummerierte Kacheln in
+dieser Reihenfolge; die Leiste darüber springt zum jeweiligen Schritt:
+
+| Schritt | Inhalt |
+|---|---|
+| 1 Sportprofil | aktuelles Profil der Veranstaltung; **Sportprofil bearbeiten** zugeklappt |
+| 2 Arbeitsmappe | Excel-Arbeitsmappe einlesen oder herunterladen; **Einzelne CSV-Listen** zugeklappt |
+| 3 Veranstaltung | Name, Datum, Ort, Logos, Freigabe des Spielplans; **Angaben bearbeiten** zugeklappt |
+| 4 Play Areas | Liste, **Neuer Eintrag** |
+| 5 Referees | Liste, **Neuer Eintrag** (optional) |
+| 6 Teilnehmer | Liste, **Neuer Eintrag** |
+| 7 Spielplan | Liste, **Neuer Eintrag** |
+
+Jede Kachel nennt ihren Zweck und den Stand mit Zahl, etwa „● 4 Teilnehmer“.
+Was die Arbeitsmappe schon gefüllt hat, erscheint damit als erledigt. Fehlt
+etwas, nennt eine gelbe Zeile die Handlung, etwa „Noch keine Teilnehmer:
+Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag“. Rot erscheinen nur Fehler.
+Listen zeigen zuerst die Einträge; das Formular erscheint erst mit einem Klick auf
+einen Eintrag oder **Neuer Eintrag** und schließt mit **Schließen**. Über jedem
+Speichern-Knopf steht, was das Speichern bewirkt; danach zeigt die Kachel
+„Gespeichert“ mit Uhrzeit. Ist keine Veranstaltung ausgewählt, erscheint statt der
+Schritte ein Hinweis mit **Zu den Veranstaltungen**; die Profilbibliothek bleibt
+für den Admin zugeklappt erreichbar. Direkt erreichbar sind die Schritte auch über
+die Adresse, etwa `/config#section-event` oder `/config#step-profile`.
+
+1. Unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
+   wählen, dann Name und Zeitraum eintragen. Alles Weitere steht zugeklappt unter
+   **Weitere Angaben (optional)**; die Arbeitsmappe bringt diese Angaben mit.
+   Alternativ eine native LiveScore-JSON-Datei importieren. Danach **Auswählen**
+   und **Einrichten** klicken; Anlegen und Importieren aktivieren die
+   Veranstaltung nicht automatisch.
+2. Unter **Einrichtung** die Arbeitsmappe einlesen (Schritt 2) oder Ort,
+   Score-Bezeichnung und Play Areas von Hand festlegen.
    Eine Play Area kann etwa „Field 1“, „Table 1“ oder „Ring A“ heißen.
 3. Teilnehmer mit Namen, optional Kurznamen, Ländercodes und Verein erfassen.
    Ländercodes sind zweistellig, etwa `CZ` oder `DE`. Legt das Sportprofil Felder
@@ -44,17 +78,17 @@ neu geladen wird. Direkt erreichbar sind sie auch über die Adresse, etwa
    je Teilnehmer (etwa das Wiegegewicht) stehen im selben Formular; Teilnehmer 1 und 2
    meinen die Paarung, nicht die Bildschirmseite. Legt das Profil Funktionen fest,
    etwa Ringrichter und Punktrichter, wird sie je Official gewählt.
-6. Den öffentlichen Spielplan unter **Veranstaltung** mit **Spielplan öffentlich
+6. Den öffentlichen Spielplan unter **3 Veranstaltung → Angaben bearbeiten** mit **Spielplan öffentlich
    freigeben** freischalten, sobald er gezeigt werden darf; optional die Zeitzone
    angeben, etwa `Europe/Berlin`. Abgesagte Spiele aus dem Plan entfernen; die
    Nummern der übrigen bleiben.
 
 Vorhandene Einträge zum Bearbeiten auswählen. IDs bleiben dabei erhalten.
 Nach einer Korrektur bleibt das Spiel im Formular ausgewählt. **Neuer Eintrag**
-öffnet ein leeres Formular. Nach dem Anlegen eines neuen Spiels ist das Formular
-automatisch für das nächste Spiel frei.
+öffnet ein leeres Formular. Nach dem Anlegen eines neuen Eintrags ist das Formular
+automatisch für den nächsten frei.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
-Das Sportprofil richtet der Admin unter **Konfiguration → Sportprofil** ein.
+Das Sportprofil richtet der Admin unter **Einrichtung → 1 Sportprofil** ein.
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
 
 Es gibt eine aktive Veranstaltung und ein gemeinsam ausgewähltes Spiel,
@@ -70,15 +104,19 @@ zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
 
 Als Admin unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
 wählen. Es bestimmt Abschnitte, Zähler und Profilfelder und damit auch die Spalten
-der Arbeitsmappe; die Veranstaltung erhält eine Kopie aus der Bibliothek. Dann die
-Angaben eingeben oder mit **Aus CSV vorfüllen** eine
-[CSV mit einer Datenzeile](../examples/csv/veranstaltung.csv) laden. Die Vorschau
-steht direkt im Formular. Prüfen, **Veranstaltung anlegen** und **Auswählen**.
-Name und Datum genügen, wenn danach eine Arbeitsmappe die übrigen Angaben bringt. Eine native JSON-Datei mit Teilnehmern, Spielplan und Sportprofil
-lässt sich wie bisher über **JSON importieren** übernehmen.
+der Arbeitsmappe; die Veranstaltung erhält eine Kopie aus der Bibliothek. Dann Name
+und Datum eingeben. Das genügt, wenn danach eine Arbeitsmappe die übrigen Angaben
+bringt. Ort, Beginn, Zeitzone, Veranstalter, Logos und Score-Bezeichnung stehen
+unter **Weitere Angaben (optional)**; dort lässt sich mit **Aus CSV-Datei
+übernehmen** auch eine [CSV mit einer Datenzeile](../examples/csv/veranstaltung.csv)
+laden. Die Vorschau steht direkt im Formular. Prüfen und **Veranstaltung anlegen**;
+die Meldung nennt den nächsten Schritt: **Auswählen**, danach **Einrichten**. Die
+aktive Veranstaltung ändert sich erst mit **Auswählen**. Eine native JSON-Datei mit
+Teilnehmern, Spielplan und Sportprofil lässt sich wie bisher über **JSON
+importieren** übernehmen.
 
-Nach jedem Import zeigt **Konfiguration / Import → Veranstaltung** die Angaben.
-Korrekturen dort speichern oder unter **Import und Export** die Arbeitsmappe bzw.
+Nach jedem Import zeigt **Einrichtung → 3 Veranstaltung** die Angaben.
+Korrekturen dort unter **Angaben bearbeiten** speichern oder unter **2 Arbeitsmappe** die Arbeitsmappe bzw.
 die CSV-Vorlage herunterladen, ändern und nach der Vorschau übernehmen. Das geht
 auch als Operator. Der Beginn bezeichnet die Ortszeit am ersten Tag.
 Bei leerer Sportart gilt die Sportart des Profils, sofern vorhanden.
@@ -99,7 +137,7 @@ Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
 1. Veranstaltung auswählen. Sie braucht nur ihr Sportprofil: Veranstaltungsangaben,
    Teilnehmer und Spielplan kommen aus der Mappe, ebenso Play Areas und Officials,
    die der Spielplan beim Namen nennt.
-2. Unter **Konfiguration → Import und Export** die **Arbeitsmappe mit aktuellem
+2. Unter **Einrichtung → 2 Arbeitsmappe** die **Arbeitsmappe mit aktuellem
    Stand** herunterladen, für eine neue Veranstaltung die **Leere Arbeitsmappe**.
    Sie erscheint in der gewählten Sprache und hat je ein Blatt für Veranstaltung,
    Teilnehmer und Spielplan, mit allen Spalten dieser Veranstaltung einschließlich
@@ -109,7 +147,7 @@ Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
    Auswahllisten. Neue Teilnehmer erscheinen dort, sobald sie im Blatt Teilnehmer
    stehen. Das Blatt **Druckansicht** zeigt den Spielplan mit Namen und Vereinen
    druckfertig im Querformat und rechnet bei jeder Änderung neu.
-4. Unter **Arbeitsmappe einlesen** die Datei auswählen. Die Vorschau zeigt je Blatt
+4. Unter **Arbeitsmappe auswählen** die Datei wählen. Die Vorschau zeigt je Blatt
    neue, geänderte und unveränderte Einträge. Play Areas und Officials, die der
    Import neu anlegen würde, stehen gesondert und hervorgehoben darüber; ein
    Tippfehler wie „Rng 1“ fällt so vor dem Speichern auf. Bei Fehlern nennt sie Blatt
@@ -127,7 +165,7 @@ zuerst den Zeitraum erweitern und die Spiele verlegen, dann den Zeitraum kürzen
 
 **Mit CSV-Listen:**
 
-1. Unter **Import und Export → CSV-Listen** die **Vorlage mit aktuellem Stand** für
+1. Unter **2 Arbeitsmappe → Einzelne CSV-Listen** die **Vorlage mit aktuellem Stand** für
    Veranstaltung, Teilnehmer bzw. Spielplan herunterladen.
 2. Die Liste ausfüllen und als **CSV UTF-8** speichern. Zuerst die Teilnehmer
    importieren, dann den Spielplan.
@@ -151,7 +189,7 @@ Was für beide gilt:
   an. Umbenennen geht danach im Browser.
 - Meldet die Vorschau eine Spalte als unbekannt oder nicht zum Sportprofil gehörig,
   hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
-  unter **Konfiguration → Sportprofil** das passende Bibliotheksprofil wählen und
+  unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten** das passende Bibliotheksprofil wählen und
   **Für Veranstaltung übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
   ergänzen. Ein Upgrade ergänzt neue Standardfelder, Ergebnisarten und Funktionen in
   der Bibliothek, nicht in bestehenden Veranstaltungen.
@@ -179,7 +217,7 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
    importieren** prüfen, übernehmen und auswählen. Das in der Datei enthaltene
    Sportprofil mit seinen Feldern bleibt dabei erhalten. Den vorläufigen
    Spielplan bis zum offiziellen Abgleich ohne öffentliche Freigabe führen.
-2. Unter **Konfiguration / Import → Spielplan** die Paarung und Kampfnummer
+2. Unter **Einrichtung → 7 Spielplan** den Kampf wählen und die Paarung und Kampfnummer
    korrigieren. Die Liste zeigt beide Namen. Profilrollen wie rote und blaue
    Ecke beschriften die Auswahlfelder. Beim Wechsel der Person bleiben die
    Gewichte an der bisherigen Teilnehmer-ID. Den Nachrücker bei Bedarf zuerst
@@ -196,14 +234,14 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
    Teilnehmerliste melden eine vollständige Bilanz mit abweichender Summe.
    Für strukturierte Angaben wird der Bilanztext automatisch für die API
    gebildet. Bei älteren Datensätzen bleibt das Textfeld **Bilanz** verwendbar.
-5. Nach dem offiziellen Abgleich unter **Veranstaltung** den Spielplan
+5. Nach dem offiziellen Abgleich unter **3 Veranstaltung → Angaben bearbeiten** den Spielplan
    öffentlich freigeben. In der Grafikprobenausgabe Kampfnummern, Ecken und
    die Anzeige von Bilanz und Wiegegewicht kontrollieren.
 
 ## Sportprofile verwalten (Admin)
 
-Unter **Konfiguration → Sportprofile** ein Standardprofil auswählen und **Für
-Veranstaltung übernehmen**. Die Veranstaltung speichert eine Kopie; Änderungen an
+Unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten** ein Standardprofil
+auswählen und **Für Veranstaltung übernehmen**. Die Veranstaltung speichert eine Kopie; Änderungen an
 Bibliotheksprofilen verändern sie nicht. Profile können unabhängig von Veranstaltungen
 angelegt und gepflegt werden, alle Sprachtexte gemeinsam für DE/EN/CS.
 
@@ -264,7 +302,8 @@ Die Bilder zeigen synthetische Testdaten. Sie entstehen mit
 | Full HD, 1920 × 1080, Kampf beendet | ![Bedienung in Full HD nach Kampfende](bilder/bedienung-full-hd.png) |
 | 4K, 3840 × 2160 | ![Bedienung auf einem 4K-Bildschirm](bilder/bedienung-4k.png) |
 | Kommentatoren, Tablet | ![Kommentatorenansicht auf dem Tablet](bilder/kommentatoren-tablet.png) |
-| Konfiguration, Smartphone | ![Konfiguration auf dem Smartphone](bilder/konfiguration-smartphone.png) |
+| Einrichtung, Smartphone | ![Einrichtung auf dem Smartphone](bilder/konfiguration-smartphone.png) |
+| Einrichtung, Notebook, 1366 × 768 | ![Einrichtung auf dem Notebook mit Schrittkacheln](bilder/einrichtung-notebook.png) |
 
 ### Ablauf mit manueller Paarungs- und Seitenprüfung
 

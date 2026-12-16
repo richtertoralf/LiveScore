@@ -2385,7 +2385,8 @@ aus einem Stand ohne Branch kam, etwa aus einem Tag. `dirty` ist `true`, wenn di
 lokale Änderungen hatte. Ohne Installation, etwa beim Start aus einem Checkout, sind
 `commit` und `branch` `null`; sie werden nie aus Git abgeleitet. Bis 0.3.0 enthielt die
 Antwort nur `version`. `livescore --status` vergleicht diesen Stand mit dem installierten,
-und die Fußzeile der Oberfläche zeigt ihn an.
+und die Oberfläche zeigt die Version im Kopfband hinter dem Anwendungsnamen, Commit
+und Branch im Tooltip; Seiten ohne Kopfband zeigen sie in der Fußzeile.
 
 ## Upgrade und API-Umstellung
 

@@ -68,6 +68,17 @@ laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Nach einer Ä
 an `livescore/xlsx_import.py` erzeugt `.venv/bin/python -m tools.xlsx_examples` die
 Beispiele neu.
 
+`tests/test_ui_standard.py` sichert den UI-Standard der Einrichtungsseiten
+(`/events`, `/config`, `/users`): `static/ui-tokens.css` ist die unveränderte
+gemeinsame Token-Datei in Version 1.1, geprüft über ihre SHA-256-Prüfsumme. Eine neue
+Version der Token-Datei wird unverändert übernommen und Version und Prüfsumme im Test
+im selben Commit nachgeführt. Die Seiten laden die Token-Datei vor `static/style.css`,
+setzen `data-mode` und `data-density` und lesen die gespeicherte Hell/Dunkel-Wahl
+(`rp-mode`) vor dem ersten Zeichnen. `static/mode.js` schaltet nur im Browser um, ohne
+Serverzustand und ohne `prefers-color-scheme`. Farbwerte stehen in `static/style.css`
+nur in den semantischen Variablen unter `:root` (die dunklen Werte der Bedienung bis
+Stufe 2) und in den Fachfarben der Ecken; alles andere verwendet Variablen.
+
 ## Browser- und Betriebsprüfungen
 
 ```sh
@@ -104,8 +115,10 @@ zwei Halbzeiten, drei Runden, fünf Sätze, eigene Begriffe, mehr als zwei Halbz
 einen einzelnen Abschnitt und kein Profil. Geprüft werden Abschnittspausen,
 Korrektur, Dialogabbruch, konkurrierende Änderungen und direktes Wiederöffnen.
 
-`browser_profiles_smoke.py` prüft die vollständige GUI-Pflege ohne aktive Veranstaltung,
-Speicherkonflikte zwischen Admins, alle Sprachfelder und Operatorrechte, Übernahme einer
+`browser_profiles_smoke.py` prüft die vollständige GUI-Pflege ohne aktive Veranstaltung
+(Hinweis mit Weg zu den Veranstaltungen, Profilbibliothek zugeklappt),
+Speicherkonflikte zwischen Admins, alle Sprachfelder und Operatorrechte mit gesperrten,
+mit „nur Admin“ begründeten Bedienelementen, Übernahme einer
 Veranstaltungskopie, unabhängige Bibliotheksänderungen, Counterhistorien und Export.
 
 `browser_schedule_smoke.py` importiert die synthetische Boxveranstaltung und prüft in
@@ -120,11 +133,14 @@ Turnier ohne Sportprofil, dass Formular, CSV und JSON dieselben Veranstaltungsan
 liefern und Korrekturen über Formular und CSV beide Leseantworten erreichen.
 
 `browser_csv_smoke.py` legt zuerst als Admin eine Veranstaltung an, die ohne gewähltes
-Sportprofil nicht entsteht, wählt das Boxprofil und richtet sie allein aus einer
+Sportprofil nicht entsteht; das Sportprofil ist das erste Formularfeld, weitere Angaben
+sind zugeklappt. Nach **Auswählen** führt **Einrichten** in die Einrichtung, deren leere
+Schritte die Handlung nennen. Der Test richtet die Veranstaltung allein aus einer
 Arbeitsmappe ein: Veranstaltungsangaben, Teilnehmer, Spielplan sowie neue Play Area und
-Officials, die die Vorschau hervorhebt. Danach liest er eine korrigierte Mappe mit
+Officials, die die Vorschau hervorhebt; danach zeigen die Schritte den Stand mit Zahl.
+Danach liest er eine korrigierte Mappe mit
 aktuellem Stand wieder ein. Anschließend meldet er zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
-breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,
+breiten Bildschirm öffnet einer die Einrichtung über die Kopfzeile, lädt die Vorlage,
 importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
 Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er
 andere Teilnehmer und liest den Kampfplan erneut ein. Danach lädt er die Arbeitsmappe mit
@@ -138,7 +154,8 @@ Showdown mit Sätzen. Die wesentlichen Bedienknöpfe müssen ohne Scrollen sicht
 sein, und die längste Meldung der Bedienung muss vollständig in ihr Feld fester Höhe passen. Keine Seite darf horizontal scrollen, und in DE darf kein englischer oder
 tschechischer Profiltext erscheinen. Mit `--screenshots VERZEICHNIS` entstehen
 Bildschirmfotos je Seite, Zustand und Auflösung. `--report` meldet Abweichungen,
-ohne fehlzuschlagen.
+ohne fehlzuschlagen. Bilder unter `docs/bilder/` entstehen nur aus synthetischen Daten,
+nie aus der Prag-Datei oder echten Meldelisten.
 
 Unter Windows sind manueller Start und Dateisperren implementiert;
 die bisher dokumentierten praktischen Prüfungen erfolgten unter Linux/Chromium.

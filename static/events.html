@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="light" data-density="comfortable">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-title="Veranstaltungen">LiveScore · Events</title>
+  <script>
+    try { var m = localStorage.getItem('rp-mode');
+          if (m === 'dark' || m === 'light') document.documentElement.setAttribute('data-mode', m); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/ui-tokens.css">
   <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/mode.js"></script>
   <script type="module" src="/static/events.js"></script>
 </head>
 <body>
@@ -12,9 +18,10 @@
     <strong>LiveScore</strong>
     <span id="connection" class="connection offline" role="status"><span data-i18n="Verbinde …">Connecting…</span></span>
     <a href="/"><span data-i18n="Bedienung">Live control</span></a>
+    <a href="/config"><span data-i18n="Einrichtung">Setup</span></a>
   </header>
   <main>
-    <nav class="event-nav" aria-label="Event" data-i18n-aria="Veranstaltung"><span><span data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span><a href="/config"><span data-i18n="Konfiguration / Import">Configuration / import</span></a></nav>
+    <nav class="event-nav" aria-label="Event" data-i18n-aria="Veranstaltung"><span><span data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span></nav>
     <h1><span data-i18n="Veranstaltungen">Events</span></h1>
     <p class="muted"><span data-i18n="Lokal vorbereiten und speichern. Genau eine Veranstaltung wird gemeinsam bedient.">Prepare and save locally. Everyone operates the same active event.</span></p>
     <p id="message" role="alert"></p>
@@ -22,34 +29,43 @@
     <section id="catalog-list" aria-label="Saved events" data-i18n-aria="Gespeicherte Veranstaltungen"></section>
     <details id="new-event">
       <summary><span data-i18n="+ Neue Veranstaltung">+ New event</span></summary>
-      <label for="new-csv" data-i18n="Aus CSV vorfüllen">Fill from CSV</label>
-      <input id="new-csv" type="file" accept=".csv,text/csv">
       <form id="create-event">
-        <label for="new-profile"><span data-i18n="Sportprofil">Sport profile</span></label>
-        <select id="new-profile" name="sport_profile" required><option value="" data-i18n="Sportprofil wählen">Choose a sport profile</option></select>
-        <label for="new-name"><span data-i18n="Name">Name</span></label><input id="new-name" name="name" required maxlength="200">
-        <div class="form-grid">
-          <div><label for="new-from"><span data-i18n="Datum von">Start date</span></label><input id="new-from" name="date_from" type="date" required></div>
-          <div><label for="new-to"><span data-i18n="Datum bis">End date</span></label><input id="new-to" name="date_to" type="date" required></div>
-        </div>
-        <label for="new-location"><span data-i18n="Ort">Location</span></label><input id="new-location" name="location" maxlength="200">
-        <div class="form-grid">
-          <div><label for="new-time" data-i18n="Veranstaltungsbeginn">Event start time</label><input id="new-time" type="time" name="start_time"></div>
-          <div><label for="new-zone" data-i18n="Zeitzone (optional, z. B. Europe/Berlin)">Time zone</label><input id="new-zone" name="timezone" maxlength="64"></div>
-          <div><label for="new-sport" data-i18n="Sportart">Sport</label><input id="new-sport" name="sport" maxlength="200"></div>
-          <div><label for="new-organizer" data-i18n="Veranstalter">Organizer</label><input id="new-organizer" name="organizer" maxlength="200"></div>
-          <div><label for="new-logo" data-i18n="Logo-Pfad">Logo path</label><input id="new-logo" name="logo_path" maxlength="500"></div>
-          <div><label for="new-org-logo" data-i18n="Logo-Pfad des Veranstalters">Organizer logo path</label><input id="new-org-logo" name="organizer_logo_path" maxlength="500"></div>
-        </div>
-        <label for="new-score"><span data-i18n="Score-Bezeichnung">Score label</span></label><input id="new-score" name="score_label" value="Score" required maxlength="200">
-        <button type="submit" class="primary"><span data-i18n="Veranstaltung anlegen">Create event</span></button>
+        <fieldset id="create-fields">
+          <label for="new-profile"><span data-i18n="Sportprofil">Sport profile</span></label>
+          <select id="new-profile" name="sport_profile" required><option value="" data-i18n="Sportprofil wählen">Choose a sport profile</option></select>
+          <label for="new-name"><span data-i18n="Name">Name</span></label><input id="new-name" name="name" required maxlength="200">
+          <div class="form-grid">
+            <div><label for="new-from"><span data-i18n="Datum von">Start date</span></label><input id="new-from" name="date_from" type="date" required></div>
+            <div><label for="new-to"><span data-i18n="Datum bis">End date</span></label><input id="new-to" name="date_to" type="date" required></div>
+          </div>
+          <details id="new-more">
+            <summary><span data-i18n="Weitere Angaben (optional)">More details (optional)</span></summary>
+            <p class="muted"><span data-i18n="Die Arbeitsmappe bringt diese Angaben mit. Später änderbar unter Einrichtung → Veranstaltung.">The workbook brings these details. They can be changed later under Setup → Event.</span></p>
+            <label for="new-location"><span data-i18n="Ort">Location</span></label><input id="new-location" name="location" maxlength="200">
+            <div class="form-grid">
+              <div><label for="new-time" data-i18n="Veranstaltungsbeginn">Event start time</label><input id="new-time" type="time" name="start_time"></div>
+              <div><label for="new-zone" data-i18n="Zeitzone (optional, z. B. Europe/Berlin)">Time zone</label><input id="new-zone" name="timezone" maxlength="64"></div>
+              <div><label for="new-sport" data-i18n="Sportart">Sport</label><input id="new-sport" name="sport" maxlength="200"></div>
+              <div><label for="new-organizer" data-i18n="Veranstalter">Organizer</label><input id="new-organizer" name="organizer" maxlength="200"></div>
+              <div><label for="new-logo" data-i18n="Logo-Pfad">Logo path</label><input id="new-logo" name="logo_path" maxlength="500"></div>
+              <div><label for="new-org-logo" data-i18n="Logo-Pfad des Veranstalters">Organizer logo path</label><input id="new-org-logo" name="organizer_logo_path" maxlength="500"></div>
+            </div>
+            <label for="new-score"><span data-i18n="Score-Bezeichnung">Score label</span></label><input id="new-score" name="score_label" value="Score" required maxlength="200">
+            <label for="new-csv" data-i18n="Aus CSV-Datei übernehmen">Fill from CSV file</label>
+            <input id="new-csv" type="file" accept=".csv,text/csv">
+          </details>
+          <p class="effect"><span data-i18n="Legt die Veranstaltung an. Aktiv wird sie erst mit „Auswählen“; danach führt „Einrichten“ zur Arbeitsmappe.">Creates the event. It becomes active only with “Select”; “Set up” then leads to the workbook.</span></p>
+          <button type="submit" class="primary"><span data-i18n="Veranstaltung anlegen">Create event</span></button>
+        </fieldset>
       </form>
     </details>
     <details id="json-import">
       <summary><span data-i18n="JSON importieren">Import JSON</span></summary>
       <p class="muted"><span data-i18n="Native LiveScore-State-Datei, maximal 10 MiB. Erst nach Vorschau und Bestätigung wird gespeichert.">Native LiveScore state file, up to 10 MiB. Saved only after preview and confirmation.</span></p>
-      <label for="import-file"><span data-i18n="JSON-Datei auswählen">Choose JSON file</span></label>
-      <input id="import-file" type="file" accept=".json,application/json">
+      <fieldset id="json-fields">
+        <label for="import-file"><span data-i18n="JSON-Datei auswählen">Choose JSON file</span></label>
+        <input id="import-file" type="file" accept=".json,application/json">
+      </fieldset>
       <section id="import-preview" class="panel" hidden aria-label="Import preview" data-i18n-aria="Import-Vorschau"></section>
     </details>
     <dialog id="replace-dialog">

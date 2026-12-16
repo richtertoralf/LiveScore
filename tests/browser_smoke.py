@@ -60,9 +60,11 @@ async def run(executable):
 
                 async def form(kind, fields):
                     target = page_a.locator(f'form[data-kind="{kind}"]')
-                    # Seltene Bereiche sind zugeklappt; der Bediener öffnet sie über die Sprungleiste.
-                    if not await page_a.locator(f'#section-{kind}').evaluate('details => details.open'):
-                        await page_a.locator(f'.section-nav a[href="#section-{kind}"]').click()
+                    # Listen zeigen zuerst die Einträge: Das Formular öffnet „Neuer Eintrag“ oder ein Eintrag,
+                    # die Angaben der Veranstaltung die Sprungleiste.
+                    if not await target.is_visible():
+                        if kind == 'event': await page_a.locator('.section-nav a[href="#section-event"]').click()
+                        else: await page_a.locator(f'[data-new="{kind}"]').click()
                     for key,value in fields.items():
                         control = target.locator(f'[name="{key}"]')
                         if await control.evaluate('(node) => node.tagName') == 'SELECT':
@@ -104,8 +106,9 @@ async def run(executable):
                     await expect(page_a.locator(f'[data-event-id="{event_id}"]')).to_have_class('panel active-event')
 
                 # Event A manually; event B through a real file input and preview.
-                await page_a.locator('#new-event summary').click()
+                await page_a.locator('#new-event > summary').click()
                 await page_a.locator('#new-profile').select_option(label='Fußball')
+                await page_a.locator('#new-more > summary').click()
                 for key,value in dict(name='Browser Cup',date_from='2026-10-03',date_to='2026-10-04',location='Prag',score_label='Punkte').items():
                     await page_a.locator(f'#create-event [name="{key}"]').fill(value)
                 await page_a.locator('#create-event button[type=submit]').click()

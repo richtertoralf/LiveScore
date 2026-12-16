@@ -77,8 +77,11 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await click(admin, '[data-action=remove-match]')
     await click(admin, '#remove-match-confirm')
     await expect(admin.locator('#message')).to_have_text('Match removed.')
-    # Sofort nach der Neuanlage erneut auswählen. Das Ende des Speicherns darf die Auswahl nicht leeren.
+    # Nach dem Entfernen zeigt die Liste wieder nur die Einträge; ein neuer Kampf beginnt mit „Neuer Eintrag“.
     editor = admin.locator('#match-editor')
+    await expect(editor).to_be_hidden()
+    await admin.locator('[data-new=matches]').click()
+    # Sofort nach der Neuanlage erneut auswählen. Das Ende des Speicherns darf die Auswahl nicht leeren.
     new_id = await editor.locator('[name=id]').input_value()
     await editor.locator('[name=order]').fill('23')
     await editor.locator('[name=date]').fill('2026-12-19')
@@ -177,9 +180,11 @@ async def exercise_event_info(page, url, directory, get):
             await page.locator('#import-file').set_input_files(fixture)
             await page.locator('[data-action=confirm-import]').click()
         else:
-            await page.locator('#new-event summary').click()
+            await page.locator('#new-event > summary').click()
             form = page.locator('#create-event')
             await form.locator('#new-profile').select_option(label='Volleyball')
+            if kind == 'manual':
+                await page.locator('#new-more > summary').click()
             if kind == 'csv':
                 await page.locator('#new-csv').set_input_files(ROOT / 'examples/csv/veranstaltung.csv')
             for key, value in values.items():
@@ -204,7 +209,7 @@ async def exercise_event_info(page, url, directory, get):
         await form.locator('button[type=submit]').click()
         await expect(page.locator('#message')).to_have_text('Saved.')
         await verify(corrected)
-        await page.locator('#csv-import summary').click()
+        await page.locator('#csv-lists > summary').click()
         await page.locator('#csv-event').set_input_files(dict(
             name='changes.csv', mimeType='text/csv', buffer=b'location;start_time\nHalle 3;\n'))
         await expect(page.locator('#csv-preview')).to_contain_text('Halle 2')
@@ -326,7 +331,7 @@ async def run(executable):
                     assert 'weigh_in' not in entry['participant_1']['fields']
 
                     # Profil: Alter für diese Veranstaltung freigeben; das Geburtsdatum bleibt privat.
-                    await admin.locator('.section-nav a[href="#profile-management"]').click()
+                    await admin.locator('.section-nav a[href="#step-profile"]').click();await admin.locator('#profile-editor > summary').click()
                     card = admin.locator('[data-field-id=age]')
                     await card.locator('[name=public]').check()
                     await click(admin, '#profile-apply')

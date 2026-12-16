@@ -469,7 +469,7 @@ def apply_rows(state, kind, header, records, report):
         if column in known:
             fail(1, RowError('Spalte kommt mehrfach vor.', column))
         elif what is None:
-            fail(1, RowError('Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).', column))
+            fail(1, RowError('Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.', column))
         else:
             known[column] = what
     if kind != 'event' and header and 'id' not in known:

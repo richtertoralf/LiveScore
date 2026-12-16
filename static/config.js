@@ -358,6 +358,7 @@ $('#forms').addEventListener('submit', async event => {
 // CSV-Listen (#33): Vorschau prüfen, erst danach übernehmen; die Datei bleibt bis dahin im Browser.
 // Eine Arbeitsmappe (#65) enthält die CSV-Listen als Blätter; Vorschau und Übernahme sind dieselben.
 const importInputs = '[data-csv], #xlsx-file';
+const unknownColumn = 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.';
 const listTitle = kind => t(kind === 'event' ? 'Veranstaltung' : kind === 'participants' ? 'Teilnehmer' : 'Spielplan');
 function showCsv(upload) {
   csvUpload = upload; const box = $('#csv-preview');
@@ -369,7 +370,20 @@ function showCsv(upload) {
   // Fehler einer Arbeitsmappe nennen Blatt und Zelle wie in Excel, Fehler einer CSV-Datei Zeile und Spalte.
   const where = error => (workbook ? [error.sheet, error.cell || (error.line && line(error))] : [line(error), error.column]).filter(Boolean).map(e).join(' · ');
   if (report.errors.length) {
-    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${report.errors.map(error => `<li>${[where(error), error.value ? `„${e(error.value)}“` : ''].filter(Boolean).join(' ')}${where(error) || error.value ? ': ' : ''}${e(errorText(error.message))}</li>`).join('')}</ul>${discard}`;
+    // Unbekannte Spalten eines Blatts stehen in einer Zeile mit ihren Namen, darunter die Abhilfe;
+    // eine Zeile je Spaltenkopf nannte nur Zellen und ließ offen, was zu tun ist.
+    const groups = [];
+    for (const error of report.errors) {
+      const group = error.message === unknownColumn && groups.find(item => item.columns && item.sheet === error.sheet);
+      if (group) group.columns.push(error.column);
+      else groups.push(error.message === unknownColumn ? {...error, columns:[error.column]} : error);
+    }
+    const item = error => error.columns
+      ? `<li>${e(workbook ? error.sheet : line(error))}: ${e(errorText(error.message))} ${error.columns.map(column => `„${e(column)}“`).join(', ')}</li>`
+      : `<li>${[where(error), error.value ? `„${e(error.value)}“` : ''].filter(Boolean).join(' ')}${where(error) || error.value ? ': ' : ''}${e(errorText(error.message))}</li>`;
+    const remedy = groups.some(error => error.columns)
+      ? `<p class="security-warning">${t('Abhilfe: Die Datei passt zu einem anderen oder neueren Sportprofil. Als Admin in Schritt 1 unter „Sportprofil bearbeiten“ das passende Bibliotheksprofil wählen, „Für Veranstaltung übernehmen“ und die Datei erneut einlesen.')} <a href="${isAdmin() ? '#profile-editor' : '#step-profile'}">${t('Zu Schritt 1')}</a></p>` : '';
+    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${groups.map(item).join('')}</ul>${remedy}${discard}`;
   } else {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
     const sheet = report => (workbook ? `<h4>${e(report.sheet)}</h4>` : '')

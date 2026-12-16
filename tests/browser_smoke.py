@@ -259,7 +259,7 @@ async def run(executable):
                 await page_a.locator('#pair-2').select_option(label='Kairat Almaty')
                 await action(page_a,'prepare')
                 await expect(page_b.locator('#name-R')).to_have_text('Kairat Almaty')
-                await action(page_a,'reset-dialog'); await page_a.locator('#reset-phrase').fill('RESET'); await page_a.locator('#reset-confirm').click()
+                await action(page_a,'reset-dialog'); await page_a.locator('#reset-confirm').click()  # BEREIT: ohne Phrase
                 await expect(page_a.locator('#pair-2')).to_be_visible()
                 await page_a.locator('#pair-2').select_option(label='FC Ingolstadt 04')
                 await action(page_a,'prepare')

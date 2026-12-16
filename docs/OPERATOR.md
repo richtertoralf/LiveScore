@@ -393,7 +393,8 @@ Spielen bereit und ist auch für Operatoren verfügbar. Für ein früheres Ergeb
 anderes Spiel vorbereitet oder laufend sein.
 
 Die Bestätigung nennt Spiel, Termin, Play Area, Paarung und aktuellen Score. **Spiel
-zurücksetzen** wird erst nach Eingabe von **RESET** wählbar und leert ausschließlich dessen Scores, Abschnittspunkte, Satzstand, Seiten und sämtliche Zählerwerte;
+zurücksetzen** wird bei laufenden und beendeten Spielen erst nach Eingabe von **RESET** wählbar; bei einem
+vorbereiteten Spiel ist nichts erfasst, dort genügt die Bestätigung. Es leert ausschließlich dessen Scores, Abschnittspunkte, Satzstand, Seiten und sämtliche Zählerwerte;
 der Abschnitt beginnt wieder bei 1, ohne Abschnittspause. Dieser Schritt ist nicht
 mit Undo rückgängig zu machen. Bei einer zwischenzeitlichen Änderung durch einen
 anderen Bediener schließt sich die Bestätigung; den aktuellen Stand erneut prüfen.

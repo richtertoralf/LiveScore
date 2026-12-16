@@ -125,6 +125,7 @@ function render(state) {
   // Der Neuaufbau ersetzt die Kachel: Bestätigungen vorher herausnehmen. Eine offene übersteht ihn samt Eingaben
   // und wird danach in die neue Kachel gehängt.
   const open = confirmations.find(dialog => dialog.open);
+  const focused = open?.contains(document.activeElement) ? document.activeElement : null;
   for (const dialog of confirmations) if (dialog.parentNode !== document.body) document.body.append(dialog);
   if (!state.active_event_id) {
     open?.close();
@@ -230,7 +231,9 @@ function render(state) {
   }
   $('#live').className = match ? 'has-current' : '';
   $('#live').innerHTML = current + (side ? `<div class="live-side">${side}</div>` : '');
-  if (open && $('#current-match')) { $('#current-match').append(open); $('#current-match').classList.add('confirming'); }
+  if (open && $('#current-match')) {
+    $('#current-match').append(open); $('#current-match').classList.add('confirming'); focused?.focus({preventScroll:true});
+  }
   else open?.close();
 }
 $('#live').addEventListener('click', async event => {
@@ -245,6 +248,7 @@ $('#live').addEventListener('click', async event => {
   if (action === 'reopen-dialog') {
     reopenRevision = state.revision;
     $('#reopen-result').textContent = resultText(state,match);
+    $('#reopen-result-note').hidden = !state.live.result;
     confirmInTile(reopenDialog); return;
   }
   if (action === 'period-dialog') {
@@ -258,8 +262,12 @@ $('#live').addEventListener('click', async event => {
     resetRevision = state.revision;
     $('#reset-match').textContent = `${match.id} · ${matchDateTime(match)} · ${state.live.play_area.label}`;
     $('#reset-result').textContent = resultText(state,match);
-    $('#reset-phrase').value = ''; $('#reset-confirm').disabled = true;
-    confirmInTile(resetDialog); $('#reset-phrase').focus(); return;
+    // Die Phrase nur, wenn Werte verloren gehen: In BEREIT ist nichts erfasst, die Paarung wird nur wieder frei.
+    const destructive = match.status !== 'ready';
+    resetDialog.classList.toggle('critical', destructive);
+    $('#reset-phrase-row').hidden = !destructive;
+    $('#reset-phrase').value = ''; $('#reset-confirm').disabled = destructive;
+    confirmInTile(resetDialog); if (destructive) $('#reset-phrase').focus(); return;
   }
   const fromPlan = action === 'select' || action === 'start-planned';
   let payload = {match_id: fromPlan ? target.dataset.id : match.id}, endpoint = action;

@@ -77,12 +77,25 @@ Token-Datei vor `static/style.css`, setzt `data-density` (Bedienung `compact` oh
 die gespeicherte Hell/Dunkel-Wahl (`rp-mode`) vor dem ersten Zeichnen. `static/mode.js`
 schaltet nur im Browser um, ohne Serverzustand und ohne `prefers-color-scheme`.
 Farbtest: In `static/style.css` stehen Farbwerte nur im Block „Fachfarben“ am Anfang
-(Ecken rot/blau, Abdunklung hinter Dialogen); die semantischen Variablen unter `:root`
-verweisen auf die Tokens. Skripte und HTML setzen keine Farben, Radien kommen aus
+(Ecken rot/blau, Abdunklung hinter Dialogen); alle übrigen Farben stehen direkt als
+`--rp-…`-Token, ohne eigene Hilfsvariablen. Skripte und HTML setzen keine Farben, Radien kommen aus
 `--rp-radius`, Schatten gibt es nicht. Der Test prüft außerdem, dass alle Seiten mit
 Kopfband dieselben Seiten in derselben Reihenfolge verlinken und die eigene Seite ohne
-Link markieren. Die Bedienung behält ihre geprobten Größen (Grundschrift 16 px, Knöpfe
-50 und 76 px) statt der compact-Werte; `tests/browser_layout_smoke.py` prüft dazu
+Link markieren.
+
+Größensystem (#79): Alle sechs Seiten verwenden die geprobten Werte der Bedienung, weil
+am Ring jede Seite mit dem Finger bedient wird. Sie gelten unabhängig von der
+Dichteangabe:
+- Grundschrift 16 px; große Bildschirme vergrößern über die Grundschrift (24 px ab
+  2400 px, 30 px ab 3200 px Breite).
+- Schaltflächen und Felder 50 px; Listeneinträge und Nebenaktionen 44 px.
+- Kacheln innen 18 px, ab 650 px Breite 28 px.
+- Benannte Ausnahme: die Wertungsknöpfe der Spielkachel mit 76 bzw. 64 px.
+
+`style.css` enthält keine Regeln nur für eine Dichte. Zustände zeichnet ein Baustein
+„Punkt und Wort“ für Spielzustand, Schrittstand und Verbindung. Rückfragen sind Dialoge
+der Seite, nie `confirm()` des Browsers; `tests/test_ui_standard.py` prüft beides.
+`tests/browser_layout_smoke.py` prüft dazu
 Zustandswörter, Kopfband und den Wechsel Hell/Dunkel über mehrere Seiten.
 
 ## Browser- und Betriebsprüfungen

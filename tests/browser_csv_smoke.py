@@ -271,7 +271,7 @@ async def run(executable):
                     await expect(phone.locator('#csv-preview li')).to_have_text(
                         ["Participants: Column is unknown or not part of the event's sport profile. „Shoe size“, „Hair colour“"])
                     await expect(phone.locator('#csv-preview')).to_contain_text('Remedy: the file matches a different or newer sport profile.')
-                    # Der Operator kommt zu Schritt 1; dort ist die Profilpflege mit „nur Admin“ gesperrt.
+                    # Der Operator kommt zu Schritt 1 und wählt dort selbst das passende Profil (#64).
                     await expect(phone.locator('#csv-preview a[href="#step-profile"]')).to_have_text('Go to step 1')
                     await expect(phone.locator('[data-action=csv-confirm]')).to_have_count(0)
                     await click(phone, '[data-csv-discard]')

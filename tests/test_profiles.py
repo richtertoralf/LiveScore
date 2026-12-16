@@ -191,7 +191,9 @@ class ProfilePermissionsTest(unittest.TestCase):
             self.assertEqual(library.read_bytes(),original)
             self.assertFalse((root/'active-event.json').exists())
 
-    def test_admin_only_including_event_edit_and_import_bypasses(self):
+    def test_operator_sets_up_events_but_does_not_maintain_profiles(self):
+        """#64: Bediener legen an, importieren als neue Veranstaltung und übernehmen Bibliotheksprofile unverändert.
+        Profilpflege, Ersetzen, Zurücksetzen und Benutzerverwaltung bleiben dem Admin."""
         with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as temp:
             root=Path(temp)
             auth_file=root/'auth.yml'
@@ -205,9 +207,31 @@ class ProfilePermissionsTest(unittest.TestCase):
                     return {'X-CSRF-Token':client.get('/api/auth/session').json()['csrf_token']}
                 self.assertEqual(client.get('/api/v1/sport-profiles').status_code,401)
                 headers=login('operator')
-                self.assertEqual(client.get('/api/v1/sport-profiles').status_code,403)
-                for route in ('sport-profiles/save','sport-profiles/delete','config/sport-profile','event-catalog/create','event-catalog/import','event-catalog/import/preview'):
+                library=client.get('/api/v1/sport-profiles')
+                self.assertEqual(library.status_code,200)
+                standard=next(entry for entry in library.json()['profiles'] if entry['id']=='standard-boxing')['profile']
+                for route in ('sport-profiles/save','sport-profiles/delete','event-catalog/replace','event-catalog/reset'):
                     self.assertEqual(client.post('/api/v1/'+route,json={},headers=headers).status_code,403,route)
+                self.assertEqual(client.get('/api/auth/users',headers=headers).status_code,403)
+                def create(name,profile):
+                    s=client.get('/api/v1/tournament').json()
+                    event=dict(name=name,date_from='2026-12-19',date_to='2026-12-19',sport_profile=profile)
+                    return client.post('/api/v1/event-catalog/create',json=dict(request_id=str(uuid4()),catalog_session=s['stream_id'],event=event),headers=headers)
+                custom=deepcopy(standard);custom['translations']['de']['name']='Eigenes Boxen'
+                self.assertEqual(create('Eigenes Profil',custom).status_code,403)
+                created=create('Kampfabend',standard)
+                self.assertEqual(created.status_code,200,created.text)
+                self.assertEqual(create('Ohne Profil',None).status_code,200)
+                # Import als neue Veranstaltung: eine vorhandene bleibt unverändert.
+                text=(ROOT/'imports/prague-2026.json').read_text(encoding='utf-8')
+                preview=client.post('/api/v1/event-catalog/import/preview',json=dict(json_text=text,event_id='prague'),headers=headers)
+                self.assertEqual(preview.status_code,200,preview.text);self.assertTrue(preview.json()['collision'])
+                before=(root/'events/prague.json').read_bytes()
+                s=client.get('/api/v1/tournament').json()
+                imported=client.post('/api/v1/event-catalog/import',json=dict(request_id=str(uuid4()),catalog_session=s['stream_id'],json_text=text,event_id='prague',
+                                     preview_token=preview.json()['preview_token'],as_new=True),headers=headers)
+                self.assertEqual(imported.status_code,200,imported.text);self.assertNotEqual(imported.json()['created_event_id'],'prague')
+                self.assertEqual((root/'events/prague.json').read_bytes(),before)
                 s=client.get('/api/v1/tournament').json()
                 client.post('/api/v1/event-catalog/select',json=dict(request_id=str(uuid4()),catalog_session=s['stream_id'],selection_token=s['selection_token'],event_id='prague'),headers=headers).raise_for_status()
                 s=client.get('/api/v1/tournament').json();event=s['event']
@@ -217,8 +241,17 @@ class ProfilePermissionsTest(unittest.TestCase):
                 self.assertEqual(edit(changed).status_code,403)
                 event.pop('sport_profile');event['name']='Operator correction'
                 self.assertEqual(edit(event).status_code,200)
+                def apply(profile):
+                    s=client.get('/api/v1/tournament').json()
+                    return client.post('/api/v1/config/sport-profile',json=dict(request_id=str(uuid4()),event_id='prague',selection_token=s['selection_token'],
+                                       expected_revision=s['revision'],data=dict(sport_profile=profile)),headers=headers)
+                self.assertEqual(apply(custom).status_code,403)
+                applied=apply(standard)
+                self.assertEqual(applied.status_code,200,applied.text)
+                self.assertEqual(display_profile(SportProfile.model_validate(client.get('/api/v1/tournament').json()['event']['sport_profile'])),display_profile(SportProfile.model_validate(standard)))
                 client.cookies.clear();headers=login('admin')
                 self.assertEqual(client.get('/api/v1/sport-profiles').status_code,200)
+                self.assertEqual(apply(custom).status_code,200)
                 s=client.get('/api/v1/tournament').json()
                 payload=dict(request_id=str(uuid4()),catalog_session=s['stream_id'],expected_revision=client.app.state.service.profiles.revision,id='boxing',profile=boxing().model_dump())
                 self.assertEqual(client.post('/api/v1/sport-profiles/save',json=payload).status_code,403)

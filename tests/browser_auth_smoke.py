@@ -133,11 +133,11 @@ async def run(executable):
                     await expect(page.locator('#connection')).to_contain_text('Connected')
                     await expect(page.locator('#config-link')).to_be_visible()
                 await a.goto(url+'/events')
-                # Was nur der Admin darf, bleibt sichtbar und ist mit Grund gesperrt.
-                await expect(a.locator('#new-event > summary')).to_contain_text('admin only')
-                await expect(a.locator('#new-profile')).to_be_disabled()
-                await expect(a.locator('#json-import > summary')).to_contain_text('admin only')
-                await expect(a.locator('#import-file')).to_be_disabled()
+                # Anlegen und Import als neue Veranstaltung darf der Bediener (#64); Zurücksetzen bleibt mit Grund gesperrt.
+                await expect(a.locator('#new-event > summary .lock')).to_have_count(0)
+                await expect(a.locator('#new-profile')).to_be_enabled()
+                await expect(a.locator('#json-import > summary .lock')).to_have_count(0)
+                await expect(a.locator('#import-file')).to_be_enabled()
                 await expect(a.locator('a[download]')).to_be_visible()
                 await expect(a.locator('[data-action="reset-event"]')).to_have_count(0)
                 await expect(a.locator('#catalog-list button.danger')).to_be_disabled()

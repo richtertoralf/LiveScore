@@ -14,7 +14,8 @@ und Feldern steht unter **Profil im Detail bearbeiten → Profil auswählen**; d
 der Knopf **Für Veranstaltung übernehmen**. Bestehende
 Veranstaltungen erhalten beim Upgrade kein anderes Profil.
 
-Nur der Admin verwaltet Profile. Die Bibliothek ist auch ohne ausgewählte Veranstaltung
+Bediener wählen und übernehmen Profile unverändert aus der Bibliothek; was in der
+Veranstaltung privat ist, bleibt dabei privat. Nur der Admin verwaltet Profile. Die Bibliothek ist auch ohne ausgewählte Veranstaltung
 verfügbar. **Neues Profil**, **In Bibliothek speichern**, **Als neues Profil bearbeiten**
 und **Aus Bibliothek löschen** dienen der Pflege unabhängig von Veranstaltungen.
 DE, EN und CS stehen für alle Bezeichnungen gemeinsam im Editor. Die Oberflächensprache

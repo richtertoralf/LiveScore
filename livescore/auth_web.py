@@ -51,11 +51,13 @@ def install_auth(app, root):
             if request.method == 'GET' and not path.startswith('/api/'):
                 return RedirectResponse('/users', status_code=303)
             return error('password_required', 403)
+        # Bediener richten Veranstaltungen selbst ein (#64): anlegen, als neue importieren, Bibliotheksprofile
+        # lesen und unverändert übernehmen (geprüft in app.py). Ersetzen, Zurücksetzen und die Pflege der
+        # Profilbibliothek bleiben dem Admin.
         admin_only = (path in ('/users', '/docs', '/redoc', '/openapi.json', '/docs/oauth2-redirect', '/static/users.html',
-                               '/api/v1/event-catalog/replace', '/api/v1/event-catalog/reset',
-                               '/api/v1/event-catalog/create', '/api/v1/event-catalog/import',
-                               '/api/v1/event-catalog/import/preview', '/api/v1/config/sport-profile')
-                      or path.startswith('/api/auth/') or path.startswith('/api/v1/sport-profiles'))
+                               '/api/v1/event-catalog/replace', '/api/v1/event-catalog/reset')
+                      or path.startswith('/api/auth/')
+                      or (path.startswith('/api/v1/sport-profiles') and request.method != 'GET'))
         if admin_only and session.username != 'admin':
             return error('forbidden', 403)
         return await call_next(request)

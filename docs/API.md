@@ -57,7 +57,7 @@ die Auswahl in `source` beachten. Ältere Server können den Schlüssel ganz aus
 | `name`, `location` | Titel und Ort |
 | `date_from`, `date_to` | ISO-Kalendertage. Gleiche Werte stehen für einen Veranstaltungstag. |
 | `start_time`, `timezone` | Ortszeit am ersten Tag in `HH:MM`, optionale IANA-Zeitzone, jeweils `null` bei fehlender Angabe |
-| `sport` | Sportart der Veranstaltung, ersatzweise die Sportart des Profils gemäß [Datenmodell](DATA_MODEL.md#angaben-zur-veranstaltung) |
+| `sport` | Anzeigetext: die Sportart der Veranstaltung als freier Text (etwa „Boxen“ aus der Arbeitsmappe), ersatzweise die Kennung des Profils gemäß [Datenmodell](DATA_MODEL.md#angaben-zur-veranstaltung). Nicht maschinell auswerten; die Kennung steht in `sport_profile.sport` |
 | `organizer` | Veranstalter |
 | `logo_path`, `organizer_logo_path` | Verweise auf das Veranstaltungs- und das Veranstalterlogo |
 
@@ -2824,10 +2824,10 @@ nicht mehr aktuell, antwortet sie mit **409**; dann die Datei erneut prüfen. Di
 |---|---|
 | `GET /api/v1/event-catalog` | `items` mit IDs, Veranstaltungsdaten, Anzahlen und `reset_available`; aktive ID und Auswahlkennung |
 | `GET /api/v1/event-catalog/active` | `active_event_id` und `selection_token` |
-| `POST /api/v1/event-catalog/create` | neue Veranstaltung; `event` mit Veranstaltungsdaten. Die Oberfläche verlangt ein Bibliotheksprofil und sendet dessen Kopie als `event.sport_profile`; ohne Profil angelegte Veranstaltungen bleiben zulässig |
+| `POST /api/v1/event-catalog/create` | neue Veranstaltung; `event` mit Veranstaltungsdaten. Die Oberfläche verlangt ein Bibliotheksprofil und sendet dessen Kopie als `event.sport_profile`; ohne Profil angelegte Veranstaltungen bleiben zulässig. Für `operator` muss das Profil unverändert aus der Bibliothek stammen, sonst `403` |
 | `POST /api/v1/event-catalog/select` | auswählen; Ziel-`event_id` und bisheriger `selection_token` |
 | `POST /api/v1/event-catalog/import/preview` | `json_text` und optionale `event_id`; vollständig validierte Vorschau, `collision`, `preview_token`, `bout_record_warnings` (Teilnehmer mit abweichender Kampfanzahl) |
-| `POST /api/v1/event-catalog/import` | bestätigter Import mit `json_text`, Vorschau-`event_id`, `preview_token`, `as_new` (Default false) |
+| `POST /api/v1/event-catalog/import` | bestätigter Import mit `json_text`, Vorschau-`event_id`, `preview_token`, `as_new` (Default false). Legt immer eine Veranstaltung an und überschreibt keine; das Profil der Datei kommt mit |
 | `POST /api/v1/event-catalog/replace` | nur Admin: vorhandene Veranstaltung durch geprüfte Datei ersetzen; `json_text`, `event_id`, `preview_token` aus der Vorschau |
 | `POST /api/v1/event-catalog/reset` | nur Admin: Veranstaltung `event_id` aus der gespeicherten Importdatei neu einlesen |
 | `GET /api/v1/event-catalog/{event_id}/export` | Download einer einzelnen portablen State-JSON |
@@ -2885,7 +2885,7 @@ CSRF-Header. Liegt die Länge außerhalb der Grenzen (`password_min_length`,
 Dienst mit 422 `password_length`. Bei eigener Änderung meldet `reauthenticate: true` den nötigen
 erneuten Login. [Passwörter und Betrieb](INSTALLATION.md#benutzer-und-passwörter).
 
-## Sportprofilverwaltung (Admin)
+## Sportprofile wählen und verwalten
 
 Die normale Einrichtung erfolgt über die Weboberfläche. Für Integrationen:
 
@@ -2899,10 +2899,19 @@ Die normale Einrichtung erfolgt über die Weboberfläche. Für Integrationen:
   Revisionsfelder, `data: {"sport_profile": {…}}` oder `null`. Speichert eine Kopie;
   kein dauerhafter Verweis auf ein Bibliotheksprofil.
 
-Alle diese Endpunkte verlangen Admin-Rechte und bei Mutationen CSRF-Schutz.
-Operatoren dürfen ein Profil auch nicht über `config/event`, Neuanlage oder Import
-ändern. Anlegen/Importieren/Ersetzen/Zurücksetzen von Veranstaltungen ist Admin-only;
-Auswahl, Export, normale Detailpflege, CSV-Listen, XLSX-Arbeitsmappe und Live-Bedienung bleiben für Operatoren verfügbar.
+Rechte (seit #64), Mutationen jeweils mit CSRF-Schutz:
+
+- `GET /api/v1/sport-profiles`: `operator` und `admin`.
+- `POST /api/v1/sport-profiles/save` und `/delete`: nur `admin`.
+- `POST /api/v1/config/sport-profile`: `admin` mit beliebigem Profil. `operator` nur mit
+  einem unveränderten Bibliotheksprofil (sonst `403`), nicht während ein Spiel
+  vorbereitet ist oder läuft (`409`). Felder, die in der Veranstaltung privat sind,
+  bleiben dabei privat: Die Übernahme durch einen Bediener macht nichts öffentlicher.
+- Über `config/event` ändert ein `operator` kein Profil (`403`).
+- Anlegen (`create`, Profil nur aus der Bibliothek) und Import als neue Veranstaltung
+  (`import/preview`, `import`) dürfen `operator` und `admin`; Ersetzen (`replace`) und
+  Zurücksetzen (`reset`) nur `admin`. Auswahl, Export, Detailpflege, CSV-Listen,
+  XLSX-Arbeitsmappe und Live-Bedienung stehen beiden Rollen offen.
 
 Bibliothek und Veranstaltung haben getrennte Revisionen. Speichern ist atomar;
 `409` verhindert das Überschreiben eines inzwischen geänderten Profils. Änderungen

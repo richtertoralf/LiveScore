@@ -401,7 +401,9 @@ Details zur Anmeldung eigener Clients stehen in der [API](API.md#anmeldung-eigen
 Bei ausdrücklich deaktiviertem Auth sind Fachfunktionen ohne Login verfügbar,
 die Passwortverwaltung ist deaktiviert.
 
-Sportprofile sowie Anlegen und Importieren von Veranstaltungen sind Admin-Aufgaben.
+Die Pflege der Profilbibliothek, das Ersetzen und Zurücksetzen von Veranstaltungen und die
+Benutzerverwaltung sind Admin-Aufgaben. Anlegen, Importieren als neue Veranstaltung und das
+Übernehmen eines Bibliotheksprofils darf auch der Bediener.
 Die Profilbibliothek liegt in `data_dir/sport-profiles.json` und ist in den vorhandenen
 Daten-Backups und Upgrade-Sicherungen enthalten. **Version 0.2.2** kann über
 `sudo livescore --upgrade` von GitHub/main installiert werden. Die sieben

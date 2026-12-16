@@ -98,6 +98,7 @@ Zustandswörter, Kopfband und den Wechsel Hell/Dunkel über mehrere Seiten.
 .venv/bin/python tests/browser_schedule_smoke.py
 .venv/bin/python tests/browser_csv_smoke.py
 .venv/bin/python tests/browser_layout_smoke.py
+.venv/bin/python tests/browser_operator_smoke.py
 .venv/bin/python tests/deployment_smoke.py
 .venv/bin/python tests/auth_recovery_smoke.py
 ```
@@ -152,6 +153,18 @@ Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient,
 andere Teilnehmer und liest den Kampfplan erneut ein. Danach lädt er die Arbeitsmappe mit
 aktuellem Stand, ändert einen Verein, liest sie nach der Vorschau je Blatt wieder ein und
 sieht bei einer Formel im Datenblatt den Fehler mit Blatt und Zelle.
+
+`browser_operator_smoke.py` (#64) meldet sich ausschließlich als Bediener an und beginnt
+mit leerem Bestand. Er importiert eine vorbereitete Veranstaltung als neue aus JSON, legt
+eine Veranstaltung mit dem Boxprofil an und liest eine Arbeitsmappe ein. Bei einer
+Veranstaltung mit älterer Profilkopie behebt er den Importfehler selbst über Schritt 1
+(Hinweis auf die neuere Fassung, **Übernehmen**, Mappe erneut einlesen). Danach korrigiert
+er Paarung und Gewicht, bedient zwei Kämpfe mit Runden und Ergebnis und exportiert die
+Veranstaltung. Profilpflege, Ersetzen, Zurücksetzen und Benutzerverwaltung lehnt der Server
+ab. Zum Schluss legt er eine zweite Sportart an und wechselt ihr Profil.
+`tests/test_profile_apply.py` (#61) sichert die Profilübernahme ohne Datenverlust ab, die
+Kampfstatistik mit 0 und fehlenden Werten auf allen Wegen, die festen privaten Felder und
+die Regeln für Bediener: kein Profilwechsel während eines Kampfes, nichts wird öffentlicher.
 
 `browser_layout_smoke.py` prüft die Oberflächen in sieben Auflösungen: 390 × 844
 hoch und quer, 768 × 1024, 1024 × 768, 1366 × 768, 1920 × 1080 und 3840 × 2160.

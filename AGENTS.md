@@ -93,7 +93,7 @@ Sportartspezifische Regeln wie Sätze, Karten, Strafen, Torschützen, Tabellenbe
 ### Sportprofilverwaltung
 
 - Sportprofile konfigurieren Darstellung und manuelle Erfassung, keine Sportregeln.
-- Nur Admins pflegen Profile, legen Veranstaltungen an und importieren Veranstaltungsdateien.
+- Nur Admins pflegen die Profilbibliothek und ersetzen oder setzen ganze Veranstaltungen zurück. Bediener legen Veranstaltungen an, importieren sie als neue und übernehmen Bibliotheksprofile unverändert; der Server prüft das (#64).
 - Die unabhängige JSON-Profilbibliothek wird über die Weboberfläche verwaltet.
 - Eine Veranstaltung erhält eine vollständige Kopie; Bibliotheksänderungen verändern keine Veranstaltung.
 - Alle Profil- und Countertexte für DE/EN/CS stehen gemeinsam in `translations` desselben Profils und sind gemeinsam bearbeitbar.

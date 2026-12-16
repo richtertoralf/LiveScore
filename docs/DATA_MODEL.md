@@ -45,6 +45,9 @@ Die optionalen Texte `sport`, `organizer`, `location`, `logo_path` (Veranstaltun
 beschreibt die Veranstaltung. Sie ändert keine Regeln und wählt kein Sportprofil.
 Ohne Angabe verwendet die öffentliche Antwort die vorhandene Sportart des Profils,
 außer beim neutralen Wert `generic`. Der Profilwert wird dabei nicht in das Eingabefeld kopiert.
+Die öffentliche Angabe `event.sport` ist damit ein Anzeigetext, entweder freier Text der
+Veranstaltung oder die Profilkennung; eine maschinell auswertbare Kennung steht in
+`sport_profile.sport` (#61).
 
 `start_time` bezeichnet den lokalen Beginn am ersten Veranstaltungstag als `HH:MM`.
 Ohne belegte Uhrzeit bleibt der Wert `null`. Spielzeiten und Platzhalter werden

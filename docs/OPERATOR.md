@@ -163,16 +163,33 @@ laden**, prüfen und erneut bearbeiten.
 2. Zwischen Runden **Rundenpause** drücken. Zum nächsten Gong die nächste Runde
    starten und bestätigen.
 3. **Spiel Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
-   bestätigen. Steht die Entscheidung noch aus, lässt sie sich später erfassen.
-4. Unter **Als Nächstes** den folgenden Kampf starten.
+   bestätigen. Steht die Entscheidung noch aus, beides leer lassen und die
+   Entscheidung mit **Ergebnis erfassen** nachtragen.
+4. Unter **Als Nächstes** den folgenden Kampf starten, sobald das Ergebnis im
+   Bild war oder die Regie das Zeichen gibt. Die Regie kann das Einzelergebnis
+   nur einblenden, solange der beendete Kampf noch gewählt ist. Fehlt noch ein Ergebnis,
+   heißt der Knopf **Ohne Ergebnis starten**: Das Ergebnis lässt sich dann erst
+   nach dem neuen Kampf über **Beendete Spiele anzeigen** nachtragen.
+
+Die Bedienknöpfe stehen neben dem Kampf, auf dem Smartphone im Hochformat
+darunter. Alle Knöpfe für den laufenden Kampf sind ohne Scrollen erreichbar.
+Das gilt vom Smartphone, auch quer, bis zum 4K-Bildschirm. Rote und blaue Ecke
+sind farbig markiert. Meldungen erscheinen in einer festen Zeile über dem Kampf
+und verschieben keine Knöpfe. **Spiel zurücksetzen / Paarung korrigieren** steht
+abgesetzt unten im Kampf.
 
 Für Änderungen führt der Link unter der Paarung direkt zum jeweiligen Eintrag
-im Spielplan. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
+im Spielplan. Das Speichern dort gelingt auch, wenn währenddessen ein anderer
+Bediener die Runde wechselt. Nur wenn sich derselbe Eintrag inzwischen geändert
+hat, muss er neu geladen werden. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
 angezeigte Paarung bestätigen. Andere Kampfnummern bleiben erhalten. Die
 Kommentatoren öffnen **Kommentatoren** in der Kopfleiste oder direkt `/briefing`.
 Diese Ansicht wird automatisch aktualisiert. Aktueller Kampf und bestätigte
 Ergebnisse stammen aus LiveScore. Der nächste Kampf und der vollständige Plan
-werden nach deren öffentlicher Freigabe angezeigt.
+werden nach deren öffentlicher Freigabe angezeigt. Ab Tablet-Breite stehen
+aktueller und nächster Kampf nebeneinander, darunter der Plan mit Vereinen und
+Ergebnissen. Auf breiten Bildschirmen ist der Plan aufgeklappt und zweispaltig.
+Sportart und Datum erscheinen in der gewählten Sprache.
 
 ### Ablauf mit manueller Paarungs- und Seitenprüfung
 

@@ -9,7 +9,11 @@ STATIC = ROOT / 'static'
 # Übernommene Fassung der gemeinsamen Token-Datei. Eine neue Fassung ersetzt Datei und Wert im selben Pull Request.
 TOKENS_VERSION = '1.1'
 TOKENS_SHA256 = '3e998edb97ebc0d7e38ebbe663a64c602c4d8eb1eacf2e4c432eb50c68d4159c'
-SETUP_PAGES = ('events.html', 'config.html', 'users.html')
+SETUP_PAGES = ('events.html', 'config.html', 'users.html', 'briefing.html', 'login.html')
+OPERATOR_PAGE = 'index.html'
+# Kopfband: dieselben Seiten in derselben Reihenfolge; die eigene Seite ist kein Link.
+NAVIGATION = [('/', 'Bedienung'), ('/briefing', 'Kommentatoren'), ('/events', 'Veranstaltungen'), ('/config', 'Einrichtung')]
+NAV_PAGES = {'index.html': '/', 'briefing.html': '/briefing', 'events.html': '/events', 'config.html': '/config', 'users.html': None}
 COLOR = re.compile(r'#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(')
 
 
@@ -20,19 +24,42 @@ class TokenFileTest(unittest.TestCase):
         self.assertIn(f'Version {TOKENS_VERSION}', data.decode('utf-8').splitlines()[0])
 
 
-class SetupPagesTest(unittest.TestCase):
-    def test_light_comfortable_with_mode_toggle(self):
+class PagesTest(unittest.TestCase):
+    def head(self, name):
+        page = (STATIC / name).read_text(encoding='utf-8')
+        head = page.split('</head>', 1)[0]
+        # Gespeicherte Auswahl vor dem ersten Zeichnen, sonst blitzt die Seite im falschen Modus auf.
+        self.assertIn("localStorage.getItem('rp-mode')", head)
+        self.assertLess(head.index("localStorage.getItem('rp-mode')"), head.index('/static/style.css'))
+        self.assertLess(head.index('/static/ui-tokens.css'), head.index('/static/style.css'))
+        self.assertIn('<script type="module" src="/static/mode.js"></script>', head)
+        self.assertNotIn('<style', page)
+        self.assertIsNone(re.search(r'style="[^"]*(#|rgb|color)', page))
+        return page
+
+    def test_setup_and_reading_pages_are_light_comfortable(self):
         for name in SETUP_PAGES:
             with self.subTest(page=name):
+                self.assertIn('<html lang="en" data-mode="light" data-density="comfortable">', self.head(name))
+
+    def test_operator_page_is_dark_compact_by_default(self):
+        page = self.head(OPERATOR_PAGE)
+        # Ohne data-mode gilt dunkel; der Umschalter setzt das Attribut.
+        self.assertIn('<html lang="en" data-density="compact">', page)
+
+    def test_every_page_is_covered(self):
+        self.assertEqual({path.name for path in STATIC.glob('*.html')}, {*SETUP_PAGES, OPERATOR_PAGE})
+
+    def test_navigation_is_identical_on_every_page(self):
+        for name, current in NAV_PAGES.items():
+            with self.subTest(page=name):
                 page = (STATIC / name).read_text(encoding='utf-8')
-                self.assertIn('<html lang="en" data-mode="light" data-density="comfortable">', page)
-                head = page.split('</head>', 1)[0]
-                # Gespeicherte Auswahl vor dem ersten Zeichnen, sonst blitzt die Seite im falschen Modus auf.
-                self.assertIn("localStorage.getItem('rp-mode')", head)
-                self.assertLess(head.index("localStorage.getItem('rp-mode')"), head.index('/static/style.css'))
-                self.assertLess(head.index('/static/ui-tokens.css'), head.index('/static/style.css'))
-                self.assertIn('<script type="module" src="/static/mode.js"></script>', head)
-                self.assertNotIn('<style', page)
+                nav = re.search(r'<nav class="app-nav"[^>]*>(.*?)</nav>', page, re.S).group(1)
+                items = re.findall(r'<(a|span) id="[^"]+"(?: href="([^"]+)")?(?: aria-current="page")? data-i18n="([^"]+)"', nav)
+                self.assertEqual([(href or current, label) for _, href, label in items], NAVIGATION)
+                self.assertEqual([tag for tag, *_ in items].count('span'), 0 if current is None else 1)
+                for tag, href, _ in items:
+                    self.assertEqual(tag == 'span', not href)
 
     def test_mode_toggle_has_no_server_state(self):
         source = (STATIC / 'mode.js').read_text(encoding='utf-8')
@@ -40,17 +67,25 @@ class SetupPagesTest(unittest.TestCase):
         self.assertNotIn('fetch(', source)
         self.assertNotIn('prefers-color-scheme', source)
 
+    def test_scripts_set_no_colors(self):
+        for path in STATIC.glob('*.js'):
+            with self.subTest(script=path.name):
+                self.assertEqual(COLOR.findall(path.read_text(encoding='utf-8')), [])
+
 
 class StylesheetTest(unittest.TestCase):
-    def test_colors_only_in_variables_and_domain_colors(self):
+    def test_colors_only_in_token_file_and_domain_colors(self):
         css = (STATIC / 'style.css').read_text(encoding='utf-8')
-        # Erlaubt: der :root-Block mit den Werten der Bedienung (bis Stufe 2) und der Block „Fachfarben“.
-        root = re.search(r'^:root \{.*?^\}', css, re.S | re.M)
-        domain = re.search(r'^/\* Fachfarben:.*?(?=^\* \{)', css, re.S | re.M)
-        rest = css[:root.start()] + css[root.end():domain.start()] + css[domain.end():]
-        self.assertEqual(COLOR.findall(rest), [])
+        # Erlaubt ist nur der benannte Block „Fachfarben“ am Anfang: Ecken rot/blau, Abdunklung hinter Dialogen.
+        domain = re.match(r'/\* Fachfarben:.*?(?=^/\* Semantische Variablen)', css, re.S | re.M)
+        self.assertIsNotNone(domain)
+        self.assertEqual(COLOR.findall(css[domain.end():]), [])
         self.assertEqual(len(COLOR.findall(domain.group())), 3)
 
+    def test_radius_from_token_and_no_shadows(self):
+        css = (STATIC / 'style.css').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'border-radius:\s*(?!var\(--rp-radius\)|50%|0\b)[^;}]+', css), [])
+        self.assertNotIn('box-shadow', css)
 
 if __name__ == '__main__':
     unittest.main()

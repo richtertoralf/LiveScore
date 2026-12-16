@@ -202,7 +202,7 @@ async def run(executable):
                     await desk.reload()
                     await click(desk, '[data-action=select][data-id=bout-01]')
                     await click(desk, '[data-action=prepare]'); await click(desk, '[data-action=start]')
-                    await expect(desk.locator('#config-link')).to_have_text('Configuration / import')
+                    await expect(desk.locator('#config-link')).to_have_text('Setup')
                     await expect(phone.locator('#config-status')).to_contain_text('A match is prepared or live')
                     await expect(phone.locator('form[data-kind=event] [name=name]')).to_be_disabled()
                     await expect(phone.locator('[data-edit=participants][data-id=alex-muster]')).to_be_disabled()

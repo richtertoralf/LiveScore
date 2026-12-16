@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -182,10 +183,34 @@ async def run(executable, screenshots, report):
                     await click('#next-match [data-action=start-planned]')
                     await check('boxen-live', '/', LIVE_CONTROLS['boxen-live'])
                     await check('kommentatoren-live', '/briefing')
+                    # Zustand als Wort (UI-Standard): LÄUFT statt LIVE, Pause wartet, fehlende Entscheidung Warnung.
+                    status = control.locator('#current-match .status')
+                    await expect(status).to_have_text('LÄUFT'); await expect(status).to_have_class(re.compile(r'\blive\b'))
                     await click('[data-action=intermission]')
+                    await expect(status).to_have_class(re.compile(r'\bintermission\b'))
                     await check('boxen-pause', '/', LIVE_CONTROLS['boxen-pause'])
                     await click('[data-action=finish-dialog]'); await click('#finish-confirm')
+                    await expect(status).to_have_class(re.compile(r'\bpending\b'))
+                    await expect(status).to_have_text('BEENDET · Entscheidung fehlt')
                     await check('boxen-ende', '/', LIVE_CONTROLS['boxen-ende'])
+
+                    # Kopfband: Verbindung mit Uhrzeit, eigene Seite ohne Link, Seiten in fester Reihenfolge.
+                    await expect(control.locator('#connection')).to_have_text(re.compile(r'^Verbunden · \d\d:\d\d:\d\d$'))
+                    await expect(control.locator('#nav-live')).to_have_attribute('aria-current', 'page')
+                    assert await control.locator('.app-nav > *').all_inner_texts() == ['Bedienung', 'Kommentatoren', 'Veranstaltungen', 'Einrichtung']
+                    # Hell/Dunkel: ohne Auswahl Bedienung dunkel, Kommentatoren hell; eine Auswahl gilt für alle Seiten, ohne Neuladen.
+                    mode = lambda page: page.evaluate("document.documentElement.getAttribute('data-mode')")
+                    assert await mode(control) is None
+                    await control.goto(url + '/briefing'); assert await mode(control) == 'light'
+                    await control.goto(url + '/')
+                    await expect(control.locator('#mode-toggle')).to_have_text('Hell')
+                    await control.locator('#mode-toggle').click()
+                    assert await mode(control) == 'light'; await expect(control.locator('#mode-toggle')).to_have_text('Dunkel')
+                    await control.reload(); assert await mode(control) == 'light'
+                    await control.goto(url + '/config'); assert await mode(control) == 'light'
+                    await control.locator('#mode-toggle').click(); assert await mode(control) == 'dark'
+                    await control.goto(url + '/briefing'); assert await mode(control) == 'dark'
+                    await control.evaluate("localStorage.removeItem('rp-mode')"); await control.goto(url + '/')
 
                     # Blindenfußball mit Score, Teamfouls und Undo.
                     await import_and_select(ROOT / 'examples/prague-2026.json', '13th Cup of Central Europe Cities 2026')

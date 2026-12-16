@@ -1,6 +1,11 @@
 <!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n-title="Anmelden">LiveScore · Sign in</title><link rel="stylesheet" href="/static/style.css"><script type="module" src="/static/auth-ui.js"></script></head>
+<html lang="en" data-mode="light" data-density="comfortable">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-i18n-title="Anmelden">LiveScore · Sign in</title>
+<script>
+  try { var m = localStorage.getItem('rp-mode');
+        if (m === 'dark' || m === 'light') document.documentElement.setAttribute('data-mode', m); } catch (e) {}
+</script>
+<link rel="stylesheet" href="/static/ui-tokens.css"><link rel="stylesheet" href="/static/style.css"><script type="module" src="/static/mode.js"></script><script type="module" src="/static/auth-ui.js"></script></head>
 <body><header><strong>LiveScore</strong></header><main>
 <h1 data-i18n="Anmelden">Sign in</h1><p id="message" role="alert"></p>
 <form id="login-form" class="panel">

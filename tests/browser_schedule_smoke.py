@@ -172,7 +172,7 @@ async def exercise_event_info(page, url, directory, get):
 
     for kind in ('manual', 'csv', 'json'):
         await page.goto(url + '/events')
-        await expect(page.locator('#connection')).to_have_text('Connected')
+        await expect(page.locator('#connection')).to_contain_text('Connected')
         if kind == 'json':
             fixture = directory / 'metadata.json'
             fixture.write_text(json.dumps(dict(schema_version=1, event=values)), encoding='utf-8')

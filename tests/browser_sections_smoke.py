@@ -122,7 +122,7 @@ async def run(executable, language_filter=None):
                                 state=await (await a.request.get(url+'/api/v1/tournament')).json()
                                 assert state['matches'][0]['status']=='paused' and state['live']['status']=='live'
                                 await a.reload();await b.reload()
-                            await expect(b.locator('.status')).to_have_text('LIVE' if language != 'cs' else 'ŽIVĚ')
+                            await expect(b.locator('.status')).to_have_text({'en':'RUNNING','de':'LÄUFT','cs':'PROBÍHÁ'}[language])
                             for page in (a, b):
                                 await expect(page.locator('[data-action=pause], [data-action=resume]')).to_have_count(0)
                             for period in range(1, count + 1):
@@ -136,7 +136,7 @@ async def run(executable, language_filter=None):
                                     assert (await live())['period_info']['intermission'] is True
                                     assert await a.locator('[data-action=period-dialog]').evaluate("node => Boolean(node.compareDocumentPosition(document.querySelector('[data-action=finish-dialog]')) & Node.DOCUMENT_POSITION_FOLLOWING)")
                                     await click(b, 'intermission')  # Korrektur ohne Abschnittswechsel.
-                                    await expect(a.locator('.status')).to_have_text('LIVE' if language != 'cs' else 'ŽIVĚ')
+                                    await expect(a.locator('.status')).to_have_text({'en':'RUNNING','de':'LÄUFT','cs':'PROBÍHÁ'}[language])
                                     assert (await live())['period'] == period
                                     await click(a, 'intermission')
                                     await click(a, 'period-dialog'); await a.locator('#period-cancel').click()
@@ -154,7 +154,7 @@ async def run(executable, language_filter=None):
                             before = await live()
                             await click(a, 'finish-dialog'); await a.locator('#finish-confirm').click()
                             await click(b, 'reopen-dialog'); await b.locator('#reopen-confirm').click()
-                            await expect(a.locator('.status')).to_have_text('LIVE' if language != 'cs' else 'ŽIVĚ')
+                            await expect(a.locator('.status')).to_have_text({'en':'RUNNING','de':'LÄUFT','cs':'PROBÍHÁ'}[language])
                             reopened = await live()
                             assert reopened['status'] == 'live'
                             assert (reopened['period'], reopened['left'], reopened['right']) == (before['period'], before['left'], before['right'])

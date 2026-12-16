@@ -144,7 +144,7 @@ Deshalb:
 - Score-Klicks nicht mit Bestätigungsdialogen bremsen
 - `UNDO` deutlich sichtbar halten
 - kritische Aktionen wie `Spiel Ende` gegen versehentliche Bedienung schützen
-- `LIVE` und die jeweilige Abschnittspause deutlich anzeigen
+- den laufenden Wettkampf („LÄUFT“) und die jeweilige Abschnittspause deutlich anzeigen
 
 Komplexität darf nicht vom Backend in die Bedienoberfläche verschoben werden.
 
@@ -235,12 +235,16 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   ein Release. Versionsquelle und Badge ändern sich im selben Commit.
   `--upgrade` darf weiterhin neue Commits des vorgesehenen Branches
   übernehmen; `--version` nennt Version und Commit.
-- Oberflächen heute: Login und Rollen. Die Einrichtungsseiten (`/events`,
-  `/config`, `/users`) nutzen die unveränderte gemeinsame Token-Datei 1.1
-  (`static/ui-tokens.css`, Prüfsumme in `tests/test_ui_standard.py`), sind hell
-  und schalten Hell/Dunkel um. Die Version steht einmal im Kopfband. Bedienung,
-  Kommentatorenansicht und Login folgen in Stufe 2. Ziel: alle Oberflächen auf
-  Token-Datei und Statusfarben (#13).
+- Oberflächen heute: Login und Rollen. Alle Seiten nutzen die unveränderte
+  gemeinsame Token-Datei 1.1 (`static/ui-tokens.css`, Prüfsumme in
+  `tests/test_ui_standard.py`); Farbwerte stehen sonst nur im Block
+  „Fachfarben“. Bedienung dunkel und compact, Einrichtung, Kommentatorenansicht
+  und Login hell und comfortable; ein Umschalter Hell/Dunkel gilt je Browser für
+  alle Seiten. Einheitliches Kopfband mit Version, aktiver Veranstaltung,
+  Verbindung mit Uhrzeit und Seiten in fester Reihenfolge. Zustände als Wort:
+  „LÄUFT“ statt „LIVE“, das im gemeinsamen Standard die nachgewiesene
+  Übertragung nach außen bezeichnet. Ziel: Bestätigungen der Bedienung als
+  zweiter Schritt in der Spielkachel (#73).
 - Die Read-API bleibt ohne Anmeldung, ohne Geheimnisse, ohne Nebenwirkungen.
 - Python: Unterstützt werden Ubuntu 24.04 LTS mit Python 3.12 und Ubuntu 26.04
   LTS mit Python 3.14; andere Versionen werden nicht eigens unterstützt oder

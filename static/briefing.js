@@ -44,7 +44,7 @@ function render(live, schedule) {
   const livePair = live.left && live.right;
   if (livePair || current) {
     const people = livePair ? [live.left, live.right] : plannedPair(current);
-    const labels = {scheduled: 'NÄCHSTES SPIEL', ready: 'BEREIT', live: 'LIVE', finished: 'BEENDET'};
+    const labels = {scheduled: 'NÄCHSTES SPIEL', ready: 'BEREIT', live: 'LÄUFT', finished: 'BEENDET'};
     const label = live.period_info?.intermission ? profileText(profile, 'break_label')
       : t(labels[live.status]);
     const period = live.status === 'live' && live.period

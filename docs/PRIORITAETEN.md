@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand 16.12.2026, geprüft an `main` `a7909dd` mit [PR #70](https://github.com/richtertoralf/LiveScore/pull/70).** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand 17.12.2026, geprüft an `main` `6a6caa0` (Release 0.4.0).** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -16,6 +16,9 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | 2e | [#65](https://github.com/richtertoralf/LiveScore/issues/65) | XLSX-Import und -Export auf Basis der CSV-Listen, sportartenübergreifend | P1 | umgesetzt: Arbeitsmappe mit [PR #68](https://github.com/richtertoralf/LiveScore/pull/68), Oberfläche und Bedienanleitung mit [PR #70](https://github.com/richtertoralf/LiveScore/pull/70); Generalprobe mit Wiegegewichten über die deutsche Arbeitsmappe und anschließendem Kampfabend bestanden. Neue Veranstaltung allein aus der Mappe einrichten (Profil beim Anlegen, Play Areas und Officials aus dem Spielplan, Standardfelder beim Upgrade) mit PR #71; Ergebnisarten und Funktionen für Bibliotheken aus 0.2.x mit PR #72. Offen: einmal in Microsoft Excel öffnen (Auswahllisten, Druckansicht); Lesen außerhalb des Event-Loops in [#69](https://github.com/richtertoralf/LiveScore/issues/69). |
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
 | 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | erledigt: Release 0.3.0 am 12.12. als `v0.3.0` auf `7a970ec` veröffentlicht, mit den Verwaltungsbefehlen aus Abschnitt 2; 0.2.4 nachträglich als Tag `v0.2.4` auf `9ed7d0c`; 0.3.1 am 12.12. als `v0.3.1`. Der Stand für Döbeln ist `main` nach [PR #70](https://github.com/richtertoralf/LiveScore/pull/70) mit #59, #60, #63, #67 und #68; der Commit steht im Abnahmebogen in #33. Auf Auftrag des Betreibers vom 16.12. erhält der Einsatzstand mit den Oberflächen (#64), der Arbeitsmappe (#65) und den Bedienerrechten das Release 0.4.0 als `v0.4.0`; der Commit steht in `docs/DEVELOPMENT.md`. Neu ist die Abhängigkeit `openpyxl`, die `livescore --upgrade` installiert. |
+| 5 | [#79](https://github.com/richtertoralf/LiveScore/issues/79) | ein Größensystem für alle Seiten, Farben direkt aus den Tokens, Rückfragen als Dialog der Seite | P2 | erledigt mit [PR #84](https://github.com/richtertoralf/LiveScore/pull/84) für 0.4.1; die Bedienung bleibt bildgleich |
+| 6 | [#73](https://github.com/richtertoralf/LiveScore/issues/73) | Bestätigungen der Bedienung als zweiter Schritt in der Spielkachel statt Dialogfenster | P3 | in Arbeit für 0.4.1 |
+| 7 | [#69](https://github.com/richtertoralf/LiveScore/issues/69) | Arbeitsmappe außerhalb des Event-Loops lesen; realistische Mappen brauchen 0,2 s, präparierte an den Grenzen bis etwa 4 s | P3 | in Arbeit für 0.4.1 |
 
 Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Einrichtung“ im Kopfband. Für die native Döbelner Datei enthält das Veranstaltungsprofil die vier optionalen Kampfzahlen, gemeldetes Gewicht und Wiegegewicht. Der Bedienablauf berücksichtigt Kampfnummern und Platzhalterzeiten. Details und Nachweise zum Feldeinsatz stehen in [#33](https://github.com/richtertoralf/LiveScore/issues/33); die Darstellung verantwortet die externe Grafik.
 
@@ -31,7 +34,9 @@ Termine:
 - 17.12.: Probe am Sendeweg und Helfertest nach dem Abnahmebogen in [#33](https://github.com/richtertoralf/LiveScore/issues/33).
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
 
-Entscheidung vom 16.12.2026: Die Oberflächen (#64) und der XLSX-Import und -Export (#65) kommen ausdrücklich noch vor dem Einsatz. Routen, öffentliche Antworten und das Persistenzformat bleiben dabei unverändert; `dfa35cd` bleibt der geprüfte Rückfallstand. Andere Funktionen ruhen bis nach dem Einsatz. Ausnahme vom 16.12.: Die Untersuchung zu #61 ist freigegeben, soweit sie die Profilübernahme durch Bediener (#64) betrifft. Ergebnis: Übernahmen verlieren keine Daten (unverträgliche Profile ändern nichts), die Kampfstatistik behält 0 und fehlende Werte auf allen Wegen, Geburtsdaten und Zeitstatus bleiben fest privat. Neu vor dem Einsatz: Eine Übernahme durch den Bediener macht kein privates Feld öffentlich und ist während eines Kampfes gesperrt; `event.sport` ist als Anzeigetext dokumentiert. Der Umbau der ID-gebundenen Regeln bleibt nach dem Einsatz.
+Entscheidung vom 16.12.2026: Die Oberflächen (#64) und der XLSX-Import und -Export (#65) kommen ausdrücklich noch vor dem Einsatz. Routen, öffentliche Antworten und das Persistenzformat bleiben dabei unverändert; `dfa35cd` bleibt der geprüfte Rückfallstand. Ausnahme vom 16.12.: Die Untersuchung zu #61 ist freigegeben, soweit sie die Profilübernahme durch Bediener (#64) betrifft. Ergebnis: Übernahmen verlieren keine Daten (unverträgliche Profile ändern nichts), die Kampfstatistik behält 0 und fehlende Werte auf allen Wegen, Geburtsdaten und Zeitstatus bleiben fest privat. Neu vor dem Einsatz: Eine Übernahme durch den Bediener macht kein privates Feld öffentlich und ist während eines Kampfes gesperrt; `event.sport` ist als Anzeigetext dokumentiert. Der Umbau der ID-gebundenen Regeln bleibt nach dem Einsatz.
+
+Entscheidung vom 17.12.2026: Der Betreiber hat Version 0.4.1 vor der nächsten Produktion beauftragt. Sie enthält das einheitliche Größensystem (#79), die Bestätigungen als zweiten Schritt in der Spielkachel (#73), das Lesen der Arbeitsmappe außerhalb des Event-Loops (#69) und die Bezeichnungen aus #28, soweit Quellen sie belegen. Zurückgestellt bleibt nur der Umbau aus #61: ID-gebundene Regeln, die bestätigte Uhrzeit am Spiel und `event.sport` als Kennung.
 
 Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ubuntu 26.04 mit Python 3.14.
 
@@ -53,9 +58,7 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind se
 | Issue | Ziel | Priorität |
 |---|---|---|
 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | übrige Bezeichnungen nach den Regelwerken; Rolle der Offiziellen je Sportart | P3 |
-| [#73](https://github.com/richtertoralf/LiveScore/issues/73) | Bestätigungen der Bedienung als zweiter Schritt in der Spielkachel statt Dialogfenster; erst nach Döbeln | P3 |
 | [#61](https://github.com/richtertoralf/LiveScore/issues/61) | Regeln an festen Profilfeld-IDs als Eigenschaften der Felddefinitionen; bestätigte Uhrzeit am Spiel statt in `time_status`; `event.sport` gegebenenfalls versioniert als Kennung; Profile im JSON-Import für Bediener; nach Döbeln (Untersuchung und Schutzregeln für Bediener am 16.12. erledigt) | noch nicht festgelegt |
-| [#69](https://github.com/richtertoralf/LiveScore/issues/69) | Arbeitsmappe außerhalb des Event-Loops lesen; realistische Mappen brauchen 0,2 s, präparierte an den Grenzen bis etwa 4 s; erst nach Döbeln | noch nicht festgelegt |
 
 ## Weitere offene Issues
 

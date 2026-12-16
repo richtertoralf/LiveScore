@@ -84,8 +84,12 @@ async def run(executable):
                     await admin.locator('#profile-en-name').fill('Boxing revised');await click(admin,'[data-profile=save]')
                     await click(other,'[data-profile=save]')
                     await expect(other.locator('#message')).to_have_text('The profile library has changed. Reload the profile.')
-                    other.on('dialog',lambda dialog:dialog.accept())
-                    await click(other,'[data-profile=reload]');await expect(other.locator('#profile-en-name')).to_have_value('Boxing revised')
+                    # Rückfragen sind Dialoge der Seite (#79): Zurück behält den Entwurf, Verwerfen lädt neu.
+                    await click(other,'[data-profile=reload]');await expect(other.locator('#profile-dialog-title')).to_have_text('Discard unsaved profile changes?')
+                    await click(other,'#profile-dialog-cancel');await expect(other.locator('#profile-dialog')).to_be_hidden()
+                    await expect(other.locator('#profile-en-name')).to_have_value('Stale draft')
+                    await click(other,'[data-profile=reload]');await expect(other.locator('#profile-dialog-confirm')).to_have_text('Discard')
+                    await click(other,'#profile-dialog-confirm');await expect(other.locator('#profile-en-name')).to_have_value('Boxing revised')
                     # All language fields remain editable regardless of the selected UI language.
                     for lang in ('de','cs','en'):
                         await other.locator(f'[data-lang={lang}]').click();await expect(other.locator('html')).to_have_attribute('lang',lang)
@@ -153,8 +157,10 @@ async def run(executable):
                     await admin.locator('#profile-source').select_option('library:'+profile_id);await admin.locator('#profile-periods').fill('8')
                     await click(admin,'[data-profile=save]');await expect(admin.locator('#message')).to_contain_text('Library profile saved')
                     assert (await state())['event']['sport_profile']['periods']==4
-                    admin.on('dialog',lambda dialog:dialog.accept())
-                    await click(admin,'[data-profile=delete]');await expect(admin.locator('#profile-source option')).to_have_count(11)
+                    await click(admin,'[data-profile=delete]');await click(admin,'#profile-dialog-cancel')
+                    await expect(admin.locator('#profile-source option')).to_have_count(12)
+                    await click(admin,'[data-profile=delete]');await expect(admin.locator('#profile-dialog-confirm')).to_have_text('Delete from library')
+                    await click(admin,'#profile-dialog-confirm');await expect(admin.locator('#profile-source option')).to_have_count(11)
                     assert len((await library())['profiles'])==7
                     assert (await state())['event']['sport_profile']['periods']==4
                     exported=await (await admin.request.get(url+'/api/v1/event-catalog/prague-2026/export')).json()

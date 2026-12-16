@@ -77,10 +77,27 @@ class StylesheetTest(unittest.TestCase):
     def test_colors_only_in_token_file_and_domain_colors(self):
         css = (STATIC / 'style.css').read_text(encoding='utf-8')
         # Erlaubt ist nur der benannte Block „Fachfarben“ am Anfang: Ecken rot/blau, Abdunklung hinter Dialogen.
-        domain = re.match(r'/\* Fachfarben:.*?(?=^/\* Semantische Variablen)', css, re.S | re.M)
+        domain = re.match(r'/\* Fachfarben:.*?(?=^/\* Größensystem)', css, re.S | re.M)
         self.assertIsNotNone(domain)
         self.assertEqual(COLOR.findall(css[domain.end():]), [])
         self.assertEqual(len(COLOR.findall(domain.group())), 3)
+
+    def test_colors_directly_from_tokens(self):
+        # Eine Schreibweise (#79): Farben stehen als --rp-Token, keine eigenen Hilfsvariablen.
+        css = (STATIC / 'style.css').read_text(encoding='utf-8')
+        self.assertEqual(sorted(set(re.findall(r'var\((--(?!rp-)[\w-]+)', css))), [])
+        self.assertEqual(re.findall(r'^\s*--[\w-]+\s*:', css, re.M), [])
+
+    def test_one_size_system_for_all_pages(self):
+        # Ein Größensystem für alle Seiten (#79): keine Regeln nur für eine Dichte.
+        css = (STATIC / 'style.css').read_text(encoding='utf-8')
+        self.assertNotIn('[data-density', css)
+
+    def test_no_browser_dialogs(self):
+        # Rückfragen sind Dialoge der Seite, nicht confirm(), alert() oder prompt() des Browsers (#79).
+        for path in STATIC.glob('*.js'):
+            with self.subTest(script=path.name):
+                self.assertIsNone(re.search(r'(?<![\w#.\'"-])(confirm|alert|prompt)\(', path.read_text(encoding='utf-8')))
 
     def test_radius_from_token_and_no_shadows(self):
         css = (STATIC / 'style.css').read_text(encoding='utf-8')

@@ -5,6 +5,7 @@ const title = document.querySelector('#briefing-title');
 const details = document.querySelector('#briefing-event');
 const status = document.querySelector('#briefing-status');
 const matches = document.querySelector('#briefing-matches');
+const activeEvent = document.querySelector('#active-event-name');
 let lastContext, lastRevision, lastSeen;
 const clock = time => time.toLocaleTimeString(document.documentElement.lang, {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
 function showStatus(state, text) {
@@ -38,6 +39,7 @@ function render(live, schedule) {
   const event = live.event;
   const profile = live.sport_profile;
   title.textContent = event?.name || t('Veranstaltung noch nicht eingerichtet');
+  activeEvent.textContent = event?.name || t('Keine ausgewählt');
   // Ohne eigene Angabe trägt die Veranstaltung die Kennung des Profils; angezeigt wird dessen Name.
   const sport = event?.sport && event.sport === profile?.sport ? profileText(profile, 'name') || event.sport : event?.sport;
   details.textContent = [sport, event?.organizer, event?.location, day(event?.date_from), event?.start_time,

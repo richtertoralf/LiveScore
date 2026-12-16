@@ -2,6 +2,20 @@ import {t, profileText, errorText} from './i18n.js';
 import {isAdmin} from './auth-client.js';
 import {$, escape as e, uuid, message} from './common.js';
 
+// Rückfrage als Dialog wie auf allen Seiten, nicht als Browser-Rückfrage (#79); Zurück und Escape verneinen.
+function ask(question, action) {
+  const dialog = $('#profile-dialog');
+  $('#profile-dialog-title').textContent = question;
+  $('#profile-dialog-confirm').textContent = action;
+  return new Promise(resolve => {
+    const done = answer => { dialog.onclose = null; dialog.close(); resolve(answer); };
+    $('#profile-dialog-confirm').onclick = () => done(true);
+    $('#profile-dialog-cancel').onclick = () => done(false);
+    dialog.onclose = () => resolve(false);
+    dialog.showModal();
+  });
+}
+
 const languages = ['de','en','cs'];
 let library = null, source = 'event', selection = null, dirty = false, loading = false;
 let eventProfileSignature = null, quickPick = null;
@@ -151,9 +165,10 @@ function editor(app) {
   };
   roleControls();
   $('#profile-form').oninput = () => { dirty = true; roleControls(); };
-  $('#profile-source').onchange = event => {
-    if (dirty && !confirm(t('Ungespeicherte Profiländerungen verwerfen?'))) { event.target.value = source; return; }
-    source = event.target.value; load(app);
+  $('#profile-source').onchange = async event => {
+    const next = event.target.value; event.target.value = source;
+    if (dirty && !await ask(t('Ungespeicherte Profiländerungen verwerfen?'), t('Verwerfen'))) return;
+    source = next; load(app);
   };
   $('#profile-form').onsubmit = async event => {
     event.preventDefault(); read();
@@ -167,9 +182,9 @@ function editor(app) {
   $('#profile-form').onclick = async event => {
     const button = event.target.closest('[data-profile]'); if (!button || button.disabled) return;
     const action = button.dataset.profile;
-    if (action === 'reload') { if (!dirty || confirm(t('Ungespeicherte Profiländerungen verwerfen?'))) load(app); return; }
+    if (action === 'reload') { if (!dirty || await ask(t('Ungespeicherte Profiländerungen verwerfen?'), t('Verwerfen'))) load(app); return; }
     if (action === 'delete') {
-      if (!confirm(t('Profil aus der Bibliothek löschen? Veranstaltungskopien bleiben erhalten.'))) return;
+      if (!await ask(t('Profil aus der Bibliothek löschen? Veranstaltungskopien bleiben erhalten.'), t('Aus Bibliothek löschen'))) return;
       if (await app.send('sport-profiles/delete',{id:selectedEntry.id},formLibraryRevision)) { source = 'new'; await fetchLibrary(); load(app); }
       return;
     }

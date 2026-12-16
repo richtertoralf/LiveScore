@@ -180,6 +180,23 @@ class StandardAPITest(unittest.TestCase):
         self.assertEqual(response.status_code,200,response.text)
         return response.json()
 
+    def test_rulebook_terms_of_standard_profiles(self):
+        # #28: Bezeichnungen nach den Regelwerken; Belege in docs/SPORT_PROFILES.md und im Issue.
+        profiles = {entry.profile.sport: entry.profile for entry in standard_profiles()}
+        text = lambda sport, key: tuple(getattr(profiles[sport].translations[lang], key) for lang in ('de', 'en', 'cs'))
+        for sport in ('showdown', 'table-tennis', 'volleyball'):
+            self.assertEqual(text(sport, 'score_label'), ('Punkte', 'Points', 'Body v setu'), sport)
+        self.assertEqual(text('boxing', 'break_label'), ('Rundenpause', 'Rest period', 'Minutová pauza mezi koly'))
+        self.assertEqual(text('volleyball', 'break_label'), ('Satzpause', 'Interval', 'Přestávka mezi sety'))
+        self.assertEqual(text('blind-football', 'name'), ('Blindenfußball', 'Blind football', 'Fotbal pro nevidomé'))
+        fouls = profiles['blind-football'].counters[0].translations
+        self.assertEqual((fouls['en'].label, fouls['cs'].label), ('Accumulated fouls', 'Akumulované fauly'))
+        # Ältere Profile ohne Übersetzungen: das Rückfallwörterbuch der Zähler.
+        from livescore.profiles import display_profile
+        legacy = load(ROOT / 'examples/prague-2026.json').event.sport_profile
+        cs = display_profile(legacy)['counters'][0]['translations']['cs']
+        self.assertEqual((cs['warning_label'], cs['critical_label']), ('Další faul → druhý pokutový kop', 'Druhý pokutový kop'))
+
     def test_all_seven_profiles_api_contract_and_manual_periods(self):
         other=deepcopy(self.state()['matches'][1])
         for entry in standard_profiles():

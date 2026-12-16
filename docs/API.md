@@ -13,7 +13,7 @@ curl --fail http://localhost:8730/api/v1/live
 Die API entscheidet anhand der Veranstaltungskonfiguration, welche Daten vorgesehen
 sind. Sie berechnet weder Gewinner noch Sportregeln und steuert kein SHOW/HIDE im
 Grafiksystem. Kein Verbraucher muss einen Sportnamen auswerten, Seitenwechsel
-nachbauen oder frühere Satzpunkte zum Gesamtstand addieren.
+nachbauen oder Punkte früherer Sätze zum Gesamtstand addieren.
 
 ## Antwortformat
 
@@ -362,8 +362,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
           },
           "cs": {
             "label": "Fauly",
-            "warning_label": "Další faul → Double Penalty",
-            "critical_label": "Double Penalty"
+            "warning_label": "Další faul → druhý pokutový kop",
+            "critical_label": "Druhý pokutový kop"
           }
         }
       }
@@ -537,7 +537,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "en": {
         "name": "Boxing",
         "period_label": "Round",
-        "break_label": "Round break",
+        "break_label": "Rest period",
         "hint": "",
         "score_label": "",
         "sets_label": "Sets won"
@@ -545,7 +545,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "cs": {
         "name": "Box",
         "period_label": "Kolo",
-        "break_label": "Přestávka mezi koly",
+        "break_label": "Minutová pauza mezi koly",
         "hint": "",
         "score_label": "",
         "sets_label": "Vyhrané sety"
@@ -791,7 +791,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
 </details>
 
 <details>
-<summary>Tischtennis mit Satzpunkten und gewonnenen Sätzen</summary>
+<summary>Tischtennis mit Punkten je Satz und gewonnenen Sätzen</summary>
 
 ```json
 {
@@ -932,7 +932,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
         "period_label": "Satz",
         "break_label": "Satzpause",
         "hint": "Best-of-Five als Ausgangspunkt; andere Formate vor Spielbeginn einstellen.",
-        "score_label": "Satzpunkte",
+        "score_label": "Punkte",
         "sets_label": "Gewonnene Sätze"
       },
       "en": {
@@ -940,7 +940,7 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
         "period_label": "Game",
         "break_label": "Game interval",
         "hint": "Best of five by default; configure other formats before play.",
-        "score_label": "Game points",
+        "score_label": "Points",
         "sets_label": "Games won"
       },
       "cs": {
@@ -1098,10 +1098,10 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "en": "Set 2",
       "cs": "2. Set"
     },
-    "label_en": "Set break",
+    "label_en": "Interval",
     "labels": {
       "de": "Satzpause",
-      "en": "Set break",
+      "en": "Interval",
       "cs": "Přestávka mezi sety"
     }
   },
@@ -1127,15 +1127,15 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
         "period_label": "Satz",
         "break_label": "Satzpause",
         "hint": "",
-        "score_label": "Satzpunkte",
+        "score_label": "Punkte",
         "sets_label": "Gewonnene Sätze"
       },
       "en": {
         "name": "Volleyball",
         "period_label": "Set",
-        "break_label": "Set break",
+        "break_label": "Interval",
         "hint": "",
-        "score_label": "Set points",
+        "score_label": "Points",
         "sets_label": "Sets won"
       },
       "cs": {
@@ -1573,7 +1573,7 @@ Beispielwerte.
       "en": {
         "name": "Boxing",
         "period_label": "Round",
-        "break_label": "Round break",
+        "break_label": "Rest period",
         "hint": "",
         "score_label": "",
         "sets_label": "Sets won"
@@ -1581,7 +1581,7 @@ Beispielwerte.
       "cs": {
         "name": "Box",
         "period_label": "Kolo",
-        "break_label": "Přestávka mezi koly",
+        "break_label": "Minutová pauza mezi koly",
         "hint": "",
         "score_label": "",
         "sets_label": "Vyhrané sety"

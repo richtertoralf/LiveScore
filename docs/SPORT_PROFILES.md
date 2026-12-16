@@ -65,12 +65,12 @@ erst, wenn sein Altersfeld öffentlich ist.
 | Profil | Abschnitte / Pause | Punkte | Weitere Angaben |
 |---|---|---|---|
 | Blindenfußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Teamfouls je Halbzeit; Anzeigehinweise ab 4 und 5 |
-| Showdown | maximal 3 Sätze / Satzpause | Satzpunkte, ±1 und ±2 | Manuell gewonnene Sätze; Best-of-Three als Ausgangspunkt |
+| Showdown | maximal 3 Sätze / Satzpause | Punkte je Satz, ±1 und ±2 | Manuell gewonnene Sätze; Best-of-Three als Ausgangspunkt |
 | Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht; Profilfelder, Siegarten und Funktionen nach [API.md](API.md#box-standardprofil) |
 | Fußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Handball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
-| Tischtennis | maximal 5 Sätze / Satzpause | Satzpunkte, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
-| Volleyball | maximal 5 Sätze / Satzpause | Satzpunkte, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
+| Tischtennis | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
+| Volleyball | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
 
 Die Abschnittszahl ist eine konfigurierbare Obergrenze, keine vorgeschriebene Spieldauer.
 Ein Spiel darf früher beendet werden. Auch bei erreichtem Punkt- oder Satzstand startet
@@ -107,6 +107,25 @@ Ausgangskonfigurationen; sämtliche Regelentscheidungen bleiben bei der Spiellei
   Drei gewonnene Sätze ergeben maximal fünf Sätze. 25 Punkte in regulären Sätzen und
   15 im Entscheidungssatz dienen nur der Orientierung; LiveScore hinterlegt keine
   Zielpunktzahlen und entscheidet keinen Satzgewinn.
+
+Bezeichnungen nach den Regelwerken (#28, seit 0.4.1). Belege und Abrufdatum stehen im Issue:
+
+- Showdown, Tischtennis und Volleyball zählen **Punkte** (en „Points“, cs „Body v setu“), nicht
+  „Satzpunkte“; ein Satzpunkt wäre die Chance auf den Satzgewinn (FIVB Regel 6, ITTF Laws 2.11,
+  IBSA Showdown Rules).
+- Blindenfußball: en „Accumulated fouls“ (IBSA Law 14), cs „Akumulované fauly“ und
+  „druhý pokutový kop“ für Double Penalty (tschechische Regelübersetzung, Pravidlo 14), cs-Name
+  „Fotbal pro nevidomé“. Deutsch bleibt „Teamfouls“; eine amtliche deutsche Fassung gibt es nicht.
+- Boxen, Pause zwischen den Runden: en „Rest period“ (World Boxing 1.1.7), cs „Minutová pauza mezi
+  koly“ (ČBA Soutěžní řád boxu 2025, čl. 27).
+- Volleyball, Pause zwischen den Sätzen: en „Interval“ (FIVB Regel 18.1).
+
+Die Texte gelten für neu bereitgestellte Standardprofile und, soweit es um Zähler des
+Blindenfußballs geht, für ältere Profile ohne eigene Übersetzungen. Gespeicherte Profile in
+Bibliothek und Veranstaltungen bleiben unverändert; ihre Texte lassen sich im Profileditor
+angleichen. Offen in #28: die Pausenbezeichnung bei Showdown (keine tschechische Quelle; das
+deutsche Wort „Seitenwechsel“ fiele mit der gleichnamigen Schaltfläche zusammen) und die Rolle
+der Offiziellen im Tischtennis.
 
 ## Bereitstellung und Datenerhalt
 

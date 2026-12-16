@@ -28,7 +28,7 @@
         "en": {
           "name": "Boxing",
           "period_label": "Round",
-          "break_label": "Round break",
+          "break_label": "Rest period",
           "hint": "",
           "score_label": "",
           "sets_label": "Sets won"
@@ -36,7 +36,7 @@
         "cs": {
           "name": "Box",
           "period_label": "Kolo",
-          "break_label": "Přestávka mezi koly",
+          "break_label": "Minutová pauza mezi koly",
           "hint": "",
           "score_label": "",
           "sets_label": "Vyhrané sety"

@@ -24,9 +24,11 @@ BREAK_TERMS = {
 GENERIC_BREAK = ("Pause zwischen Abschnitten", "Break between periods", "Přestávka mezi částmi")
 COUNTER_TERMS = {
     "fouls": ("Fouls", "Fouls", "Fauly"),
-    "nächstes foul → double penalty": ("Nächstes Foul → Double Penalty", "Next foul → Double Penalty", "Další faul → Double Penalty"),
-    "double penalty": ("Double Penalty", "Double Penalty", "Double Penalty"),
-    "teamfouls": ("Teamfouls", "Team fouls", "Týmové fauly"),
+    # Blindenfußball, Belege in #28: en nach IBSA Blind Football Laws 2025–2029, Law 14; cs nach der tschechischen
+    # Regelübersetzung (IBSA Futsal, Pravidla hry, Pravidlo 14). Eine amtliche deutsche Fassung gibt es nicht.
+    "nächstes foul → double penalty": ("Nächstes Foul → Double Penalty", "Next foul → Double Penalty", "Další faul → druhý pokutový kop"),
+    "double penalty": ("Double Penalty", "Double Penalty", "Druhý pokutový kop"),
+    "teamfouls": ("Teamfouls", "Accumulated fouls", "Akumulované fauly"),
     "warnschwelle erreicht": ("Warnschwelle erreicht", "Warning threshold reached", "Dosažena varovná hranice"),
     "kritische schwelle erreicht": ("Kritische Schwelle erreicht", "Critical threshold reached", "Dosažena kritická hranice"),
 }
@@ -107,20 +109,23 @@ def standard_profiles():
     half_break = ('Halbzeitpause', 'Half-time', 'Poločasová přestávka')
     set_name = ('Satz', 'Set', 'Set')
     set_break = ('Satzpause', 'Set break', 'Přestávka mezi sety')
-    points = ('Satzpunkte', 'Set points', 'Body v setu')
-    blind = profile('blind-football', ('Blindenfußball','Blind football','Fotbal nevidomých'), 2, half, half_break)
+    # Bezeichnungen nach den Regelwerken, Belege in #28; sie gelten nur für neu bereitgestellte Standardprofile.
+    # Die Regelwerke zählen Punkte; „Satzpunkt“ wäre der Satzball (FIVB Regel 6, ITTF Laws 2.11, IBSA Showdown).
+    points = ('Punkte', 'Points', 'Body v setu')
+    blind = profile('blind-football', ('Blindenfußball','Blind football','Fotbal pro nevidomé'), 2, half, half_break)
     blind.profile.counters = [CounterDefinition(id='team_fouls',label='Teamfouls', warning_at=4,critical_at=5,
-        translations={lang: dict(label=('Teamfouls','Team fouls','Týmové fauly')[i],
-            warning_label=('4 Teamfouls erreicht','4 team fouls recorded','Zaznamenány 4 týmové fauly')[i],
-            critical_label=('Ab 5 Teamfouls','5 or more team fouls','5 a více týmových faulů')[i])
+        translations={lang: dict(label=('Teamfouls','Accumulated fouls','Akumulované fauly')[i],
+            warning_label=('4 Teamfouls erreicht','4 accumulated fouls recorded','Zaznamenány 4 akumulované fauly')[i],
+            critical_label=('Ab 5 Teamfouls','5 or more accumulated fouls','5 a více akumulovaných faulů')[i])
             for i,lang in enumerate(LANGUAGES)})]
     showdown = profile('showdown', ('Showdown','Showdown','Showdown'), 3, set_name, set_break,
         mode='period', steps=(1,2), sets=True, score=points,
         hint=('Best-of-Three als Ausgangspunkt; andere Formate vor Spielbeginn einstellen.',
               'Best of three by default; configure other formats before play.',
               'Výchozí formát na dva vítězné sety; jiný formát nastavte před zápasem.'))
+    # Pause: en nach World Boxing 1.1.7 („rest period“), cs nach ČBA Soutěžní řád boxu 2025, čl. 27.
     boxing = profile('boxing', ('Boxen','Boxing','Box'), 3,
-        ('Runde','Round','Kolo'),('Rundenpause','Round break','Přestávka mezi koly'), mode='none', score=('', '', ''))
+        ('Runde','Round','Kolo'),('Rundenpause','Rest period','Minutová pauza mezi koly'), mode='none', score=('', '', ''))
     boxing.profile.roles = {
         'participant_1':ProfileRole(id='red',labels=dict(zip(LANGUAGES,('Rote Ecke','Red corner','Červený roh')))),
         'participant_2':ProfileRole(id='blue',labels=dict(zip(LANGUAGES,('Blaue Ecke','Blue corner','Modrý roh'))))}
@@ -143,12 +148,13 @@ def standard_profiles():
     handball = profile('handball', ('Handball','Handball','Házená'), 2, half, half_break)
     table = profile('table-tennis', ('Tischtennis','Table tennis','Stolní tenis'), 5,
         ('Satz','Game','Set'),('Satzpause','Game interval','Přestávka mezi sety'), mode='period', sets=True,
-        score=('Satzpunkte','Game points','Body v setu'), hint=(
+        score=points, hint=(
             'Best-of-Five als Ausgangspunkt; andere Formate vor Spielbeginn einstellen.',
             'Best of five by default; configure other formats before play.',
             'Výchozí formát na tři vítězné sety; jiný formát nastavte před zápasem.'))
     table.profile.translations['en'].sets_label = 'Games won'
-    volleyball = profile('volleyball', ('Volleyball','Volleyball','Volejbal'), 5, set_name, set_break,
+    # Pause zwischen den Sätzen: en nach FIVB Regel 18.1 („interval“).
+    volleyball = profile('volleyball', ('Volleyball','Volleyball','Volejbal'), 5, set_name, ('Satzpause', 'Interval', 'Přestávka mezi sety'),
         mode='period', sets=True, score=points)
     return [blind, showdown, boxing, football, handball, table, volleyball]
 

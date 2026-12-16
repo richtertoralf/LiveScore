@@ -292,7 +292,7 @@ Bediener die Runde wechselt. Nur wenn sich derselbe Eintrag inzwischen geändert
 hat, muss er neu geladen werden. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
 angezeigte Paarung bestätigen. Andere Kampfnummern bleiben erhalten. Die
 Kommentatoren öffnen **Kommentatoren** im Kopfband oder direkt `/briefing`.
-Diese Ansicht wird automatisch aktualisiert. Aktueller Kampf und bestätigte
+Diese Ansicht wird automatisch aktualisiert; das Kopfband zeigt „Verbunden“ mit der Uhrzeit der letzten Daten. Bei einer Unterbrechung bleibt der letzte Stand stehen, rot umrandet mit „Verbindung unterbrochen · letzter Stand“ und dieser Uhrzeit. Aktueller Kampf und bestätigte
 Ergebnisse stammen aus LiveScore. Der nächste Kampf und der vollständige Plan
 werden nach deren öffentlicher Freigabe angezeigt. Ab Tablet-Breite stehen
 aktueller und nächster Kampf nebeneinander, darunter der Plan mit Vereinen und

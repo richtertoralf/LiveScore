@@ -5,7 +5,11 @@ const title = document.querySelector('#briefing-title');
 const details = document.querySelector('#briefing-event');
 const status = document.querySelector('#briefing-status');
 const matches = document.querySelector('#briefing-matches');
-let lastContext, lastRevision;
+let lastContext, lastRevision, lastSeen;
+const clock = time => time.toLocaleTimeString(document.documentElement.lang, {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+function showStatus(state, text) {
+  status.textContent = text; status.title = text; status.className = `connection ${state}`;
+}
 
 function context(source) {
   return JSON.stringify([source.instance_id, source.event_id, source.selection_token]);
@@ -83,7 +87,7 @@ async function poll() {
         title.textContent = details.textContent = matches.innerHTML = '';
         lastContext = lastRevision = undefined;
       }
-      status.textContent = t('Lade …');
+      showStatus('waiting', t('Lade …'));
       return;
     }
     if (liveContext !== lastContext || live.source.revision !== lastRevision) {
@@ -91,9 +95,11 @@ async function poll() {
       lastContext = liveContext;
       lastRevision = live.source.revision;
     }
-    status.textContent = '';
+    // Quellenzustand als Wort mit der Uhrzeit der letzten Daten, wie im Kopfband der Bedienung.
+    lastSeen = new Date();
+    showStatus('online', `${t('Verbunden')} · ${clock(lastSeen)}`);
   } catch {
-    status.textContent = t('Verbindung unterbrochen · letzter Stand');
+    showStatus('offline', t('Verbindung unterbrochen · letzter Stand') + (lastSeen ? ` ${clock(lastSeen)}` : ''));
   } finally {
     setTimeout(poll, 1000);
   }

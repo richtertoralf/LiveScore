@@ -101,7 +101,7 @@ async def run(executable):
                 await expect(admin.locator('#default-warning')).to_have_count(0)
                 await admin.goto(url+'/events')
                 await expect(admin.locator('header > .app-version')).to_have_text(VERSION)
-                await expect(admin.locator('#connection')).to_have_text('Connected')
+                await expect(admin.locator('#connection')).to_contain_text('Connected')
                 await admin.locator('#json-import summary').click()
                 await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
                 await expect(admin.locator('#import-preview')).to_contain_text('14 matches')
@@ -130,8 +130,8 @@ async def run(executable):
                 await language(admin,'en')
                 await login(a,'operator'); await login(b,'operator')
                 for page in (a,b):
-                    await expect(page.locator('#connection')).to_have_text('Connected')
-                    await expect(page.locator('a[href="/config"]')).to_be_visible()
+                    await expect(page.locator('#connection')).to_contain_text('Connected')
+                    await expect(page.locator('#config-link')).to_be_visible()
                 await a.goto(url+'/events')
                 # Was nur der Admin darf, bleibt sichtbar und ist mit Grund gesperrt.
                 await expect(a.locator('#new-event > summary')).to_contain_text('admin only')
@@ -160,7 +160,7 @@ async def run(executable):
                 await a.locator('[data-action="select"]').first.click()
                 await a.locator('[data-action="prepare"]').click()
                 await a.locator('[data-action="start"]').click()
-                await expect(b.locator('.status')).to_have_text('LIVE')
+                await expect(b.locator('.status')).to_have_text('RUNNING')
                 await a.locator('[data-action="score-L-1"]').click()
                 await expect(b.locator('#score-L')).to_have_text('1')
                 await b.locator('[data-action="counter"][data-side="L"][data-delta="1"]').click()

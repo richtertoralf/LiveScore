@@ -113,10 +113,12 @@ function render(state) {
     const profile = liveProfile;
     const section = profileText(profile, 'period_label');
     const pause = profileText(profile, 'break_label');
-    const status = match.intermission ? pause : {scheduled:t('NÄCHSTES SPIEL'),ready:t('BEREIT'),live:t('LIVE'),finished:t('BEENDET')}[state.live.status];
+    // Zustandswort: LÄUFT statt LIVE, denn LIVE heißt im UI-Standard nachgewiesene Übertragung nach außen.
+    const status = match.intermission ? pause : {scheduled:t('NÄCHSTES SPIEL'),ready:t('BEREIT'),live:t('LÄUFT'),finished:t('BEENDET')}[state.live.status];
+    const level = match.intermission ? 'intermission' : resultPending ? 'pending' : state.live.status;
     let sides = '', controls = '';
     current += `<div class="panel" id="current-match">
-      <div class="match-heading"><span class="status ${match.intermission ? 'intermission' : state.live.status}">${e(status)}</span>
+      <div class="match-heading"><span class="status ${level}" title="${e(status)}${resultPending ? ` · ${t('Entscheidung fehlt')}` : ''}">${e(status)}${resultPending ? `<span class="status-reason"> · ${t('Entscheidung fehlt')}</span>` : ''}</span>
       ${match.order ? `<strong class="match-number">#${e(match.order)}</strong>` : ''}
       ${profile ? `<span id="period-label">${e(periodText(match.period,section))} ${t('von')} ${profile.periods}${match.intermission ? ` · <strong id="intermission-label">${e(pause)}</strong>` : ''}</span>` : ''}
       ${profile?.show_details === false ? '' : `<span class="muted match-info">${matchInfo(state, {...match, order:null})}</span>`}</div>`;

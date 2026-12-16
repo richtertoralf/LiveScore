@@ -144,7 +144,7 @@ function render(state) {
       $(`#count-${kind}`).textContent = `(${items.length})`;
       $(`#list-${kind}`).innerHTML = items.map(i => {
         const label = kind === 'matches' ? matchListLabel(state, i) : i.name || i.label;
-        const status = i.status ? ' · ' + t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status]) : '';
+        const status = i.status ? ' · ' + t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LÄUFT',paused:'LÄUFT',finished:'BEENDET'}[i.status]) : '';
         const warning = kind === 'participants' && state.bout_record_warnings?.includes(i.id) ? ' · ' + t('Kampfstatistik prüfen') : '';
         const disabled = (kind === 'matches' && i.status !== 'scheduled') || locked[kind]?.has(i.id);
         return `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${i.id === current ? 'aria-current="true"' : ''} ${disabled ? 'disabled' : ''}>${e(label + status + warning)}</button>`;

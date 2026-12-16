@@ -50,7 +50,7 @@ async def run(executable):
                     async def login(page,name):
                         await page.goto(url+'/login');await page.locator('#username').fill(name);await page.locator('#password').fill(PASSWORD)
                         await page.locator('#login-form button').click();await expect(page).to_have_url(url+'/')
-                    async def connected(page):await expect(page.locator('#connection')).to_have_text('Connected')
+                    async def connected(page):await expect(page.locator('#connection')).to_contain_text('Connected')
                     async def click(page,selector):
                         button=page.locator(selector);await expect(button).to_be_enabled();await button.click()
                     async def state():return await (await admin.request.get(url+'/api/v1/tournament')).json()

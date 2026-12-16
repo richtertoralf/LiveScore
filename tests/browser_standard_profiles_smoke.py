@@ -103,7 +103,7 @@ async def run(executable):
                         elif profile['score_mode']=='total':await expect(operator.locator('#score-R')).to_have_text('1')
                         await click(operator,'[data-action=finish-dialog]');await click(operator,'#finish-confirm')
                         await click(operator,'[data-action=reopen-dialog]');await click(operator,'#reopen-confirm')
-                        await expect(operator.locator('.status')).to_have_text('LIVE')
+                        await expect(operator.locator('.status')).to_have_text('RUNNING')
                         await expect(operator.locator('[data-action=switch-sides]')).to_be_enabled()
                         if identifier in ('standard-boxing','standard-showdown'):
                             await operator.screenshot(path=str(ARTIFACTS/(identifier+'-mobile.png')),full_page=True)

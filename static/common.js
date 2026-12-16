@@ -26,11 +26,11 @@ export class Connection {
     this.connect();
     this.watchdog = setInterval(() => {
       if (this.online && Date.now() - this.lastSeen > 12000) {
-        this.online = false; this.controls(); this.socket.close();
+        this.online = false; this.failed = true; this.controls(); this.socket.close();
       }
     }, 2000);
     window.addEventListener('offline', () => {
-      this.online = false; this.controls(); this.socket?.close();
+      this.online = false; this.failed = true; this.controls(); this.socket?.close();
     });
     window.addEventListener('online', () => {
       if (!this.socket || this.socket.readyState > 1) { clearTimeout(this.retry); this.connect(); }
@@ -41,8 +41,13 @@ export class Connection {
     this.controls();
   }
   controls() {
-    $('#connection').textContent = this.online ? t('Verbunden') : t('Offline · Bedienung gesperrt');
-    $('#connection').classList.toggle('offline', !this.online);
+    // Verbindung als Wort mit der Uhrzeit der letzten Daten; vor dem ersten Versuch „wartet“, danach getrennt = Fehler.
+    const box = $('#connection'), state = this.online ? 'online' : this.failed ? 'offline' : 'waiting';
+    const time = this.lastSeen ? new Date(this.lastSeen).toLocaleTimeString(document.documentElement.lang, {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'}) : '';
+    box.textContent = {online:t('Verbunden'), offline:t('Offline · Bedienung gesperrt'), waiting:t('Verbinde …')}[state]
+      + (time && state !== 'waiting' ? ` · ${state === 'offline' ? t('seit') + ' ' : ''}${time}` : '');
+    box.title = box.textContent;
+    box.className = `connection ${state}`;
     document.querySelectorAll('button[data-action], button[type=submit], #finish-confirm, #period-confirm').forEach(button => {
       button.disabled = !canOperate() || !this.online || this.busy || button.dataset.disabled === 'true';
     });
@@ -69,7 +74,7 @@ export class Connection {
     };
     ws.onclose = async () => {
       if (this.socket !== ws) return;
-      this.online = false; this.controls();
+      this.online = false; this.failed = true; this.controls();
       if (auth.enabled) {
         try {
           const session = await fetch('/api/auth/session').then(r => r.json());

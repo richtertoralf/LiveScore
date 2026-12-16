@@ -18,7 +18,7 @@ if (auth.authenticated && auth.enabled) {
       document.querySelector('main').prepend(warning);
     }
   }
-  const logout = document.createElement('button'); logout.id = 'logout'; logout.textContent = t('Abmelden');
+  const logout = document.createElement('button'); logout.id = 'logout'; logout.textContent = t('Abmelden'); logout.title = account.textContent;
   logout.onclick = async () => {
     const response = await fetch('/logout',{method:'POST',headers:csrfHeaders()});
     if (response.ok || response.status === 401) location.replace('/login');

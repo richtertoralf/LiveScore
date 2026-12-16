@@ -1,18 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="light" data-density="comfortable">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-title="Kommentatoren">LiveScore · Commentators</title>
+  <script>
+    try { var m = localStorage.getItem('rp-mode');
+          if (m === 'dark' || m === 'light') document.documentElement.setAttribute('data-mode', m); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/ui-tokens.css">
   <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/version.js"></script>
+  <script type="module" src="/static/mode.js"></script>
   <script type="module" src="/static/briefing.js"></script>
 </head>
 <body class="wide briefing">
-  <header><strong>LiveScore</strong><span data-i18n="Kommentatoren">Commentators</span></header>
+  <header>
+    <strong>LiveScore</strong>
+    <span id="briefing-status" class="connection waiting" role="status"><span data-i18n="Lade …">Loading…</span></span>
+    <nav class="app-nav" aria-label="Pages" data-i18n-aria="Seiten"><a id="nav-live" href="/" data-i18n="Bedienung">Live control</a><span id="nav-briefing" aria-current="page" data-i18n="Kommentatoren">Commentators</span><a id="nav-events" href="/events" data-i18n="Veranstaltungen">Events</a><a id="config-link" href="/config" data-i18n="Einrichtung">Setup</a></nav>
+  </header>
   <main>
     <h1 id="briefing-title"></h1>
     <p id="briefing-event" class="muted"></p>
-    <p id="briefing-status" role="status"><span data-i18n="Lade …">Loading…</span></p>
     <div id="briefing-matches"></div>
   </main>
 </body>

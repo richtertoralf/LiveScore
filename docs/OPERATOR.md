@@ -8,18 +8,23 @@ Mit **EN / DE / CS** im Header lässt sich die Sprache wechseln; Englisch ist
 die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
-Die Einrichtungsseiten (Veranstaltungen, Einrichtung, Benutzer) sind hell. Der
-Knopf **Dunkel** bzw. **Hell** im Header schaltet um; der Browser merkt sich die
-Wahl für alle Einrichtungsseiten. Die Bedienung und die Kommentatorenansicht
-bleiben vorerst dunkel und erhalten die Umschaltung in einer zweiten Stufe.
-Die Version steht im Header hinter „LiveScore“; Commit und Branch zeigt der
-Tooltip.
+Das Kopfband ist auf allen Seiten gleich aufgebaut: „LiveScore“ mit Version
+(Commit und Branch im Tooltip), die aktive Veranstaltung, die Verbindung mit der
+Uhrzeit der letzten Daten, etwa „● Verbunden · 19:42:10“, und die Seiten
+**Bedienung · Kommentatoren · Veranstaltungen · Einrichtung**; die geöffnete Seite
+ist unterstrichen. Rechts stehen Sprache, **Hell**/**Dunkel**, das Konto und
+**Abmelden**; auf schmalen Geräten zeigt der Tooltip von **Abmelden** das Konto.
+Getrennt erscheint rot umrandet „Offline · Bedienung gesperrt · seit 19:42:10“.
+
+Die Bedienung ist dunkel, Einrichtung, Kommentatorenansicht und Anmeldung sind
+hell. **Hell** bzw. **Dunkel** im Kopfband schaltet sofort um; der Browser merkt
+sich die Wahl für alle Seiten, etwa für die Halle bei Tageslicht oder den
+abgedunkelten Regieraum. Andere Geräte und die Grafik bleiben unberührt.
 
 `operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
 und Spielplan als Excel-Arbeitsmappe oder CSV-Liste importieren, eine Veranstaltung
-auswählen, exportieren und Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
-zur Einrichtung, auch während eines Spiels; auf den Einrichtungsseiten führt
-**Einrichtung** dorthin. Nur `admin` legt Veranstaltungen
+auswählen, exportieren und Spiele bedienen. **Einrichtung** im Kopfband führt von
+jeder Seite zur Einrichtung, auch während eines Spiels. Nur `admin` legt Veranstaltungen
 an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter.
 Ein Operator sieht diese Bedienelemente gesperrt mit dem Hinweis **nur Admin**.
 [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
@@ -254,17 +259,25 @@ laden**, prüfen und erneut bearbeiten.
 ### Kurzeinweisung für den Kampfabend
 
 1. Unter **Als Nächstes** Nummer, Ecken und Namen prüfen und **Spiel starten**
-   drücken. LiveScore übernimmt die bereits erfasste Paarung.
-2. Zwischen Runden **Rundenpause** drücken. Zum nächsten Gong die nächste Runde
-   starten und bestätigen.
+   drücken. LiveScore übernimmt die bereits erfasste Paarung. Oben im Kampf
+   steht jetzt **● LÄUFT**.
+2. Zwischen Runden **Rundenpause** drücken; oben steht blau **● RUNDENPAUSE**.
+   Zum nächsten Gong die nächste Runde starten und bestätigen.
 3. **Spiel Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
-   bestätigen. Steht die Entscheidung noch aus, beides leer lassen und die
-   Entscheidung mit **Ergebnis erfassen** nachtragen.
+   bestätigen. Steht die Entscheidung noch aus, beides leer lassen: Oben steht
+   dann gelb **● BEENDET · Entscheidung fehlt**, bis sie mit **Ergebnis erfassen**
+   nachgetragen ist (auf dem Smartphone im Hochformat nur **BEENDET** in Gelb).
 4. Unter **Als Nächstes** den folgenden Kampf starten, sobald das Ergebnis im
    Bild war oder die Regie das Zeichen gibt. Die Regie kann das Einzelergebnis
    nur einblenden, solange der beendete Kampf noch gewählt ist. Fehlt noch ein Ergebnis,
    heißt der Knopf **Ohne Ergebnis starten**: Das Ergebnis lässt sich dann erst
    nach dem neuen Kampf über **Beendete Spiele anzeigen** nachtragen.
+
+Zustände stehen als Wort mit Punkt: **LÄUFT** (grüner Punkt), Abschnittspause
+(blau, wartet auf den nächsten Abschnitt), **BEREIT**, **NÄCHSTES SPIEL** und
+**BEENDET** (grauer Punkt), fehlende Entscheidung gelb. „LÄUFT“ heißt: Der
+Wettkampf wird erfasst. Ob eine Grafik oder Übertragung läuft, zeigt LiveScore nicht.
+Rot umrandet sind nur **Spiel Ende**, Zurücksetzen und eine getrennte Verbindung.
 
 Die Bedienknöpfe stehen neben dem Kampf, auf dem Smartphone im Hochformat
 darunter. Alle Knöpfe für den laufenden Kampf sind ohne Scrollen erreichbar.
@@ -278,8 +291,8 @@ im Spielplan. Das Speichern dort gelingt auch, wenn währenddessen ein anderer
 Bediener die Runde wechselt. Nur wenn sich derselbe Eintrag inzwischen geändert
 hat, muss er neu geladen werden. Fällt ein geplanter Kampf aus, **Spiel entfernen** wählen und die
 angezeigte Paarung bestätigen. Andere Kampfnummern bleiben erhalten. Die
-Kommentatoren öffnen **Kommentatoren** in der Kopfleiste oder direkt `/briefing`.
-Diese Ansicht wird automatisch aktualisiert. Aktueller Kampf und bestätigte
+Kommentatoren öffnen **Kommentatoren** im Kopfband oder direkt `/briefing`.
+Diese Ansicht wird automatisch aktualisiert; das Kopfband zeigt „Verbunden“ mit der Uhrzeit der letzten Daten. Bei einer Unterbrechung bleibt der letzte Stand stehen, rot umrandet mit „Verbindung unterbrochen · letzter Stand“ und dieser Uhrzeit. Aktueller Kampf und bestätigte
 Ergebnisse stammen aus LiveScore. Der nächste Kampf und der vollständige Plan
 werden nach deren öffentlicher Freigabe angezeigt. Ab Tablet-Breite stehen
 aktueller und nächster Kampf nebeneinander, darunter der Plan mit Vereinen und
@@ -299,7 +312,7 @@ Die Bilder zeigen synthetische Testdaten. Sie entstehen mit
 | Tablet hoch, 768 × 1024 | ![Bedienung auf dem Tablet im Hochformat](bilder/bedienung-tablet.png) |
 | Tablet quer, 1024 × 768 | ![Bedienung auf dem Tablet im Querformat](bilder/bedienung-tablet-quer.png) |
 | Notebook, 1366 × 768, Showdown mit Sätzen | ![Showdown-Bedienung auf dem Notebook](bilder/bedienung-notebook-showdown.png) |
-| Full HD, 1920 × 1080, Kampf beendet | ![Bedienung in Full HD nach Kampfende](bilder/bedienung-full-hd.png) |
+| Full HD, 1920 × 1080, Kampf beendet, Entscheidung fehlt | ![Bedienung in Full HD nach Kampfende ohne Entscheidung](bilder/bedienung-full-hd.png) |
 | 4K, 3840 × 2160 | ![Bedienung auf einem 4K-Bildschirm](bilder/bedienung-4k.png) |
 | Kommentatoren, Tablet | ![Kommentatorenansicht auf dem Tablet](bilder/kommentatoren-tablet.png) |
 | Einrichtung, Smartphone | ![Einrichtung auf dem Smartphone](bilder/konfiguration-smartphone.png) |
@@ -339,7 +352,7 @@ Wurde ein Spiel versehentlich beendet, lässt es sich mit **Spiel wieder öffnen
 nach Bestätigung fortsetzen. Frühere Spiele sind über **Beendete Spiele anzeigen**
 erneut auswählbar, sofern kein anderes Spiel vorbereitet oder aktiv ist.
 Punkte einschließlich Abschnittshistorie, Satzstand, Seiten, Abschnitt und Zähler bleiben erhalten; der Wettkampf ist sofort
-wieder **LIVE** und bedienbar. Eine zuvor gesetzte Abschnittspause wurde durch das
+wieder **LÄUFT** und bedienbar. Eine zuvor gesetzte Abschnittspause wurde durch das
 Spielende beendet und muss gegebenenfalls erneut gesetzt werden. Das bestätigte
 Ergebnis entfällt beim Wiederöffnen und wird beim erneuten Beenden wieder erfasst.
 
@@ -436,7 +449,8 @@ ausdrücklichen Ersetzen zurückgesetzt werden.
 Alle Browser bedienen dasselbe ausgewählte Spiel. Zwei getrennte Score-Klicks
 verschiedener Bediener zählen als zwei Aktionen; doppelte Erfassung mit Undo korrigieren.
 
-Bei Verbindungsverlust zeigt die Oberfläche **Offline · Bedienung gesperrt**.
+Bei Verbindungsverlust zeigt das Kopfband rot umrandet **Offline · Bedienung gesperrt**
+mit der Uhrzeit der letzten Daten.
 Aktionen werden offline nicht gesammelt. Nach Wiederverbindung wird der aktuelle
 Serverstand geladen. Bei unklarer HTTP-Antwort zuerst die Anzeige prüfen, bevor
 erneut gebucht wird. Ein Reload löst keine Aktion erneut aus.

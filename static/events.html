@@ -16,12 +16,11 @@
 <body>
   <header>
     <strong>LiveScore</strong>
-    <span id="connection" class="connection offline" role="status"><span data-i18n="Verbinde …">Connecting…</span></span>
-    <a href="/"><span data-i18n="Bedienung">Live control</span></a>
-    <a href="/config"><span data-i18n="Einrichtung">Setup</span></a>
+    <span class="header-event"><span class="header-event-label" data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span>
+    <span id="connection" class="connection" role="status"><span data-i18n="Verbinde …">Connecting…</span></span>
+    <nav class="app-nav" aria-label="Pages" data-i18n-aria="Seiten"><a id="nav-live" href="/" data-i18n="Bedienung">Live control</a><a id="nav-briefing" href="/briefing" data-i18n="Kommentatoren">Commentators</a><span id="nav-events" aria-current="page" data-i18n="Veranstaltungen">Events</span><a id="config-link" href="/config" data-i18n="Einrichtung">Setup</a></nav>
   </header>
   <main>
-    <nav class="event-nav" aria-label="Event" data-i18n-aria="Veranstaltung"><span><span data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span></nav>
     <h1><span data-i18n="Veranstaltungen">Events</span></h1>
     <p class="muted"><span data-i18n="Lokal vorbereiten und speichern. Genau eine Veranstaltung wird gemeinsam bedient.">Prepare and save locally. Everyone operates the same active event.</span></p>
     <p id="message" role="alert"></p>

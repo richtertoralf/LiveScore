@@ -16,11 +16,11 @@
 <body>
   <header>
     <strong>LiveScore</strong>
-    <span id="connection" class="connection offline" role="status"><span data-i18n="Verbinde …">Connecting…</span></span>
-    <a href="/"><span data-i18n="Zur Bedienung">Back to live control</span></a>
+    <span class="header-event"><span class="header-event-label" data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span>
+    <span id="connection" class="connection" role="status"><span data-i18n="Verbinde …">Connecting…</span></span>
+    <nav class="app-nav" aria-label="Pages" data-i18n-aria="Seiten"><a id="nav-live" href="/" data-i18n="Bedienung">Live control</a><a id="nav-briefing" href="/briefing" data-i18n="Kommentatoren">Commentators</a><a id="nav-events" href="/events" data-i18n="Veranstaltungen">Events</a><span id="config-link" aria-current="page" data-i18n="Einrichtung">Setup</span></nav>
   </header>
   <main>
-    <nav class="event-nav" aria-label="Event" data-i18n-aria="Veranstaltung"><span><span data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span><a href="/events"><span data-i18n="Veranstaltungen">Events</span></a></nav>
     <h1><span data-i18n="Veranstaltung einrichten">Configure event</span></h1>
     <nav class="section-nav" aria-label="Steps" data-i18n-aria="Schritte">
       <a href="#step-profile"><span class="step-no">1</span> <span data-i18n="Sportprofil">Sport profile</span></a>

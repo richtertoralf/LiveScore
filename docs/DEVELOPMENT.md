@@ -68,16 +68,22 @@ laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Nach einer Ä
 an `livescore/xlsx_import.py` erzeugt `.venv/bin/python -m tools.xlsx_examples` die
 Beispiele neu.
 
-`tests/test_ui_standard.py` sichert den UI-Standard der Einrichtungsseiten
-(`/events`, `/config`, `/users`): `static/ui-tokens.css` ist die unveränderte
-gemeinsame Token-Datei in Version 1.1, geprüft über ihre SHA-256-Prüfsumme. Eine neue
-Version der Token-Datei wird unverändert übernommen und Version und Prüfsumme im Test
-im selben Commit nachgeführt. Die Seiten laden die Token-Datei vor `static/style.css`,
-setzen `data-mode` und `data-density` und lesen die gespeicherte Hell/Dunkel-Wahl
-(`rp-mode`) vor dem ersten Zeichnen. `static/mode.js` schaltet nur im Browser um, ohne
-Serverzustand und ohne `prefers-color-scheme`. Farbwerte stehen in `static/style.css`
-nur in den semantischen Variablen unter `:root` (die dunklen Werte der Bedienung bis
-Stufe 2) und in den Fachfarben der Ecken; alles andere verwendet Variablen.
+`tests/test_ui_standard.py` sichert den UI-Standard aller Seiten: `static/ui-tokens.css`
+ist die unveränderte gemeinsame Token-Datei in Version 1.1, geprüft über ihre
+SHA-256-Prüfsumme. Eine neue Version der Token-Datei wird unverändert übernommen und
+Version und Prüfsumme im Test im selben Commit nachgeführt. Jede Seite lädt die
+Token-Datei vor `static/style.css`, setzt `data-density` (Bedienung `compact` ohne
+`data-mode`, also dunkel; alle anderen `data-mode="light"` und `comfortable`) und liest
+die gespeicherte Hell/Dunkel-Wahl (`rp-mode`) vor dem ersten Zeichnen. `static/mode.js`
+schaltet nur im Browser um, ohne Serverzustand und ohne `prefers-color-scheme`.
+Farbtest: In `static/style.css` stehen Farbwerte nur im Block „Fachfarben“ am Anfang
+(Ecken rot/blau, Abdunklung hinter Dialogen); die semantischen Variablen unter `:root`
+verweisen auf die Tokens. Skripte und HTML setzen keine Farben, Radien kommen aus
+`--rp-radius`, Schatten gibt es nicht. Der Test prüft außerdem, dass alle Seiten mit
+Kopfband dieselben Seiten in derselben Reihenfolge verlinken und die eigene Seite ohne
+Link markieren. Die Bedienung behält ihre geprobten Größen (Grundschrift 16 px, Knöpfe
+50 und 76 px) statt der compact-Werte; `tests/browser_layout_smoke.py` prüft dazu
+Zustandswörter, Kopfband und den Wechsel Hell/Dunkel über mehrere Seiten.
 
 ## Browser- und Betriebsprüfungen
 

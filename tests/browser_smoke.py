@@ -56,7 +56,7 @@ async def run(executable):
                 errors = []
                 for page in (page_a,page_b): page.on('pageerror',lambda error:errors.append(str(error)))
                 await page_a.goto(url+'/events'); await page_b.goto(url)
-                await expect(page_a.locator('#connection')).to_have_text('Verbunden')
+                await expect(page_a.locator('#connection')).to_contain_text('Verbunden')
 
                 async def form(kind, fields):
                     target = page_a.locator(f'form[data-kind="{kind}"]')
@@ -101,7 +101,7 @@ async def run(executable):
 
                 async def choose(event_id):
                     await page_a.goto(url+'/events')
-                    await expect(page_a.locator('#connection')).to_have_text('Verbunden')
+                    await expect(page_a.locator('#connection')).to_contain_text('Verbunden')
                     await page_a.locator(f'[data-action="select-event"][data-id="{event_id}"]').click()
                     await expect(page_a.locator(f'[data-event-id="{event_id}"]')).to_have_class('panel active-event')
 
@@ -168,7 +168,7 @@ async def run(executable):
                 await action(page_a,'intermission')
                 await expect(page_b.locator('.status')).to_have_text('Halbzeitpause')
                 await action(page_a,'intermission')
-                await expect(page_b.locator('.status')).to_have_text('LIVE')
+                await expect(page_b.locator('.status')).to_have_text('LÄUFT')
                 await action(page_a,'intermission')
                 await action(page_a,'period-dialog')
                 await page_a.locator('#period-cancel').click(); await fouls(5,0)
@@ -189,15 +189,15 @@ async def run(executable):
                 assert match['counters']['team_fouls']['bsc-praha'] == {'1':6,'2':2}
                 # Restart with both browsers still showing the active second period.
                 process.terminate(); process.wait(timeout=10)
-                await expect(page_a.locator('#connection')).to_have_text('Offline · Bedienung gesperrt')
+                await expect(page_a.locator('#connection')).to_contain_text('Offline · Bedienung gesperrt')
                 process = start()
                 for page in (page_a,page_b):
-                    await expect(page.locator('#connection')).to_have_text('Verbunden',timeout=15000)
+                    await expect(page.locator('#connection')).to_contain_text('Verbunden',timeout=15000)
                 await fouls(2,0,2); await scores(1,0)
                 await page_a.goto(url+'/events')
                 await page_a.locator(f'[data-id="{event_a}"]').click()
                 await expect(page_a.locator('#message')).to_contain_text('Aktuell ist ein Spiel vorbereitet oder aktiv')
-                await expect(page_b.locator('.status')).to_have_text('LIVE')
+                await expect(page_b.locator('.status')).to_have_text('LÄUFT')
                 await action(page_b,'finish-dialog'); await page_b.locator('#finish-confirm').click()
                 await expect(page_b.locator('.status')).to_have_text('BEENDET')
                 await choose(event_a)
@@ -263,7 +263,7 @@ async def run(executable):
                 await action(page_a,'prepare')
                 await action(page_b,'switch-sides'); await expect(page_a.locator('#name-L')).to_have_text('FC Ingolstadt 04')
                 await action(page_a,'switch-sides'); await action(page_a,'start')
-                await expect(page_b.locator('.status')).to_have_text('LIVE')
+                await expect(page_b.locator('.status')).to_have_text('LÄUFT')
                 await action(page_a,'score-L-1'); await scores(1,0)
                 await action(page_b,'score-L-1'); await scores(2,0)
                 await action(page_b,'score-R-1'); await scores(2,1)
@@ -281,11 +281,11 @@ async def run(executable):
                 await scores(3,3)
                 await page_a.reload(); await scores(3,3)
                 await b.set_offline(True)
-                await expect(page_b.locator('#connection')).to_have_text('Offline · Bedienung gesperrt',timeout=20000)
+                await expect(page_b.locator('#connection')).to_contain_text('Offline · Bedienung gesperrt',timeout=20000)
                 await expect(page_b.locator('[data-action="score-L-1"]')).to_be_disabled()
                 await action(page_a,'score-R-1')
                 await b.set_offline(False)
-                await expect(page_b.locator('#connection')).to_have_text('Verbunden',timeout=15000)
+                await expect(page_b.locator('#connection')).to_contain_text('Verbunden',timeout=15000)
                 await scores(3,4)
                 # A changed score invalidates the other browser's finish dialog.
                 await action(page_b,'finish-dialog')
@@ -306,23 +306,23 @@ async def run(executable):
                 active = await (await page_a.request.get(url+'/api/v1/tournament')).json()
                 persisted = json.loads((directory/'data'/'events'/f"{active['active_event_id']}.json").read_text())
                 process.terminate(); process.wait(timeout=10)
-                await expect(page_a.locator('#connection')).to_have_text('Offline · Bedienung gesperrt')
+                await expect(page_a.locator('#connection')).to_contain_text('Offline · Bedienung gesperrt')
                 process = start()
-                await expect(page_a.locator('#connection')).to_have_text('Verbunden',timeout=15000)
-                await expect(page_b.locator('#connection')).to_have_text('Verbunden',timeout=15000)
+                await expect(page_a.locator('#connection')).to_contain_text('Verbunden',timeout=15000)
+                await expect(page_b.locator('#connection')).to_contain_text('Verbunden',timeout=15000)
                 await scores(4,4)
                 restored = await (await page_a.request.get(url+'/api/v1/tournament')).json()
                 assert restored['revision'] == persisted['revision']
                 await action(page_a,'undo'); await scores(3,4)
                 await action(page_a,'finish-dialog'); await page_a.locator('#finish-cancel').click()
-                await expect(page_b.locator('.status')).to_have_text('LIVE')
+                await expect(page_b.locator('.status')).to_have_text('LÄUFT')
                 await action(page_a,'finish-dialog'); await page_a.locator('#finish-confirm').click()
                 await expect(page_b.locator('.status')).to_have_text('BEENDET')
                 # Versehentliches Spielende: Abbrechen ändert nichts, Bestätigen öffnet direkt LIVE mit gleichem Stand.
                 await action(page_b,'reopen-dialog'); await page_b.locator('#reopen-cancel').click()
                 await expect(page_a.locator('.status')).to_have_text('BEENDET')
                 await action(page_b,'reopen-dialog'); await page_b.locator('#reopen-confirm').click()
-                await expect(page_a.locator('.status')).to_have_text('LIVE')
+                await expect(page_a.locator('.status')).to_have_text('LÄUFT')
                 await scores(3,4)
                 assert (await (await page_a.request.get(url+'/api/v1/live')).json())['status'] == 'live'
                 await expect(page_b.locator('[data-action=resume]')).to_have_count(0)
@@ -341,7 +341,7 @@ async def run(executable):
                 await page_b.locator('.match-item', has_text='BEENDET').click()
                 await expect(page_a.locator('.status')).to_have_text('BEENDET'); await scores(3,4)
                 await action(page_a,'reopen-dialog'); await page_a.locator('#reopen-confirm').click()
-                await expect(page_b.locator('.status')).to_have_text('LIVE')
+                await expect(page_b.locator('.status')).to_have_text('LÄUFT')
                 await action(page_b,'undo'); await scores(3,3)
                 await action(page_b,'finish-dialog'); await page_b.locator('#finish-confirm').click()
                 await expect(page_a.locator('.status')).to_have_text('BEENDET')

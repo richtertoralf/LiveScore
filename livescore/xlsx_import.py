@@ -436,15 +436,6 @@ def ignored(book):
             and title.strip().casefold() not in SHEET_KINDS.keys() | PRINT_TITLES]
 
 
-def ignored_sheets(content):
-    """Nicht gelesene Blätter einer bereits geprüften Datei, für die Antwort der Übernahme."""
-    book = open_book(decode(content))
-    try:
-        return ignored(book)
-    finally:
-        book.close()
-
-
 def read(data):
     """Erkannte Datenblätter {kind: (Blattname, Zeilen)}, die Spaltenzuordnung des versteckten Blatts
     und die Namen der nicht gelesenen Blätter."""
@@ -503,16 +494,26 @@ def participant_ids(names, ids, header, records):
     return result
 
 
-def apply(state, content):
+def parse(content):
+    """Datei dekodieren und alle Blätter lesen: der aufwendige Teil eines Imports, ohne Bezug zum Zustand.
+
+    Die Anwendung ruft ihn außerhalb des Event-Loops und vor dem Lock auf (#69), damit der Server während des
+    Lesens weiter antwortet. Ergebnis: (Datenblätter, Spaltenzuordnung, nicht gelesene Blätter, Fehler oder None)."""
+    try:
+        return (*read(decode(content)), None)
+    except RowError as error:
+        return {}, {}, [], error
+
+
+def apply(state, content, parsed=None):
     """Alle erkannten Blätter in der Reihenfolge Veranstaltung, Teilnehmer, Spielplan prüfen und in state übernehmen.
 
+    parsed ist das Ergebnis von parse(content), sonst liest apply die Datei selbst.
     Aufrufer verwerfen state bei Fehlern; die Übernahme gilt ganz oder gar nicht."""
     report = dict(sheets=[], ignored_sheets=[], errors=[])
-    try:
-        sheets, mapping, report['ignored_sheets'] = read(decode(content))
-    except RowError as error:
+    sheets, mapping, report['ignored_sheets'], error = parse(content) if parsed is None else parsed
+    if error is not None:
         report['errors'].append(workbook_error(error))
-        sheets, mapping = {}, {}
     # Namen vor der Übernahme, für Verweise des Spielplans auf umbenannte Teilnehmer
     names = {}
     for participant in state.participants:

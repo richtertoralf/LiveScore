@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import Field, ValidationError
+from pydantic import Field, PrivateAttr, ValidationError
 
 from . import __version__, build
 from .config import ROOT
@@ -101,6 +101,8 @@ class XlsxPreview(EventContext):
 class XlsxImport(Command):
     content: str = Field(max_length=XLSX_CONTENT)
     preview_token: str = Field(pattern=r'^[0-9a-f]{64}$')
+    # Vor dem Lock außerhalb des Event-Loops gelesene Mappe (#69); nicht Teil der Anfrage und ihrer Signatur.
+    _parsed: tuple | None = PrivateAttr(None)
 
 
 class Finish(MatchCommand):
@@ -319,13 +321,16 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
 
     @app.post("/api/v1/xlsx/preview")
     async def xlsx_preview(command: XlsxPreview):
-        return app.state.service.xlsx_preview(command)
+        # Lesen außerhalb des Event-Loops: Bedienung und Live-Ausgabe antworten weiter (#69).
+        parsed = await asyncio.to_thread(xlsx_import.parse, command.content)
+        return app.state.service.xlsx_preview(command, parsed)
 
     @app.post("/api/v1/xlsx")
     async def xlsx_upload(command: XlsxImport):
+        command._parsed = await asyncio.to_thread(xlsx_import.parse, command.content)
         data = await app.state.service.apply("xlsx", command)
         # Wie in der Vorschau; hängt nur von der Datei ab und gilt daher auch für eine wiederholte request_id.
-        return dict(data, ignored_sheets=xlsx_import.ignored_sheets(command.content))
+        return dict(data, ignored_sheets=command._parsed[2])
 
     @app.post("/api/v1/config/matches/remove")
     async def remove_match(command: MatchCommand):

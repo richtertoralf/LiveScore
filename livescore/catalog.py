@@ -214,14 +214,15 @@ class Catalog(Service):
         self.check_context(command)
         return csv_import.apply(self.state.model_copy(deep=True), kind, command.content)
 
-    def xlsx_preview(self, command):
-        """Prüft alle Blätter einer Arbeitsmappe gegen eine Kopie des aktuellen Stands; speichert nichts."""
+    def xlsx_preview(self, command, parsed):
+        """Prüft alle Blätter einer bereits gelesenen Arbeitsmappe gegen eine Kopie des aktuellen Stands;
+        speichert nichts."""
         self.check_context(command)
-        return xlsx_import.apply(self.state.model_copy(deep=True), command.content)
+        return xlsx_import.apply(self.state.model_copy(deep=True), command.content, parsed)
 
     def mutate(self, state, operation, command):
         if operation == 'xlsx':
-            report = xlsx_import.apply(state, command.content)
+            report = xlsx_import.apply(state, command.content, command._parsed)
             if report['errors']:
                 raise csv_import.CsvInvalid(report['errors'], 'xlsx_invalid')
             if report['preview_token'] != command.preview_token:

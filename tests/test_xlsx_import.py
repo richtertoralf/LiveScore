@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 import re
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 from uuid import uuid4
 import zipfile
 
@@ -173,6 +175,39 @@ class XlsxRoundTripTest(XlsxTest):
         first, retry = (self.client.post('/api/v1/xlsx', json=body) for _ in range(2))
         self.assertEqual((first.status_code, retry.status_code), (200, 200))
         self.assertEqual(retry.json()['revision'], state['revision'] + 1)
+        self.assertEqual(len(self.state()['matches']), 3)
+
+    def test_live_answers_while_a_workbook_is_read(self):
+        # #69: Vorschau und Übernahme lesen die Mappe außerhalb des Event-Loops; die Live-Ausgabe wartet nicht darauf.
+        self.start(emptied(boxing()))
+        data = xlsx_import.workbook(boxing())
+        original, started, release = xlsx_import.parse, threading.Event(), threading.Event()
+
+        def slow(content):
+            started.set(); release.wait(10)
+            return original(content)
+
+        def during_read(call):
+            started.clear(); release.clear(); answers, live = [], []
+            worker = threading.Thread(target=lambda: answers.append(call()))
+            worker.start()
+            self.assertTrue(started.wait(5))
+            reader = threading.Thread(target=lambda: live.append(self.client.get('/api/v1/live').status_code))
+            reader.start(); reader.join(5)
+            answered = list(live)  # vor der Freigabe festhalten: Danach antwortet der Server ohnehin
+            release.set(); worker.join(10); reader.join(10)
+            self.assertEqual(answered, [200])
+            return answers[0]
+
+        with mock.patch.object(xlsx_import, 'parse', slow):
+            report = during_read(lambda: self.preview(data))
+            self.assertEqual(report['errors'], [])
+            state = self.state()
+            body = dict(request_id=str(uuid4()), expected_revision=state['revision'], **self.context(),
+                        content=encode(data), preview_token=report['preview_token'])
+            response = during_read(lambda: self.client.post('/api/v1/xlsx', json=body))
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual((response.json()['revision'], response.json()['ignored_sheets']), (state['revision'] + 1, []))
         self.assertEqual(len(self.state()['matches']), 3)
 
     def test_committed_examples_are_generated_and_import_cleanly(self):

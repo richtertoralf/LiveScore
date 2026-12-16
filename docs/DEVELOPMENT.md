@@ -64,7 +64,9 @@ Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
 (Prag-Daten mit synthetischen Referees) und Showdown, leere Vorlagen in drei Sprachen,
 Zelltypen aus Tabellenprogrammen, Fehlerorte, Namenskorrektur bei unverändertem
 Spielplan, nicht gelesene Blätter, Ablehnung von Makros und übergroßen Blättern, Schutz
-laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Nach einer Änderung
+laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Vorschau und Übernahme
+lesen die Mappe außerhalb des Event-Loops und vor dem Lock (#69); ein Test hält das Lesen
+an und prüft, dass `GET /api/v1/live` währenddessen antwortet. Nach einer Änderung
 an `livescore/xlsx_import.py` erzeugt `.venv/bin/python -m tools.xlsx_examples` die
 Beispiele neu.
 

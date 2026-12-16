@@ -109,7 +109,7 @@ und Exporte behalten den gespeicherten Wert. Es ist keine Datenmigration erforde
 ## Sportprofil
 
 `event.sport_profile` konfiguriert Erfassung und Anzeige, Abschnitte, feste Rollen und teilnehmerbezogene Zähler.
-Der Admin pflegt es über **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten**. Die Veranstaltung speichert
+Der Admin wählt es über **Einrichtung → 1 Sportprofil** und pflegt es unter **Profil im Detail bearbeiten**. Die Veranstaltung speichert
 eine vollständige Kopie, ohne Laufzeitverweis auf die Bibliothek. Beispiel:
 
 ```json

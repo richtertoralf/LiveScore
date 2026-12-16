@@ -359,6 +359,7 @@ $('#forms').addEventListener('submit', async event => {
 // Eine Arbeitsmappe (#65) enthält die CSV-Listen als Blätter; Vorschau und Übernahme sind dieselben.
 const importInputs = '[data-csv], #xlsx-file';
 const unknownColumn = 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.';
+const fold = (folded, summary, content) => folded ? `<details class="preview-list"><summary>${e(summary)}</summary>${content}</details>` : content;
 const listTitle = kind => t(kind === 'event' ? 'Veranstaltung' : kind === 'participants' ? 'Teilnehmer' : 'Spielplan');
 function showCsv(upload) {
   csvUpload = upload; const box = $('#csv-preview');
@@ -382,8 +383,8 @@ function showCsv(upload) {
       ? `<li>${e(workbook ? error.sheet : line(error))}: ${e(errorText(error.message))} ${error.columns.map(column => `„${e(column)}“`).join(', ')}</li>`
       : `<li>${[where(error), error.value ? `„${e(error.value)}“` : ''].filter(Boolean).join(' ')}${where(error) || error.value ? ': ' : ''}${e(errorText(error.message))}</li>`;
     const remedy = groups.some(error => error.columns)
-      ? `<p class="security-warning">${t('Abhilfe: Die Datei passt zu einem anderen oder neueren Sportprofil. Als Admin in Schritt 1 unter „Sportprofil bearbeiten“ das passende Bibliotheksprofil wählen, „Für Veranstaltung übernehmen“ und die Datei erneut einlesen.')} <a href="${isAdmin() ? '#profile-editor' : '#step-profile'}">${t('Zu Schritt 1')}</a></p>` : '';
-    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${groups.map(item).join('')}</ul>${remedy}${discard}`;
+      ? `<p class="security-warning">${t('Abhilfe: Die Datei passt zu einem anderen oder neueren Sportprofil. Als Admin in Schritt 1 das passende Profil aus der Bibliothek wählen, „Übernehmen“ und die Datei erneut einlesen.')} <a href="#step-profile">${t('Zu Schritt 1')}</a></p>` : '';
+    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${groups.map(item).join('')}</ul>${remedy}<div class="preview-actions">${discard}</div>`;
   } else {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
     const sheet = report => (workbook ? `<h4>${e(report.sheet)}</h4>` : '')
@@ -392,13 +393,17 @@ function showCsv(upload) {
       + [['play_areas', 'Neue Play Areas:'], ['referees', 'Neue Officials:']].map(([key, label]) => report[key]?.length
         ? `<p class="security-warning">${t(label)} ${report[key].map(name => `„${e(name)}“`).join(', ')}</p>` : '').join('')
       + (report.warnings?.length ? `<ul class="security-warning">${report.warnings.map(w => `<li>${line(w)} · ${e(w.id)} · ${e(t(w.message))}</li>`).join('')}</ul>` : '')
-      + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p><ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>` : '')
-      + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '');
+      // Änderungen sind zu prüfen und stehen offen, bei vielen zugeklappt; neue Einträge nennt die Zahl, die Namen stehen zugeklappt.
+      // So bleiben „Import übernehmen“ und „Verwerfen“ auch bei 44 Teilnehmern ohne langes Scrollen erreichbar.
+      + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p>`
+        + fold(report.changed.length > 10, t('{n} geänderte Einträge anzeigen').replace('{n}', report.changed.length), `<ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>`) : '')
+      + (report.created.length ? fold(true, t('{n} neue Einträge anzeigen').replace('{n}', report.created.length), `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>`) : '');
     const pending = sheets.some(report => report.created.length || report.changed.length);
     // Umbenannte Datenblätter liest der Import nicht; ohne diesen Hinweis gingen ihre Änderungen unbemerkt verloren.
     const ignored = report.ignored_sheets?.length ? `<p class="security-warning">${t('Nicht gelesene Blätter:')} ${report.ignored_sheets.map(e).join(', ')}</p>` : '';
     box.innerHTML = title + ignored + sheets.map(sheet).join('')
-      + (pending ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;
+      + (pending ? '' : `<p>${t('Keine Änderungen.')}</p>`)
+      + `<div class="preview-actions">${pending ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : ''}${discard}</div>`;
   }
   box.hidden = false; box.scrollIntoView({block:'nearest'}); app.controls();
 }

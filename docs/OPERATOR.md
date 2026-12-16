@@ -8,7 +8,7 @@ Mit **EN / DE / CS** im Header lässt sich die Sprache wechseln; Englisch ist
 die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
-Das Kopfband ist auf allen Seiten gleich aufgebaut: „LiveScore“ mit Version
+Das Kopfband ist auf allen Seiten gleich aufgebaut und gleich groß, damit beim Seitenwechsel nichts springt: „LiveScore“ mit Version
 (Commit und Branch im Tooltip), die aktive Veranstaltung, die Verbindung mit der
 Uhrzeit der letzten Daten, etwa „● Verbunden · 19:42:10“, und die Seiten
 **Bedienung · Kommentatoren · Veranstaltungen · Einrichtung**; die geöffnete Seite
@@ -39,7 +39,7 @@ dieser Reihenfolge; die Leiste darüber springt zum jeweiligen Schritt:
 
 | Schritt | Inhalt |
 |---|---|
-| 1 Sportprofil | aktuelles Profil der Veranstaltung; **Sportprofil bearbeiten** zugeklappt |
+| 1 Sportprofil | aktuelles Profil der Veranstaltung; **Profil aus der Bibliothek** wählen und **Übernehmen**; **Profil im Detail bearbeiten** zugeklappt |
 | 2 Arbeitsmappe | Excel-Arbeitsmappe einlesen oder herunterladen; **Einzelne CSV-Listen** zugeklappt |
 | 3 Veranstaltung | Name, Datum, Ort, Logos, Freigabe des Spielplans; **Angaben bearbeiten** zugeklappt |
 | 4 Play Areas | Liste, **Neuer Eintrag** |
@@ -157,9 +157,13 @@ Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
    Import neu anlegen würde, stehen gesondert und hervorgehoben darüber; ein
    Tippfehler wie „Rng 1“ fällt so vor dem Speichern auf. Bei Fehlern nennt sie Blatt
    und Zelle wie in Excel und übernimmt nichts. Blätter, die der Import nicht liest, etwa ein
-   umbenanntes Datenblatt oder eigene Notizen, nennt sie gesondert.
+   umbenanntes Datenblatt oder eigene Notizen, nennt sie gesondert. Neue Einträge
+   stehen nur als Zahl da, ihre Namen zugeklappt unter **… neue Einträge anzeigen**;
+   Änderungen stehen offen mit altem und neuem Wert, ab mehr als zehn ebenfalls
+   zugeklappt.
 5. **Import übernehmen** speichert alle Blätter auf einmal oder nichts;
-   **Verwerfen** speichert nichts.
+   **Verwerfen** speichert nichts. Beide Knöpfe bleiben beim Scrollen durch die
+   Vorschau am unteren Rand sichtbar.
 
 Spaltentitel und Blattnamen nicht umbenennen und keine Formeln in die Datenblätter
 schreiben. Die Druckansicht und das versteckte Blatt `LiveScore` liest der Import
@@ -195,8 +199,8 @@ Was für beide gilt:
 - Meldet die Vorschau Spalten als unbekannt oder nicht zum Sportprofil gehörig (je Blatt
   eine Zeile mit den Spaltennamen, darunter die Abhilfe mit Link **Zu Schritt 1**),
   hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
-  unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten** das passende Bibliotheksprofil wählen und
-  **Für Veranstaltung übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
+  unter **Einrichtung → 1 Sportprofil** das passende Profil aus der Bibliothek wählen und
+  **Übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
   ergänzen. Ein Upgrade ergänzt neue Standardfelder, Ergebnisarten und Funktionen in
   der Bibliothek, nicht in bestehenden Veranstaltungen.
 - Begonnene und beendete Spiele, Scores und Ergebnisse ändert ein Import nicht.
@@ -246,8 +250,12 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
 
 ## Sportprofile verwalten (Admin)
 
-Unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten** ein Standardprofil
-auswählen und **Für Veranstaltung übernehmen**. Die Veranstaltung speichert eine Kopie; Änderungen an
+Unter **Einrichtung → 1 Sportprofil** ein Profil aus der Bibliothek wählen und
+**Übernehmen**. Hat die Veranstaltung eine ältere Fassung desselben Profils mit weniger
+Zusatzfeldern, Siegarten oder Funktionen, nennt ein Hinweis darüber den Unterschied.
+Texte in DE/EN/CS, Felder und Zähler stehen zugeklappt unter **Profil im Detail
+bearbeiten**; zum Einrichten einer Veranstaltung sind sie nicht nötig. Die
+Veranstaltung speichert eine Kopie; Änderungen an
 Bibliotheksprofilen verändern sie nicht. Profile können unabhängig von Veranstaltungen
 angelegt und gepflegt werden, alle Sprachtexte gemeinsam für DE/EN/CS.
 

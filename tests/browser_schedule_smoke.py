@@ -37,6 +37,50 @@ def full_card(path):
     path.write_text(json.dumps(event), encoding='utf-8')
 
 
+async def exercise_old_profile_copy(admin, url, directory, click, get, workbook):
+    """Veranstaltung mit älterer Boxen-Kopie ohne Zusatzfelder: Profil in einer Zeile übernehmen, dann die volle Mappe einlesen."""
+    old = directory / 'alte-kopie.json'
+    full_card(old)
+    event = json.loads(old.read_text(encoding='utf-8'))
+    event['event']['name'] = 'Alte Kopie'
+    event['event']['sport_profile'].update(fields=[], result_methods=[], official_roles=[])
+    event.update(participants=[], matches=[], play_areas=[])
+    old.write_text(json.dumps(event), encoding='utf-8')
+    await admin.goto(url + '/events')
+    await admin.locator('#json-import summary').click()
+    await admin.locator('#import-file').set_input_files(old)
+    await click(admin, '[data-action=confirm-import]')
+    await click(admin, '[data-action=select-event][data-id=alte-kopie]')
+    await expect(admin.locator('#active-event-name')).to_have_text('Alte Kopie')
+    await admin.goto(url + '/config')
+    # Schritt 1 ohne Editor: Auswahl und Knopf in einer Zeile, Hinweis auf die neuere Fassung in der Bibliothek.
+    quick = admin.locator('#profile-quick')
+    await expect(quick.locator('.state--warn')).to_contain_text('The library has a newer version of this profile (25 instead of 0 additional fields)')
+    await expect(admin.locator('#profile-choice')).to_have_value('standard-boxing')
+    await expect(admin.locator('#profile-editor')).not_to_have_attribute('open', '')
+    await click(admin, '[data-action=profile-quick]')
+    await expect(admin.locator('#message')).to_contain_text('Sport profile applied: Boxing')
+    profile = (await get('/api/v1/tournament'))['event']['sport_profile']
+    assert (len(profile['fields']), len(profile['result_methods']), len(profile['official_roles'])) == (25, 8, 2), profile
+    await expect(quick.locator('.state--warn')).to_have_count(0)
+    # Volle Mappe in die leere Veranstaltung: Namen zugeklappt, Übernehmen ohne Scrollen sichtbar.
+    await admin.set_viewport_size({'width': 1366, 'height': 768})
+    await admin.locator('.section-nav a[href="#csv-import"]').click()
+    await admin.locator('#xlsx-file').set_input_files(workbook)
+    preview = admin.locator('#csv-preview')
+    await expect(preview).to_contain_text('44 new · 0 changed · 0 unchanged')
+    await expect(preview.locator('details.preview-list > summary')).to_have_text(['Show 44 new entries', 'Show 23 new entries'])
+    await expect(preview.locator('details.preview-list li').first).to_be_hidden()
+    await expect(admin.locator('[data-action=csv-confirm]')).to_be_in_viewport()
+    await admin.screenshot(path=ARTIFACTS / 'browser-workbook-preview.png')
+    await click(admin, '[data-action=csv-confirm]')
+    await expect(admin.locator('#message')).to_contain_text('Import applied.')
+    state = await get('/api/v1/tournament')
+    assert (len(state['participants']), len(state['matches'])) == (44, 23), (len(state['participants']), len(state['matches']))
+    await admin.set_viewport_size({'width': 900, 'height': 1000})
+    await admin.goto(url + '/events')
+
+
 async def exercise_full_card(admin, operator, commentator, url, directory, click, get):
     fixture = directory / 'full-card.json'
     full_card(fixture)
@@ -69,6 +113,9 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     weighed = next(m for m in (await get('/api/v1/tournament'))['matches'] if m['id'] == 'test-bout-22')
     assert weighed['participant_fields'] == {'test-red-22': dict(planned_weight=62.5, weigh_in=62.9),
                                              'test-blue-22': dict(planned_weight=63.5, weigh_in=63.4)}, weighed
+    await exercise_old_profile_copy(admin, url, directory, click, get, workbook)
+    await click(admin, '[data-action=select-event][data-id=full-card]')
+    await expect(admin.locator('#active-event-name')).to_have_text('Synthetischer Kampfabend')
     await commentator.goto(url + '/briefing')
     await expect(commentator.locator('#briefing-title')).to_have_text('Synthetischer Kampfabend')
     await expect(commentator.locator('#briefing-matches')).to_contain_text('The schedule has not been published yet.')

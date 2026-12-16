@@ -118,7 +118,15 @@ def main():
                     lease = FileLease(path); lease.acquire(); stack.callback(lease.release)
                 added = []
                 provision_profiles(config.data_dir / 'sport-profiles.json', added)
-            print('Standardprofile bereitgestellt.' + (' Neue Standardfelder: ' + ', '.join(added) + '.' if added else ''))
+            # Kurz je Profil, etwa „standard-boxing: 25 Felder, 8 Ergebnisarten, 2 Funktionen“.
+            names = dict(fields='Felder', result_methods='Ergebnisarten', official_roles='Funktionen')
+            counts = {}
+            for profile, key, _ in added:
+                counts.setdefault(profile, {}).setdefault(key, 0)
+                counts[profile][key] += 1
+            summary = '; '.join(f'{profile}: ' + ', '.join(f'{n} {names[key]}' for key, n in keys.items())
+                                for profile, keys in counts.items())
+            print('Standardprofile bereitgestellt.' + (f' Ergänzt: {summary}.' if summary else ''))
         elif args.seed:
             print('Prag vorbereitet.' if seed_if_empty(args.config, args.seed) else 'Vorhandene Daten unverändert.')
         else:

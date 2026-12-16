@@ -431,7 +431,7 @@ def event_row(state, cells, line, report):
 def new_report(kind):
     report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
     if kind == 'matches':
-        report['play_areas'] = report['referees'] = []  # Namen, die der Spielplan neu anlegt
+        report.update(play_areas=[], referees=[])  # Namen, die der Spielplan neu anlegt
     return report
 
 

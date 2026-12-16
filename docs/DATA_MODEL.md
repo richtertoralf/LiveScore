@@ -265,11 +265,16 @@ Dateien um. Speichern im Editor hält alle drei Sprachen gemeinsam im Profil fes
 `data/sport-profiles.json` enthält `schema_version: 1`, eine eigene `revision` und
 `profiles: [{"id": "…", "profile": {…}}]`. Fehlt die Datei, wird sie mit den sieben Standardprofilen angelegt.
 `bundled_profiles` merkt sich bereits bereitgestellte Standard-IDs, auch nach einer
-bewussten Löschung. Wiederholte Bereitstellung überschreibt keine Profile. Ein neues Standardfeld
-einer späteren Version wird einem schon installierten Standardprofil einmal hinzugefügt; vorhandene
-Felder und Texte bleiben unverändert, ein danach gelöschtes Feld bleibt gelöscht. Dafür stehen
-bereitgestellte Felder als `Profil-ID--Feld-ID` (etwa `standard-boxing--total_bouts`) ebenfalls in
-`bundled_profiles`; ältere Versionen lesen die Datei unverändert. Das Upgrade nennt ergänzte Felder.
+bewussten Löschung. Wiederholte Bereitstellung überschreibt keine Profile. Neue Standardfelder,
+Ergebnisarten (`result_methods`) und Funktionen (`official_roles`) einer späteren Version werden
+einem schon installierten Standardprofil einmal hinzugefügt, an ihrer Standardposition; so erhält
+etwa ein Boxprofil aus 0.2.x alle Felder, Siegarten und Funktionen. Vorhandene Einträge und Texte
+bleiben unverändert, ein danach gelöschter Eintrag bleibt gelöscht, und ein Eintrag, der nicht zum
+angepassten Profil passt, etwa das Alter ohne Geburtsdatum, bleibt weg. Dafür stehen bereitgestellte
+Einträge als `Profil-ID--Feld-ID`, `Profil-ID--result_methods--ID` bzw.
+`Profil-ID--official_roles--ID` (etwa `standard-boxing--total_bouts`) ebenfalls in
+`bundled_profiles`; ältere Versionen lesen die Datei unverändert. Das Upgrade nennt je Profil die
+Anzahl ergänzter Einträge.
 Veranstaltungen behalten ihre Profilkopie. Eingebettete Profile werden als Vorlagen
 angeboten, ohne automatische Migration oder Kopplung. Neue Bibliotheks-IDs und Counter-IDs
 werden in der GUI erzeugt; beim Bearbeiten bleiben sie stabil. Eine zentrale Datei ist

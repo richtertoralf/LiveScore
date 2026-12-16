@@ -4,6 +4,24 @@ import { $, escape as e, Connection, message } from './common.js';
 let preview = null, uploadGeneration = 0, resetTarget = null;
 const app = new Connection(render);
 $('#new-event').hidden = $('#json-import').hidden = !isAdmin();
+// Eine neue Veranstaltung erhält eine Kopie eines Bibliotheksprofils; Spalten und Felder für Import und Erfassung folgen daraus.
+let profiles = [];
+async function loadProfiles() {
+  if (!isAdmin()) return;
+  try {
+    const response = await fetch('/api/v1/sport-profiles');
+    if (!response.ok) return;
+    profiles = (await response.json()).profiles;
+    const select = $('#new-profile'), chosen = select.value;
+    select.innerHTML = `<option value="">${t('Sportprofil wählen')}</option>` + profiles
+      .map(entry => [entry.id, profileText(entry.profile, 'name') || entry.profile.sport || entry.id])
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([id, name]) => `<option value="${e(id)}">${e(name)}</option>`).join('');
+    select.value = profiles.some(entry => entry.id === chosen) ? chosen : '';
+  } catch { /* Die Auswahl bleibt leer; das Formular verlangt sie. */ }
+}
+loadProfiles();
+$('#new-event').addEventListener('toggle', event => { if (event.target.open) loadProfiles(); });
 function description(event) {
   // Trägt die Veranstaltung die Kennung ihres Profils oder keine eigene Sportart, erscheint der Profilname.
   const profile = event?.sport_profile, own = event?.sport && event.sport !== profile?.sport;
@@ -63,6 +81,9 @@ $('#new-csv').addEventListener('change', async event => {
 $('#create-event').addEventListener('submit', async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
+  const entry = profiles.find(item => item.id === data.sport_profile);
+  if (!entry) { message(t('Sportprofil wählen')); return; }
+  data.sport_profile = entry.profile;
   data.start_time ||= null;
   data.timezone ||= null;
   if (await app.send('event-catalog/create',{event:data})) {

@@ -179,6 +179,7 @@ async def exercise_event_info(page, url, directory, get):
         else:
             await page.locator('#new-event summary').click()
             form = page.locator('#create-event')
+            await form.locator('#new-profile').select_option(label='Volleyball')
             if kind == 'csv':
                 await page.locator('#new-csv').set_input_files(ROOT / 'examples/csv/veranstaltung.csv')
             for key, value in values.items():

@@ -233,7 +233,7 @@ class CsvImportTest(unittest.TestCase):
                'b 9;2026-12-19;18:00;Ring;;;;;;;\n'
                'b10;2026-12-20;18:00;Ring;;;;;;;\n'
                'b11;2026-12-19;18:00;Ring;;;;judge;;;\n'
-               'b12;2026-12-19;18:00;Ring;;;Niemand;;;;\n'
+               'b12;2026-12-19;18:00;Ring;;;' + 'x' * 201 + ';;;;\n'
                'b13;2026-12-19;18:00;Ring;alex-muster;alex-muster;;;;;\n'
                'b14;2026-12-19;18:00;Ring;;;;;;;80\n'
                'b15;2026-12-19;18:00;Ring;;;;;;;;zu viel\n'
@@ -251,7 +251,7 @@ class CsvImportTest(unittest.TestCase):
             (10, 'id', 'Ungültige ID: Buchstaben, Ziffern, - und _, höchstens 80 Zeichen.'),
             (11, None, 'Spiel muss innerhalb der Veranstaltungsdaten liegen.'),
             (12, 'official_role_1', 'Funktion ohne Official.'),
-            (13, 'official_1', 'Official nicht vorhanden; zuerst unter Referees anlegen.'),
+            (13, 'official_1', 'Text ist zu lang.'),
             (14, None, 'Paarung benötigt verschiedene, bekannte Teilnehmer.'),
             (15, 'weigh_in_2', 'Wert benötigt einen Teilnehmer an dieser Position.'),
             (16, None, 'Wert ohne Spaltenname; Zeile hat mehr Werte als die Kopfzeile.')])
@@ -268,9 +268,34 @@ class CsvImportTest(unittest.TestCase):
         self.assertEqual(self.errors('participants', 'id;country_code\nalex-muster;DEU\nneu;DE\n'), [
             (2, 'country_code', 'Ländercode: zwei Buchstaben, etwa DE.'), (3, 'name', 'Pflichtwert fehlt.')])
 
+    def test_schedule_creates_missing_play_areas_by_name(self):
+        """Ein Spielplan richtet fehlende Play Areas ein; vorhandene trifft er per ID oder Name, auch ohne Groß-/Kleinschreibung."""
+        self.setUp(BOXING)
+        state = self.state()
+        csv = ('id;date;time;play_area;participant_1;participant_2\n'
+               f'bout-new-1;2026-12-19;20:00;Ring Süd;{state["participants"][0]["id"]};{state["participants"][1]["id"]}\n'
+               f'bout-new-2;2026-12-19;20:30;ring süd;{state["participants"][2]["id"]};{state["participants"][3]["id"]}\n'
+               f'bout-new-3;2026-12-19;21:00;{state["play_areas"][0]["label"].upper()};{state["participants"][0]["id"]};{state["participants"][2]["id"]}\n')
+        report, _ = self.load('matches', csv)
+        self.assertEqual((len(report['created']), report['play_areas']), (3, ['Ring Süd']))
+        areas = {a['id']: a['label'] for a in self.state()['play_areas']}
+        self.assertEqual(areas['ring-sud'], 'Ring Süd')
+        self.assertEqual(len(areas), len(state['play_areas']) + 1)
+        matches = {m['id']: m['play_area_id'] for m in self.state()['matches']}
+        self.assertEqual((matches['bout-new-1'], matches['bout-new-2'], matches['bout-new-3']),
+                         ('ring-sud', 'ring-sud', state['play_areas'][0]['id']))
+        self.assertEqual(self.preview('matches', csv)['play_areas'], [])
+        # Officials ebenso: ein neuer Name legt den Referee an, ein vorhandener wird getroffen.
+        csv = ('id;date;time;play_area;participant_1;participant_2;official_1;official_2\n'
+               'bout-new-1;2026-12-19;20:00;Ring Süd;;;Neue Richterin;' + state['referees'][0]['name'] + '\n')
+        report, _ = self.load('matches', csv)
+        self.assertEqual((report['play_areas'], report['referees']), ([], ['Neue Richterin']))
+        match = next(m for m in self.state()['matches'] if m['id'] == 'bout-new-1')
+        self.assertEqual(match['officials'], ['neue-richterin', state['referees'][0]['id']])
+
     def test_header_and_format_errors(self):
         self.assertEqual(self.errors('participants', 'id;name;name;bogus;age\n'), [
-            (1, 'name', 'Spalte kommt mehrfach vor.'), (1, 'bogus', 'Unbekannte Spalte.'), (1, 'age', 'Unbekannte Spalte.')])
+            (1, 'name', 'Spalte kommt mehrfach vor.'), (1, 'bogus', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).'), (1, 'age', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).')])
         self.assertEqual(self.errors('participants', 'name\nAlex\n'), [(1, 'id', 'Spalte id fehlt.')])
         self.assertEqual(self.errors('matches', 'id;official_role_2\nb1;judge\n'),
                          [(1, 'official_role_2', 'Spalte official_role_N benötigt die Spalte official_N.')])
@@ -323,6 +348,11 @@ class CsvImportTest(unittest.TestCase):
         self.request('config/referees', 409, data=dict(id='ref-1', name='Chris P.'))
         self.request('config/event', 409, data=state['event'])
         self.request('config/play-areas', 409, data=dict(id='ring-2', label='Ring 2'))
+        # Eine neue Play Area aus dem Spielplan ebenso; ein neuer Official für einen anderen Kampf geht.
+        self.assertEqual(self.errors('matches', 'id;date;time;play_area\nbout-05;2026-12-19;20:30;Ring 2\n'),
+                         [(2, 'play_area', 'Konfiguration ist während eines vorbereiteten oder laufenden Spiels gesperrt.')])
+        report, _ = self.load('matches', 'id;date;time;play_area;official_1\nbout-05;2026-12-19;20:30; ring ;Neue Richterin\n')
+        self.assertEqual((report['play_areas'], report['referees']), ([], ['Neue Richterin']))
         after = self.client.get('/api/v1/live').json()
         self.assertEqual({k: v for k, v in after.items() if k not in ('source', 'revision')},
                          {k: v for k, v in live.items() if k not in ('source', 'revision')})

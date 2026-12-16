@@ -111,12 +111,13 @@ Alle Einstellungen mit zulässigen Werten, Standardwerten, Wirksamkeit und Recht
 
 ## Verwendung
 
-1. Unter **Veranstaltungen** eine Veranstaltung anlegen oder eine LiveScore-JSON-Datei
-   importieren und anschließend **Auswählen**.
-2. Als Admin unter **Konfiguration → Sportprofil** eines der sieben Standardprofile
-   auswählen und **Für Veranstaltung übernehmen**; bei Bedarf anpassen. Play Areas,
+1. Als Admin unter **Veranstaltungen** eine Veranstaltung anlegen und dabei ihr
+   Sportprofil wählen, etwa eines der sieben Standardprofile, oder eine
+   LiveScore-JSON-Datei importieren; anschließend **Auswählen**.
+2. Das Profil bei Bedarf unter **Konfiguration → Sportprofil** anpassen. Play Areas,
    Teilnehmer, Referees und Spielplan erfassen oder unter **Import und Export** als
-   Excel-Arbeitsmappe bzw. CSV-Liste einlesen.
+   Excel-Arbeitsmappe bzw. CSV-Liste einlesen. Eine ausgefüllte Arbeitsmappe richtet
+   die Veranstaltung samt Play Areas und Officials in einem Schritt ein.
 3. In der **Bedienung** ein Spiel auswählen, die Paarung bestätigen oder korrigieren
    und Links/Rechts im Programmbild festlegen.
 4. Wettkampf starten und die vorgesehenen Punkte, Satzgewinne oder Zähler erfassen;

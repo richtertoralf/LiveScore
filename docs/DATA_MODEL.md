@@ -265,7 +265,12 @@ Dateien um. Speichern im Editor hält alle drei Sprachen gemeinsam im Profil fes
 `data/sport-profiles.json` enthält `schema_version: 1`, eine eigene `revision` und
 `profiles: [{"id": "…", "profile": {…}}]`. Fehlt die Datei, wird sie mit den sieben Standardprofilen angelegt.
 `bundled_profiles` merkt sich bereits bereitgestellte Standard-IDs, auch nach einer
-bewussten Löschung. Wiederholte Bereitstellung überschreibt keine Profile. Eingebettete Profile werden als Vorlagen
+bewussten Löschung. Wiederholte Bereitstellung überschreibt keine Profile. Ein neues Standardfeld
+einer späteren Version wird einem schon installierten Standardprofil einmal hinzugefügt; vorhandene
+Felder und Texte bleiben unverändert, ein danach gelöschtes Feld bleibt gelöscht. Dafür stehen
+bereitgestellte Felder als `Profil-ID--Feld-ID` (etwa `standard-boxing--total_bouts`) ebenfalls in
+`bundled_profiles`; ältere Versionen lesen die Datei unverändert. Das Upgrade nennt ergänzte Felder.
+Veranstaltungen behalten ihre Profilkopie. Eingebettete Profile werden als Vorlagen
 angeboten, ohne automatische Migration oder Kopplung. Neue Bibliotheks-IDs und Counter-IDs
 werden in der GUI erzeugt; beim Bearbeiten bleiben sie stabil. Eine zentrale Datei ist
 für diese kleine Bibliothek einfacher atomar zu speichern und zu sichern als mehrere Dateien.

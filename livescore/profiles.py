@@ -196,8 +196,13 @@ def boxing_fields():
     ]
 
 
-def provision_profiles(path):
-    """Atomically add uninstalled defaults, preserving IDs, edits and deliberate deletions."""
+def provision_profiles(path, added=None):
+    """Atomically add uninstalled defaults, preserving IDs, edits and deliberate deletions.
+
+    Ein schon installiertes Standardprofil erhält neue Standardfelder, je Feld genau einmal und hinter seinem
+    Standard-Vorgänger; vorhandene Felder bleiben, wie sie sind, und ein danach bewusst entferntes Feld bleibt entfernt. Bereitgestellte Felder stehen
+    als „Profil-ID--Feld-ID“ in bundled_profiles; ältere Versionen lesen diese Einträge unverändert mit.
+    Ergänzte Felder kommen als „Profil-ID: Feld-ID“ in die Liste added, falls angegeben."""
     if path.is_symlink():
         raise ValueError('Profilbibliothek darf kein symbolischer Link sein.')
     library = ProfileLibrary.model_validate_json(path.read_text(encoding='utf-8')) if path.exists() else ProfileLibrary()
@@ -205,12 +210,24 @@ def provision_profiles(path):
     installed = set(library.bundled_profiles)
     changed = False
     for entry in standard_profiles():
-        if entry.id in installed:
-            continue
-        if entry.id not in known:
-            library.profiles.append(entry)
-        library.bundled_profiles.append(entry.id)
-        changed = True
+        if entry.id not in installed:
+            if entry.id not in known:
+                library.profiles.append(entry)
+            library.bundled_profiles.append(entry.id)
+            changed = True
+        current = next((p for p in library.profiles if p.id == entry.id), None)
+        for index, field in enumerate(entry.profile.fields):
+            marker = f'{entry.id}--{field.id}'
+            if marker in installed:
+                continue
+            ids = [f.id for f in current.profile.fields] if current else []
+            if current and field.id not in ids:
+                before = [ids.index(f.id) + 1 for f in entry.profile.fields[:index] if f.id in ids]
+                current.profile.fields.insert(max(before, default=len(ids)), field.model_copy(deep=True))
+                if added is not None:
+                    added.append(f'{entry.id}: {field.id}')
+            library.bundled_profiles.append(marker)
+            changed = True
     if changed:
         library.revision += 1
         save_library(path, library)

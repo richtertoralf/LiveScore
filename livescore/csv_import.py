@@ -12,6 +12,7 @@ import hashlib
 import io
 import json
 import re
+import unicodedata
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -200,6 +201,34 @@ def reference(items, value, attribute, missing):
     raise RowError('Name ist mehrdeutig; ID verwenden.' if found else missing)
 
 
+# Spielplanverweise, die bei einem neuen Namen angelegt werden: Konfigurationsart, Liste, Namensattribut, ID-Ersatz.
+NAMED = {'play_area': ('play-areas', 'play_areas', 'label', 'play-area'),
+         'official': ('referees', 'referees', 'name', 'official')}
+
+
+def named(state, what, value):
+    """ID oder eindeutiger Name einer Play Area bzw. eines Officials; ein neuer Name legt den Eintrag an.
+
+    So richtet ein Spielplan auch eine Veranstaltung ein, der Play Areas und Officials noch fehlen.
+    Die Vorschau nennt die neuen Einträge."""
+    kind, key, attribute, fallback = NAMED[what]
+    items = getattr(state, key)
+    if any(i.id == value or getattr(i, attribute).casefold() == value.casefold() for i in items):
+        return reference(items, value, attribute, '')
+    if len(value) > 200:
+        raise RowError('Text ist zu lang.')
+    normalized = unicodedata.normalize('NFKD', value).encode('ascii', 'ignore').decode().lower()
+    base = re.sub(r'[^a-z0-9]+', '-', normalized).strip('-')[:70].rstrip('-') or fallback
+    item_id, number = base, 2
+    while any(i.id == item_id for i in items):
+        item_id, number = f'{base}-{number}', number + 1
+    try:
+        store(state, kind, {'id': item_id, attribute: value})
+    except Conflict as error:
+        raise RowError(str(error)) from None
+    return item_id
+
+
 def validation_error(error):
     first = error.errors()[0]
     loc = [str(part) for part in first['loc']]
@@ -267,7 +296,7 @@ def match_cell(state, data, column, value):
             raise RowError('Ganze Zahl ab 1 erwartet.')
         data[key] = int(value)
     elif column == 'play_area':
-        data[key] = reference(state.play_areas, value, 'label', 'Play Area nicht vorhanden; zuerst in der Konfiguration anlegen.')
+        data[key] = named(state, 'play_area', value)
     elif column in ('participant_1', 'participant_2'):
         data[key] = reference(state.participants, value, 'name', 'Teilnehmer nicht vorhanden; zuerst die Teilnehmerliste importieren.')
     else:
@@ -297,7 +326,7 @@ def match_row(state, item_id, cells, columns):
                     raise RowError('Funktion ohne Official.', f'official_role_{slot}')
                 continue
             with column_errors(f'official_{slot}'):
-                referee = reference(state.referees, value, 'name', 'Official nicht vorhanden; zuerst unter Referees anlegen.')
+                referee = named(state, 'official', value)
             officials.append(referee)
             if f'official_role_{slot}' not in columns:
                 if referee in previous:
@@ -400,7 +429,10 @@ def event_row(state, cells, line, report):
 
 
 def new_report(kind):
-    return dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
+    report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
+    if kind == 'matches':
+        report['play_areas'] = report['referees'] = []  # Namen, die der Spielplan neu anlegt
+    return report
 
 
 def add_error(report, line, error, value=None):
@@ -426,7 +458,7 @@ def apply_rows(state, kind, header, records, report):
     def fail(line, error, value=None):
         add_error(report, line, error, value)
 
-    known = {}
+    known, areas, referees = {}, {a.id for a in state.play_areas}, {r.id for r in state.referees}
     for name, _ in field_columns(state, kind):
         if name in BASE[kind] or OFFICIAL.match(name):
             fail(1, RowError('Profilfeld hat denselben Namen wie eine Standardspalte.', name))
@@ -437,7 +469,7 @@ def apply_rows(state, kind, header, records, report):
         if column in known:
             fail(1, RowError('Spalte kommt mehrfach vor.', column))
         elif what is None:
-            fail(1, RowError('Unbekannte Spalte.', column))
+            fail(1, RowError('Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).', column))
         else:
             known[column] = what
     if kind != 'event' and header and 'id' not in known:
@@ -516,4 +548,7 @@ def apply_rows(state, kind, header, records, report):
             report['changed'].append(entry)
     if not report['errors'] and not seen:
         fail(1, RowError('Datei enthält keine Einträge.'))
+    if kind == 'matches':
+        report['play_areas'] = [a.label for a in state.play_areas if a.id not in areas]
+        report['referees'] = [r.name for r in state.referees if r.id not in referees]
     return report

@@ -282,6 +282,9 @@ function showCsv(upload) {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
     const sheet = report => (workbook ? `<h4>${e(report.sheet)}</h4>` : '')
       + `<p>${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')} · ${report.unchanged} ${t('unverändert')}</p>`
+      // Neue Play Areas und Officials entstehen aus Namen im Spielplan; ein Tippfehler legte sonst unbemerkt einen zweiten Eintrag an.
+      + [['play_areas', 'Neue Play Areas:'], ['referees', 'Neue Officials:']].map(([key, label]) => report[key]?.length
+        ? `<p class="security-warning">${t(label)} ${report[key].map(name => `„${e(name)}“`).join(', ')}</p>` : '').join('')
       + (report.warnings?.length ? `<ul class="security-warning">${report.warnings.map(w => `<li>${line(w)} · ${e(w.id)} · ${e(t(w.message))}</li>`).join('')}</ul>` : '')
       + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p><ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>` : '')
       + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '');

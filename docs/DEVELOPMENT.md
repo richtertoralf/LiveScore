@@ -97,8 +97,21 @@ Dichteangabe:
 `style.css` enthält keine Regeln nur für eine Dichte. Zustände zeichnet ein Baustein
 „Punkt und Wort“ für Spielzustand, Schrittstand und Verbindung. Rückfragen sind Dialoge
 der Seite, nie `confirm()` des Browsers; `tests/test_ui_standard.py` prüft beides.
+In der Bedienung sind die Bestätigungen ein zweiter Schritt in der Spielkachel (#73):
+Die geschlossenen `<dialog>`-Elemente warten außerhalb der Seite; zum Bestätigen hängt
+`live.js` eines in `#current-match`, öffnet es ohne Modalität und legt es mit
+`position:absolute; inset:0` deckungsgleich über die Kachel. Der Neuaufbau der Kachel
+übernimmt eine offene Bestätigung samt Eingaben. Zurücksetzen verlangt die Phrase RESET.
+Entscheidung je Bestätigung: Einen zweiten Schritt braucht, was sich nicht sofort und
+folgenlos zurücknehmen lässt. Das trifft auf alle vier zu:
+- **Spielende:** wirkt sofort auf Live-Ausgabe und Kommentatorenansicht und erfasst das Ergebnis.
+- **Nächster Abschnitt:** lässt sich nicht zurückschalten.
+- **Wiederöffnen:** verwirft das bestätigte Ergebnis.
+- **Zurücksetzen:** löscht die erfassten Werte, ohne Undo; deshalb zusätzlich die Phrase.
 `tests/browser_layout_smoke.py` prüft dazu
-Zustandswörter, Kopfband und den Wechsel Hell/Dunkel über mehrere Seiten.
+Zustandswörter, Kopfband und den Wechsel Hell/Dunkel über mehrere Seiten sowie in
+allen Auflösungen, dass jede Bestätigung innerhalb der Kachel liegt, die Kachel ihre
+Größe behält und Zurück und Bestätigen ohne Scrollen sichtbar sind.
 
 ## Browser- und Betriebsprüfungen
 

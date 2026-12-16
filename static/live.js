@@ -4,6 +4,25 @@ import { participantDetails, participantPair } from './match-summary.js';
 let editPairing = false, showFinished = false, finishRevision = null, resultMode = 'finish', reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
 const button = (action, label, cls = '', disabled = false) => `<button data-action="${action}" class="${cls}" data-disabled="${disabled}">${label}</button>`;
 const app = new Connection(render);
+// Zweiter Schritt in der Spielkachel (#73): Die Bestätigungsfläche liegt deckungsgleich über der Kachel, verdeckt und
+// verschiebt nichts außerhalb davon und steht vollständig im Bild. Geschlossen wartet sie außerhalb der Seite.
+const confirmations = ['#finish-dialog', '#reopen-dialog', '#period-dialog', '#reset-dialog'].map(id => $(id));
+const [finishDialog, reopenDialog, periodDialog, resetDialog] = confirmations;
+function confirmInTile(dialog) {
+  const tile = $('#current-match');
+  if (!tile) return;
+  tile.append(dialog); tile.classList.add('confirming'); dialog.show();
+  const box = tile.getBoundingClientRect();
+  if (box.top < 0 || box.top + Math.min(box.height, innerHeight) > innerHeight) tile.scrollIntoView({block:'start'});
+}
+for (const dialog of confirmations) dialog.addEventListener('close', () => {
+  if (!confirmations.some(other => other.open)) $('#current-match')?.classList.remove('confirming');
+  document.body.append(dialog);
+});
+// Escape wirkt wie Zurück, wie bei den Dialogen der übrigen Seiten.
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') confirmations.find(dialog => dialog.open)?.close();
+});
 const name = (state, id, fallback = t('Noch offen')) => state.participants.find(p => p.id === id)?.name || t(fallback);
 function matchInfo(state, match) {
   return `${e(matchDateTime(match))} · ${e(state.play_areas.find(a => a.id === match.play_area_id)?.label)}${match.stage ? ' · ' + e(match.stage) : ''}${match.round ? ' · ' + e(match.round) : ''}`;
@@ -56,9 +75,12 @@ function openResultDialog(state, match, mode) {
   const methods = state.live.sport_profile?.result_methods?.length;
   $('#finish-title').textContent = mode === 'finish' ? t('Spiel beenden?') : t('Ergebnis bearbeiten');
   $('#finish-confirm').textContent = mode === 'finish' ? t('Ergebnis bestätigen') : t('Ergebnis speichern');
+  // Beenden ist kritisch (rot umrandet); das Ergebnis eines beendeten Spiels zu bearbeiten nicht.
+  finishDialog.classList.toggle('critical', mode === 'finish');
+  $('#finish-effect').hidden = mode !== 'finish';
   $('#final-result').textContent = resultText(state,match);
   $('#result-form').innerHTML = methods ? resultForm(state,match) : '';
-  $('#finish-dialog').showModal();
+  confirmInTile(finishDialog);
 }
 function options(state, selected) {
   return `<option value="">${t("Bitte wählen")}</option>` + state.participants.map(p => `<option value="${e(p.id)}" ${p.id === selected ? 'selected' : ''}>${e(p.name)}</option>`).join('');
@@ -84,23 +106,28 @@ function configureLink(match) {
 function render(state) {
   if (selectionToken !== state.selection_token) {
     editPairing = false; selectionToken = state.selection_token;
-    $('#finish-dialog').close(); $('#reopen-dialog').close(); $('#period-dialog').close(); $('#reset-dialog').close();
+    finishDialog.close(); reopenDialog.close(); periodDialog.close(); resetDialog.close();
   }
   const match = state.matches.find(m => m.id === state.active_match_id);
   const upcoming = state.matches.filter(m => m.status === 'scheduled' && m.id !== match?.id).sort(matchOrder);
-  if ($('#finish-dialog').open && state.revision !== finishRevision) {
-    $('#finish-dialog').close(); message(t('Spielstand wurde geändert. Bitte Ergebnis erneut prüfen.'));
+  if (finishDialog.open && state.revision !== finishRevision) {
+    finishDialog.close(); message(t('Spielstand wurde geändert. Bitte Ergebnis erneut prüfen.'));
   }
-  if ($('#reopen-dialog').open && state.revision !== reopenRevision) {
-    $('#reopen-dialog').close(); message(t('Spielzustand wurde geändert. Bitte Anzeige prüfen.'));
+  if (reopenDialog.open && state.revision !== reopenRevision) {
+    reopenDialog.close(); message(t('Spielzustand wurde geändert. Bitte Anzeige prüfen.'));
   }
-  if ($('#period-dialog').open && state.revision !== periodRevision) {
-    $('#period-dialog').close(); message(t('Spielzustand wurde geändert. Bitte Abschnittswechsel erneut prüfen.'));
+  if (periodDialog.open && state.revision !== periodRevision) {
+    periodDialog.close(); message(t('Spielzustand wurde geändert. Bitte Abschnittswechsel erneut prüfen.'));
   }
-  if ($('#reset-dialog').open && state.revision !== resetRevision) {
-    $('#reset-dialog').close(); message(t('Spielzustand wurde geändert. Bitte Zurücksetzen erneut prüfen.'));
+  if (resetDialog.open && state.revision !== resetRevision) {
+    resetDialog.close(); message(t('Spielzustand wurde geändert. Bitte Zurücksetzen erneut prüfen.'));
   }
+  // Der Neuaufbau ersetzt die Kachel: Bestätigungen vorher herausnehmen. Eine offene übersteht ihn samt Eingaben
+  // und wird danach in die neue Kachel gehängt.
+  const open = confirmations.find(dialog => dialog.open);
+  for (const dialog of confirmations) if (dialog.parentNode !== document.body) document.body.append(dialog);
   if (!state.active_event_id) {
+    open?.close();
     $('#live').className = '';
     $('#live').innerHTML = `<div class="panel"><h1>${t("Veranstaltung auswählen")}</h1><p>${t("Unter")} <a href="/events">${t("Veranstaltungen")}</a> ${t("eine Veranstaltung anlegen, importieren oder auswählen.")}</p></div>`;
     return;
@@ -203,6 +230,8 @@ function render(state) {
   }
   $('#live').className = match ? 'has-current' : '';
   $('#live').innerHTML = current + (side ? `<div class="live-side">${side}</div>` : '');
+  if (open && $('#current-match')) { $('#current-match').append(open); $('#current-match').classList.add('confirming'); }
+  else open?.close();
 }
 $('#live').addEventListener('click', async event => {
   const target = event.target.closest('button[data-action]');
@@ -216,20 +245,21 @@ $('#live').addEventListener('click', async event => {
   if (action === 'reopen-dialog') {
     reopenRevision = state.revision;
     $('#reopen-result').textContent = resultText(state,match);
-    $('#reopen-dialog').showModal(); return;
+    confirmInTile(reopenDialog); return;
   }
   if (action === 'period-dialog') {
     periodRevision = state.revision;
     const label = periodAction(match.period+1,profileText(state.live.sport_profile,'period_label'));
     $('#period-question').textContent = label + '?';
     $('#period-confirm').textContent = label;
-    $('#period-dialog').showModal(); return;
+    confirmInTile(periodDialog); return;
   }
   if (action === 'reset-dialog') {
     resetRevision = state.revision;
     $('#reset-match').textContent = `${match.id} · ${matchDateTime(match)} · ${state.live.play_area.label}`;
     $('#reset-result').textContent = resultText(state,match);
-    $('#reset-dialog').showModal(); return;
+    $('#reset-phrase').value = ''; $('#reset-confirm').disabled = true;
+    confirmInTile(resetDialog); $('#reset-phrase').focus(); return;
   }
   const fromPlan = action === 'select' || action === 'start-planned';
   let payload = {match_id: fromPlan ? target.dataset.id : match.id}, endpoint = action;
@@ -252,31 +282,34 @@ $('#live').addEventListener('click', async event => {
   await app.send(`live/${endpoint}`,payload);
 });
 $('#result-form').onsubmit = event => event.preventDefault();
-$('#finish-cancel').onclick = () => $('#finish-dialog').close();
+$('#finish-cancel').onclick = () => finishDialog.close();
 $('#finish-confirm').onclick = async () => {
   const revision = finishRevision, result = readResult();
   if (result === false) return;
-  $('#finish-dialog').close();
+  finishDialog.close();
   const payload = {match_id:app.state.active_match_id};
   if (result) payload.result = result;
   await app.send(resultMode === 'finish' ? 'live/finish' : 'live/result',payload,revision);
 };
-$('#reopen-cancel').onclick = () => $('#reopen-dialog').close();
+$('#reopen-cancel').onclick = () => reopenDialog.close();
 $('#reopen-confirm').onclick = async () => {
   const revision = reopenRevision;
-  $('#reopen-dialog').close();
+  reopenDialog.close();
   await app.send('live/reopen',{match_id:app.state.active_match_id},revision);
 };
-$('#period-cancel').onclick = () => $('#period-dialog').close();
+$('#period-cancel').onclick = () => periodDialog.close();
 $('#period-confirm').onclick = async () => {
   const revision = periodRevision;
-  $('#period-dialog').close();
+  periodDialog.close();
   await app.send('live/period',{match_id:app.state.active_match_id, period:app.state.live.period+1},revision);
 };
-$('#reset-cancel').onclick = () => $('#reset-dialog').close();
+$('#reset-cancel').onclick = () => resetDialog.close();
+// Zurücksetzen löscht die erfassten Werte: erst nach der Bestätigungsphrase (UI-Standard, #73).
+$('#reset-phrase').oninput = () => { $('#reset-confirm').disabled = $('#reset-phrase').value.trim().toUpperCase() !== 'RESET'; };
 $('#reset-confirm').onclick = async () => {
+  if ($('#reset-confirm').disabled) return;
   const revision = resetRevision;
-  $('#reset-dialog').close();
+  resetDialog.close();
   const result = await app.send('live/reset',{match_id:app.state.active_match_id},revision);
   if (result) { editPairing = true; render(app.state); app.controls(); }
 };

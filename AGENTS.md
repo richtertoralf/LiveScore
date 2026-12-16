@@ -238,13 +238,14 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
 - Oberflächen heute: Login und Rollen. Alle Seiten nutzen die unveränderte
   gemeinsame Token-Datei 1.1 (`static/ui-tokens.css`, Prüfsumme in
   `tests/test_ui_standard.py`); Farbwerte stehen sonst nur im Block
-  „Fachfarben“. Bedienung dunkel und compact, Einrichtung, Kommentatorenansicht
-  und Login hell und comfortable; ein Umschalter Hell/Dunkel gilt je Browser für
-  alle Seiten. Einheitliches Kopfband mit Version, aktiver Veranstaltung,
-  Verbindung mit Uhrzeit und Seiten in fester Reihenfolge. Zustände als Wort:
-  „LÄUFT“ statt „LIVE“, das im gemeinsamen Standard die nachgewiesene
-  Übertragung nach außen bezeichnet. Ziel: Bestätigungen der Bedienung als
-  zweiter Schritt in der Spielkachel (#73).
+  „Fachfarben“. Bedienung dunkel, Einrichtung, Kommentatorenansicht und Login
+  hell; alle Seiten mit einem Größensystem aus den geprobten Werten der Bedienung
+  (#79). Ein Umschalter Hell/Dunkel gilt je Browser für alle Seiten.
+  Einheitliches Kopfband mit Version, aktiver Veranstaltung, Verbindung mit
+  Uhrzeit und Seiten in fester Reihenfolge. Zustände als Wort: „LÄUFT“ statt
+  „LIVE“, das im gemeinsamen Standard die nachgewiesene Übertragung nach außen
+  bezeichnet. Bestätigungen der Bedienung erscheinen als zweiter Schritt in der
+  Spielkachel (#73).
 - Die Read-API bleibt ohne Anmeldung, ohne Geheimnisse, ohne Nebenwirkungen.
 - Python: Unterstützt werden Ubuntu 24.04 LTS mit Python 3.12 und Ubuntu 26.04
   LTS mit Python 3.14; andere Versionen werden nicht eigens unterstützt oder

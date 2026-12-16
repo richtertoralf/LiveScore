@@ -174,6 +174,33 @@ async def run(executable, screenshots, report):
                             print(f'{name}: Höhe {metrics["height"]}/{metrics["viewport"]} px', flush=True)
                             await page.context.close()
 
+                    async def check_confirmation(state, action, confirm):
+                        # Zweiter Schritt (#73): deckungsgleich über der Spielkachel, vollständig im Bild, die Kachel
+                        # behält ihre Größe; Zurück und Bestätigen ohne Scrollen erreichbar.
+                        for label, width, height, touch in VIEWPORTS:
+                            page = await page_for(width, height, touch)
+                            await page.goto(url + '/'); await page.wait_for_load_state('networkidle')
+                            before = await page.locator('#current-match').bounding_box()
+                            await page.locator(f'[data-action={action}]').click()
+                            await expect(page.locator('#current-match > dialog[open]')).to_be_visible()
+                            box = await page.evaluate('''confirm => { const rect = element => { const r = element.getBoundingClientRect();
+                                    return [r.left, r.top, r.right, r.bottom]; };
+                                const tile = document.querySelector('#current-match'), dialog = tile.querySelector('dialog[open]');
+                                return {tile: rect(tile), dialog: rect(dialog), confirm: rect(document.querySelector(confirm)),
+                                        back: rect(dialog.querySelector('.confirm-buttons button'))}; }''', confirm)
+                            name = f'{state}-{action}-{label}'
+                            tile, dialog = box['tile'], box['dialog']
+                            if (abs(tile[2] - tile[0] - before['width']) > .5 or abs(tile[3] - tile[1] - before['height']) > .5):
+                                findings.append(f'{name}: Spielkachel ändert ihre Größe')
+                            if dialog[0] < tile[0] - .5 or dialog[1] < tile[1] - .5 or dialog[2] > tile[2] + .5 or dialog[3] > tile[3] + .5:
+                                findings.append(f'{name}: Bestätigung ragt über die Spielkachel')
+                            for part in ('dialog', 'confirm', 'back'):
+                                if box[part][1] < -.5 or box[part][3] > height + .5 or box[part][2] > width + .5:
+                                    findings.append(f'{name}: {part} nicht vollständig im Bild')
+                            if screenshots:
+                                await page.screenshot(path=str(Path(screenshots) / f'{name}.png'))
+                            await page.context.close()
+
                     # Boxen: Kampfabend mit 22 Kämpfen in vier Zuständen.
                     await import_and_select(directory / 'boxen.json', 'Synthetischer Kampfabend')
                     await check('boxen-vor-start', '/', LIVE_CONTROLS['boxen-vor-start'])
@@ -182,6 +209,8 @@ async def run(executable, screenshots, report):
                     await check('konfiguration', '/config')
                     await click('#next-match [data-action=start-planned]')
                     await check('boxen-live', '/', LIVE_CONTROLS['boxen-live'])
+                    await check_confirmation('boxen-live', 'finish-dialog', '#finish-confirm')
+                    await check_confirmation('boxen-live', 'reset-dialog', '#reset-confirm')
                     await check('kommentatoren-live', '/briefing')
                     # Zustand als Wort (UI-Standard): LÄUFT statt LIVE, Pause wartet, fehlende Entscheidung Warnung.
                     status = control.locator('#current-match .status')
@@ -189,10 +218,13 @@ async def run(executable, screenshots, report):
                     await click('[data-action=intermission]')
                     await expect(status).to_have_class(re.compile(r'\bintermission\b'))
                     await check('boxen-pause', '/', LIVE_CONTROLS['boxen-pause'])
+                    await check_confirmation('boxen-pause', 'period-dialog', '#period-confirm')
                     await click('[data-action=finish-dialog]'); await click('#finish-confirm')
                     await expect(status).to_have_class(re.compile(r'\bpending\b'))
                     await expect(status).to_have_text('BEENDET · Entscheidung fehlt')
                     await check('boxen-ende', '/', LIVE_CONTROLS['boxen-ende'])
+                    await check_confirmation('boxen-ende', 'result-dialog', '#finish-confirm')
+                    await check_confirmation('boxen-ende', 'reopen-dialog', '#reopen-confirm')
 
                     # Kopfband: Verbindung mit Uhrzeit, eigene Seite ohne Link, Seiten in fester Reihenfolge.
                     await expect(control.locator('#connection')).to_have_text(re.compile(r'^Verbunden · \d\d:\d\d:\d\d$'))

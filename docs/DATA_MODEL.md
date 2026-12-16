@@ -124,7 +124,7 @@ eine vollständige Kopie, ohne Laufzeitverweis auf die Bibliothek. Beispiel:
   "translations": {
     "de": {"name": "Blindenfußball", "period_label": "Halbzeit", "break_label": "Halbzeitpause", "hint": ""},
     "en": {"name": "Blind football", "period_label": "Half", "break_label": "Half-time", "hint": ""},
-    "cs": {"name": "Fotbal nevidomých", "period_label": "Poločas", "break_label": "Poločasová přestávka", "hint": ""}
+    "cs": {"name": "Fotbal pro nevidomé", "period_label": "Poločas", "break_label": "Poločasová přestávka", "hint": ""}
   },
   "counters": [
     {
@@ -139,7 +139,7 @@ eine vollständige Kopie, ohne Laufzeitverweis auf die Bibliothek. Beispiel:
       "translations": {
         "de": {"label": "Fouls", "warning_label": "Nächstes Foul → Double Penalty", "critical_label": "Double Penalty"},
         "en": {"label": "Fouls", "warning_label": "Next foul → Double Penalty", "critical_label": "Double Penalty"},
-        "cs": {"label": "Fauly", "warning_label": "Další faul → Double Penalty", "critical_label": "Double Penalty"}
+        "cs": {"label": "Fauly", "warning_label": "Další faul → druhý pokutový kop", "critical_label": "Druhý pokutový kop"}
       }
     }
   ]

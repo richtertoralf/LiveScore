@@ -23,7 +23,7 @@ Ermittlung von Finalpaarungen.
 - Veranstaltungsangaben, Teilnehmer und Spielplan als Excel-Arbeitsmappe oder CSV-Datei
   herunterladen, bearbeiten und wieder einlesen, mit Vorschau aller Änderungen vor dem
   Speichern. Die Arbeitsmappe bringt Auswahllisten und eine Druckansicht des Spielplans mit.
-- Je nach Profil Gesamtstände oder Satzpunkte erfassen, gewonnene Sätze manuell
+- Je nach Profil Gesamtstände oder Punkte je Satz erfassen, gewonnene Sätze manuell
   führen und Eingaben mit **UNDO** korrigieren.
 - Paarungen korrigieren, auch nach Spielbeginn durch Zurücksetzen des einzelnen Spiels;
   Links/Rechts zuordnen, Seiten wechseln

@@ -47,7 +47,7 @@ LIVE_CONTROLS = {  # Zustand der Live-Bedienung → Bedienelemente, die ohne Scr
 }
 # Wörter, die nur in einer anderen Sprache vorkommen; ihr Auftauchen zeigt gemischte Sprachen.
 LONGEST_MESSAGE = 'Verbindung unterbrochen. Aktion möglicherweise gespeichert; aktuellen Stand prüfen, bevor erneut gebucht wird.'
-FOREIGN = {'de': ['Red corner', 'Blue corner', 'Červený roh', 'Round break', 'Přestávka mezi koly']}
+FOREIGN = {'de': ['Red corner', 'Blue corner', 'Červený roh', 'Rest period', 'Minutová pauza mezi koly']}
 
 
 def boxing_card(path):

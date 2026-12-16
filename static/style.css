@@ -568,18 +568,29 @@ body.briefing .summary-name { font-size:1.25rem; }
 [data-density="comfortable"] #catalog-list p { margin:var(--rp-s1) 0; }
 [data-density="comfortable"] .event-buttons { margin-top:var(--rp-s3); }
 #create-event, #json-import > :not(summary) { max-width:48rem; }
+/* Einrichtung Schritt 1: Bibliotheksprofil in einer Zeile wählen und übernehmen. */
+.profile-quick { margin:var(--rp-s3) 0; }
+.inline-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--rp-s2); }
+.inline-row select { flex:1 1 12rem; width:auto; }
+/* Importvorschau: Namenslisten zugeklappt, damit Übernehmen und Verwerfen nah an der Zusammenfassung stehen. */
+details.preview-list { margin:var(--rp-s2) 0; padding:var(--rp-s2) var(--rp-s3); }
+details.preview-list > summary { font-size:var(--rp-size-sm); }
+/* Übernehmen und Verwerfen bleiben am unteren Rand sichtbar, solange Vorschau oder Profileditor im Bild sind. */
+.preview-actions, #profile-form .profile-buttons { position:sticky; bottom:0; z-index:1; display:flex; flex-wrap:wrap; gap:var(--rp-s2);
+  padding-block:var(--rp-s2); background:var(--panel); border-top:1px solid var(--line); }
 
 /* Kopfband auf allen Seiten (UI-Standard): links Anwendung und Version, aktive Veranstaltung, Verbindung mit
    Uhrzeit, Seiten in fester Reihenfolge; rechts Sprache, Hell/Dunkel, Konto, Abmelden. Die Reihenfolge
    steht hier, weil Sprachwahl, Umschalter und Konto erst per Skript in das Kopfband kommen. */
+/* Auf allen Seiten gleich: Rand 16 px und feste Größen in px (Werte der Bedienung), damit das Kopfband beim
+   Seitenwechsel nicht springt und nicht mit der Grundschrift der Seite wächst oder schrumpft (#79). */
 header { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0;
-  padding:6px max(16px, calc((100% - 72rem) / 2 + 16px)); background:var(--panel); border-bottom:1px solid var(--line); }
-body.wide header { padding-inline:max(16px, calc((100% - 120rem) / 2 + 16px)); }
-header > strong { order:0; font-size:1.15rem; }
-header > .app-version { order:1; font-size:.8rem; font-weight:500; color:var(--muted); margin-left:-6px; }
-.header-event { order:2; min-width:0; max-width:22rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
+  padding:6px 16px; background:var(--panel); border-bottom:1px solid var(--line); font-size:16px; }
+header > strong { order:0; font-size:18.4px; }
+header > .app-version { order:1; font-size:12.8px; font-weight:500; color:var(--muted); margin-left:-6px; }
+.header-event { order:2; min-width:0; max-width:22rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14.4px; }
 .header-event-label { color:var(--muted); }
-.connection { order:3; display:inline-flex; align-items:center; gap:6px; font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.connection { order:3; display:inline-flex; align-items:center; gap:6px; font-size:12.8px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .connection::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--unknown); }
 .connection.online::before { background:var(--ok); }
 .connection.waiting { color:var(--wait); }
@@ -587,15 +598,15 @@ header > .app-version { order:1; font-size:.8rem; font-weight:500; color:var(--m
 /* Getrennt ist Fehler: rote Schrift mit Rahmen, nie Fläche. */
 .connection.offline { color:var(--bad); border:1px solid var(--bad); border-radius:var(--rp-radius); padding:0 6px; }
 .connection.offline::before { background:var(--bad); }
-.app-nav { order:4; display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:.9rem; }
+.app-nav { order:4; display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:14.4px; }
 .app-nav a, .app-nav [aria-current] { display:inline-flex; align-items:center; min-height:28px; white-space:nowrap; }
 .app-nav [aria-current] { font-weight:700; border-bottom:2px solid var(--accent); }
 #languages { order:10; margin-left:auto; display:flex; gap:4px; }
 #mode-toggle { order:11; }
-.account { order:12; font-size:.85rem; color:var(--muted); }
-header > a[href="/users"] { order:13; font-size:.9rem; }
+.account { order:12; font-size:13.6px; color:var(--muted); }
+header > a[href="/users"] { order:13; font-size:14.4px; }
 #logout { order:14; }
-#languages button, #mode-toggle, #logout { min-height:32px; padding:0 9px; font-size:.85rem; }
+#languages button, #mode-toggle, #logout { min-height:32px; padding:0 9px; font-size:13.6px; font-weight:700; }
 #languages button[aria-pressed=true] { border-color:var(--selected-line); background:var(--selected); color:var(--on-selected); }
 /* Notebook: Seiten als eigene Zeile unter Anwendung, Veranstaltung, Verbindung und Konto. */
 @media(min-width:1200px) and (max-width:1599px) { .app-nav { order:20; flex-basis:100%; } }
@@ -604,11 +615,11 @@ header > a[href="/users"] { order:13; font-size:.9rem; }
 /* Smartphone hoch: Zeile 1 Anwendung, Version, Verbindung; Zeile 2 Seiten; Zeile 3 Veranstaltung, Sprache,
    Hell/Dunkel, Abmelden. Die Verbindung kürzt sich mit „…“; der volle Text steht im Titel. */
 @media(max-width:600px) {
-  header { gap:2px 10px; padding:4px 12px; }
+  header { gap:2px 10px; padding-block:4px; }
   header > .app-version { margin-left:-2px; }
   .connection { order:2; display:block; flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .connection::before { display:inline-block; margin-right:6px; vertical-align:middle; transform:translateY(-1px); }
-  .app-nav { flex-basis:100%; gap:0 10px; font-size:.8rem; }
+  .app-nav { flex-basis:100%; gap:0 10px; font-size:12.8px; }
   .app-nav a, .app-nav [aria-current] { min-height:24px; }
   .header-event { order:5; flex:1 1 6rem; }
   #languages { order:6; margin-left:0; }

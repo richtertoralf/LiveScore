@@ -65,12 +65,30 @@ function expanded() {
   const current = $('#profile-editor');
   return current ? current.open : location.hash === '#profile-editor';
 }
+// Zum Einrichten genügt die Wahl eines Bibliotheksprofils: eine Zeile mit Auswahl und Knopf.
+// Der Editor mit allen Texten in DE/EN/CS bleibt für die Profilpflege zugeklappt darunter.
+const counts = p => [p?.fields?.length || 0, p?.result_methods?.length || 0, p?.official_roles?.length || 0];
+function quickChoice(state) {
+  if (!state.event || !library?.profiles.length) return '';
+  const current = state.event.sport_profile;
+  const name = p => profileText(p, 'name');
+  // Gleichnamiges Bibliotheksprofil mit mehr Feldern, Ergebnisarten oder Funktionen: die Veranstaltung hat eine ältere Kopie.
+  const match = current && library.profiles.find(p => p.profile.sport === current.sport && name(p.profile) === name(current));
+  const older = match && counts(match.profile).some((n, i) => n > counts(current)[i]);
+  const hint = older ? `<p class="state state--warn">${e(t('Die Bibliothek hat eine neuere Fassung dieses Profils ({library} statt {event} Zusatzfelder). „Übernehmen“ aktualisiert die Veranstaltung.')
+    .replace('{library}', counts(match.profile)[0]).replace('{event}', counts(current)[0]))}</p>` : '';
+  const options = library.profiles.map(p => `<option value="${e(p.id)}" ${p.id === match?.id ? 'selected' : ''}>${e(name(p.profile))}</option>`).join('');
+  return `<form id="profile-quick" class="profile-quick">${hint}<label for="profile-choice">${t('Profil aus der Bibliothek')}</label>
+    <div class="inline-row"><select id="profile-choice" required><option value="">${t('Sportprofil wählen')}</option>${options}</select>
+    <button type="submit" class="primary" data-action="profile-quick">${t('Übernehmen')}</button></div>
+    <p class="effect">${t('Wirkt sofort: Ersetzt das Profil dieser Veranstaltung durch eine Kopie aus der Bibliothek. Teilnehmer, Spielplan und Ergebnisse bleiben erhalten; passt ein vorhandener Wert nicht zum neuen Profil, wird nichts geändert.')}</p></form>`;
+}
 function editor(app) {
   const state = app.state;
   const used = state.matches.some(m => m.status !== 'scheduled');
   const structureLocked = source === 'event' && used;
   const selectedEntry = library?.profiles.find(p => 'library:'+p.id === source);
-  $('#profile-management').innerHTML = `<details id="profile-editor" ${expanded() ? 'open' : ''}><summary>${state.event ? t('Sportprofil bearbeiten') : t('Profilbibliothek bearbeiten')}</summary>
+  $('#profile-management').innerHTML = quickChoice(state) + `<details id="profile-editor" ${expanded() ? 'open' : ''}><summary>${state.event ? t('Profil im Detail bearbeiten (Texte DE/EN/CS, Felder, Zähler)') : t('Profilbibliothek bearbeiten')}</summary>
     <p class="muted">${t('Die Bibliothek ist unabhängig von Veranstaltungen. Beim Übernehmen wird eine eigene Kopie gespeichert.')}</p>
     <label for="profile-source">${t('Profil auswählen')}</label><select id="profile-source">
       ${state.event ? `<option value="event">${t('Profil dieser Veranstaltung')}</option>` : ''}
@@ -102,6 +120,20 @@ function editor(app) {
       <button type="button" data-profile="reload">${t('Gespeicherten Stand laden')}</button></div></fieldset></form></details>`;
   $('#profile-source').value = source;
   $('#profile-form').querySelectorAll('[data-profile-structure]').forEach(f => f.disabled = structureLocked);
+  const quick = $('#profile-quick');
+  if (quick) quick.onsubmit = async event => {
+    event.preventDefault();
+    const entry = library?.profiles.find(p => p.id === $('#profile-choice').value);
+    if (!entry) return;
+    if (used && !sameStructure(state.event.sport_profile, entry.profile)) {
+      message(t('Die Profilstruktur ist bereits verwendet. Nur Bezeichnungen und Anzeigeoptionen übernehmen.')); return;
+    }
+    const context = {event_id:state.active_event_id, selection_token:state.selection_token};
+    if (await app.send('config/sport-profile', {data:{sport_profile:structuredClone(entry.profile)}}, state.revision, context)) {
+      source = 'event'; load(app);
+      message(`${t('Sportprofil übernommen:')} ${profileText(entry.profile, 'name')}`, 'done');
+    }
+  };
   const roleControls = () => {
     if (!draft) return;
     const enabled = $('#profile-form [name=roles_enabled]').checked;

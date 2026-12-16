@@ -2377,7 +2377,7 @@ er beim Start aus der Buildinformation der Installation (`installation.json`) ge
 wurde:
 
 ```json
-{"version": "0.3.1", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
+{"version": "0.4.0", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
 ```
 
 `commit` ist der vollständige Git-Commit. `branch` ist `null`, wenn die Installation
@@ -2389,6 +2389,17 @@ und die Oberfläche zeigt die Version im Kopfband hinter dem Anwendungsnamen, Co
 und Branch im Tooltip; Seiten ohne Kopfband zeigen sie in der Fußzeile.
 
 ## Upgrade und API-Umstellung
+
+Version 0.4.0 ergänzt `GET /api/v1/live` und `GET /api/v1/schedule` nur um neue Felder:
+`event` mit den [Veranstaltungsangaben](#veranstaltungsangaben), im Spielplan
+`time_confirmed: false` bei Platzhalterzeiten und bei Teilnehmern `record` aus der
+Kampfstatistik, wenn das Profil es vorsieht. Kein bestehendes Feld ändert Namen oder
+Bedeutung; `event.sport` ist ein Anzeigetext. Neu sind die Bedienendpunkte
+`POST /api/v1/live/start-planned` und `POST /api/v1/config/matches/remove` sowie die
+[XLSX-Arbeitsmappe](#xlsx-arbeitsmappe) unter `/api/v1/xlsx`. Bediener dürfen
+Veranstaltungen anlegen, als neue importieren und Bibliotheksprofile unverändert
+übernehmen, siehe [Sportprofile wählen und verwalten](#sportprofile-wählen-und-verwalten).
+Das Upgrade installiert die Abhängigkeit `openpyxl`; die JSON-Schema-Version bleibt 1.
 
 Version 0.3.1 ergänzt `GET /api/version` um `commit`, `branch` und `dirty`, siehe
 [Softwarestand](#softwarestand).

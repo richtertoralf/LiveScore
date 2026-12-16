@@ -279,3 +279,29 @@ Weg 0.2.4 → `v0.3.1`, wie er für eine bestehende 0.2.4-Installation vorgesehe
 
 Veranstaltungsdaten, Konfiguration und Zugänge blieben bytegleich; `standard-boxing`
 blieb wie dokumentiert ohne Boxfelder.
+
+Verifikation von 0.4.0 (16.12.2026, `main` `3ff3d6d` nach PR #82; der Release-PR ändert
+nur Versionsnummer und Dokumentation):
+
+- `verify-pr --platform all`: **291 Unit-Tests bestanden** in frischen Arbeitskopien
+  unter Ubuntu 24.04 mit Python 3.12.3 und unter Ubuntu 26.04 mit Python 3.14.4.
+- Alle zehn Browser-Smokes unter Ubuntu 24.04 mit Chromium, darunter
+  `browser_operator_smoke.py` (ganzer Ablauf nur mit dem Bedienerkonto) und
+  `browser_layout_smoke.py` (sieben Auflösungen bis 3840 × 2160).
+- `tests/deployment_smoke.py`: Installation von 0.2.1 und wiederholtes Upgrade mit der
+  echten CLI.
+- Upgrade wie auf dem Einsatzrechner in einem frischen Ubuntu-26.04-Container mit
+  systemd: 0.3.1 an `3fb860a` installiert, aktive Veranstaltung mit älterer
+  Boxen-Profilkopie ohne Felder, dann `livescore --upgrade --source` auf `c4ff4b8`
+  (bis `3ff3d6d` kam nur eine Änderung am Bediener-Smoke hinzu).
+  - `--status` und `/api/version` meldeten den neuen Commit; `--check` gültig.
+  - Veranstaltungsdatei, `auth.yml` und `livescore.yml` blieben bytegleich.
+  - `/api/v1/live` war bis auf `source` (neue Instanz) gleich.
+  - Die Bibliothek enthielt `standard-boxing` mit 25 Feldern, 8 Siegarten und
+    2 Funktionen.
+- Die echte Arbeitsmappe des Einsatzes wurde lokal gelesen, nicht veröffentlicht. Alle
+  22 Kämpfe sind als Platzhalterzeit gekennzeichnet.
+
+Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil dieser
+Verifikation. Ob die Einrichtung für einen Helfer nach kurzer Einweisung reicht, zeigt
+der Helfertest in #33.

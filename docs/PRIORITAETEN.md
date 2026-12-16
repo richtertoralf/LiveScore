@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand 16.12.2026.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand 16.12.2026, geprüft an `main` `dfa35cd`.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -10,22 +10,26 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 |---|---|---|---|---|
 | 1 | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Entwurf der öffentlichen Leseschnittstelle für Kampfplan, aktuellen Kampf und bestätigte Ergebnisse in `docs/API.md`; mit der externen Grafik abstimmen, bevor eine Seite baut; die heutige Live-Antwort nur verträglich erweitern | P1 | erledigt: mit der externen Grafik abgestimmt, gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36) |
 | 2a | [#29](https://github.com/richtertoralf/LiveScore/issues/29) | Box-Daten zu Teilnehmern und Kämpfen als optionale, vom Sportprofil festgelegte Felder, nicht im allgemeinen Datenmodell; Leseschnittstelle umsetzen | P1 | erledigt: gemergt mit [PR #36](https://github.com/richtertoralf/LiveScore/pull/36), Version 0.3.0; Ende-zu-Ende-Probe mit der externen Grafik am 12.12. ohne Befund |
-| 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | Listenimport, Korrekturen und Bedienung am Kampftag | P1 | CSV-Import mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Kampfstatistik mit [PR #59](https://github.com/richtertoralf/LiveScore/pull/59), lokale Browserprobe bestanden. Einweisung und Probe am Sendeweg stehen aus. |
-| 2c | [#62](https://github.com/richtertoralf/LiveScore/issues/62) | Veranstaltungsangaben über GUI, JSON und CSV einheitlich bereitstellen | P1 | Gemeinsames Veranstaltungsmodell, Ausgabe in Live und Spielplan. Integrationsnachweis in #62. |
+| 2b | [#33](https://github.com/richtertoralf/LiveScore/issues/33) | Listenimport, Korrekturen und Bedienung am Kampftag | P1 | umgesetzt: CSV-Import mit [PR #37](https://github.com/richtertoralf/LiveScore/pull/37), Kampfstatistik, Wiegedaten und Kampfreihenfolge mit [PR #59](https://github.com/richtertoralf/LiveScore/pull/59), Schnellstart, Kampfausfall und Kommentatorenansicht mit [PR #60](https://github.com/richtertoralf/LiveScore/pull/60); Praxissimulation am 16.12. bestanden. Offen bleiben der Helfertest nach der Kurzeinweisung und die Probe am Sendeweg (Abnahmebogen in #33). |
+| 2c | [#62](https://github.com/richtertoralf/LiveScore/issues/62) | Veranstaltungsangaben über GUI, JSON und CSV einheitlich bereitstellen | P1 | erledigt mit [PR #63](https://github.com/richtertoralf/LiveScore/pull/63): ein Veranstaltungsmodell, Ausgabe als `event` in Live und Spielplan; gemeinsamer Durchlauf mit der externen Grafik bestanden. Der Feldtest der Bedienung läuft in #33. |
+| 2d | [#64](https://github.com/richtertoralf/LiveScore/issues/64) | Oberflächen für Bedienung, Kommentatoren und Verwaltung aufgabenorientiert und für alle Bildschirmgrößen; Ziel: eine Minute Einweisung | P1 | in Arbeit |
+| 2e | [#65](https://github.com/richtertoralf/LiveScore/issues/65) | XLSX-Import und -Export auf Basis der CSV-Listen, sportartenübergreifend | P1 | in Arbeit |
 | 3 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | nur die Box-Bezeichnungen: Gewichtsklasse, Kampfstatus, Siegart, Ringrichter/Punktrichter | P2 | Gewichtsklasse, Siegart, Ringrichter/Punktrichter mit Belegen auf `main`; unbelegte tschechische Texte zur Prüfung in #28 |
-| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | erledigt: Release 0.3.0 am 12.12. als `v0.3.0` auf `7a970ec` veröffentlicht, mit den Verwaltungsbefehlen aus Abschnitt 2; 0.2.4 nachträglich als Tag `v0.2.4` auf `9ed7d0c`; für die neuen Bedienfunktionen ist der Stand von `main` mit [#60](https://github.com/richtertoralf/LiveScore/pull/60) erforderlich. Der Versionsstand allein genügt zur Prüfung nicht |
+| 4 | [#32](https://github.com/richtertoralf/LiveScore/issues/32) | entscheiden, ob der Einsatzstand ein Release mit Tag erhält | offen | erledigt: Release 0.3.0 am 12.12. als `v0.3.0` auf `7a970ec` veröffentlicht, mit den Verwaltungsbefehlen aus Abschnitt 2; 0.2.4 nachträglich als Tag `v0.2.4` auf `9ed7d0c`; 0.3.1 am 12.12. als `v0.3.1`. Der Stand für Döbeln ist `main` `dfa35cd` mit #59, #60 und #63. Er trägt weiterhin die Versionsnummer 0.3.1 und ist nur am Commit in `/api/version` und `livescore --version` zu erkennen. Ein Release dieses Stands ist nicht beauftragt |
 
-Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste. Für die native Döbelner Datei enthält das Veranstaltungsprofil die vier optionalen Kampfzahlen, gemeldetes Gewicht und Wiegegewicht. Der Bedienablauf berücksichtigt Kampfnummern und Platzhalterzeiten. Details und Nachweise zum Feldeinsatz stehen in [#33](https://github.com/richtertoralf/LiveScore/issues/33), der Grafikteil in [GFX #306](https://github.com/richtertoralf/gfx-engine/issues/306).
+Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Konfiguration / Import“ in der Kopfleiste. Für die native Döbelner Datei enthält das Veranstaltungsprofil die vier optionalen Kampfzahlen, gemeldetes Gewicht und Wiegegewicht. Der Bedienablauf berücksichtigt Kampfnummern und Platzhalterzeiten. Details und Nachweise zum Feldeinsatz stehen in [#33](https://github.com/richtertoralf/LiveScore/issues/33); die Darstellung verantwortet die externe Grafik.
 
 Abgrenzung: LiveScore führt keine Uhr und gibt keine Kampfzeit weiter ([Entscheidung](issues/issue-match-clock.md)). Runde und Status kommen aus LiveScore.
 
 Termine:
 
-- 16.12.: [PR #60](https://github.com/richtertoralf/LiveScore/pull/60) für Schnellstart, Ausfälle, Kommentatoren und Veranstaltungsdaten gemergt. Upgrade ab 0.3.1 isoliert geprüft.
-- 15.12.: Die reale Meldeliste mit 22 Ansetzungen und 44 Teilnehmern wurde lokal vollständig im Browser importiert und geprüft. Die gemeinsame Grafikprobe bleibt offen.
-- [#33](https://github.com/richtertoralf/LiveScore/issues/33) dokumentiert den Stand der gemeinsamen Probe mit der Grafik.
-- 12.12.: Ende-zu-Ende-Probe mit der externen Grafik, für LiveScore ohne Befund. Die Grafik wiederholt sie mit ihrem nächsten Lauf auf `main`.
+- 12.12.: Ende-zu-Ende-Probe mit der externen Grafik, für LiveScore ohne Befund.
+- 15.12.: Die reale Meldeliste mit 22 Ansetzungen und 44 Teilnehmern wurde lokal vollständig im Browser importiert und geprüft; sie liegt nicht im Repository. Gemeinsamer Integrationstest mit der externen Grafik mit synthetischen Daten bestanden.
+- 16.12.: [PR #60](https://github.com/richtertoralf/LiveScore/pull/60) und [PR #63](https://github.com/richtertoralf/LiveScore/pull/63) gemergt, `main` `dfa35cd`; je 257 Tests auf Ubuntu 24.04 und 26.04 bestanden; Upgrade ab 0.3.1 an `ede2e55` isoliert geprüft.
+- 17.12.: Probe am Sendeweg und Helfertest nach dem Abnahmebogen in [#33](https://github.com/richtertoralf/LiveScore/issues/33).
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
+
+Entscheidung vom 16.12.2026: Die Oberflächen (#64) und der XLSX-Import und -Export (#65) kommen ausdrücklich noch vor dem Einsatz. Routen, öffentliche Antworten und das Persistenzformat bleiben dabei unverändert; `dfa35cd` bleibt der geprüfte Rückfallstand. Andere Funktionen, auch #61, ruhen bis nach dem Einsatz.
 
 Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ubuntu 26.04 mit Python 3.14.
 
@@ -46,8 +50,9 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind se
 
 | Issue | Ziel | Priorität |
 |---|---|---|
-| [#13](https://github.com/richtertoralf/LiveScore/issues/13) | UI-Standard; nicht mit den Änderungen für Döbeln koppeln | P3 |
+| [#13](https://github.com/richtertoralf/LiveScore/issues/13) | UI-Standard; was der Bedienung in Döbeln dient, kommt mit #64, der Rest danach | P3 |
 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | übrige Bezeichnungen nach den Regelwerken; Rolle der Offiziellen je Sportart | P3 |
+| [#61](https://github.com/richtertoralf/LiveScore/issues/61) | Regeln an festen Profilfeld-IDs prüfen; Bedeutung von `event.sport` festlegen; erst nach Döbeln | noch nicht festgelegt |
 
 ## Weitere offene Issues
 

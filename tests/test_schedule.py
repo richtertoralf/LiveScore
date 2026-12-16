@@ -87,7 +87,10 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(hidden['timezone'], 'Europe/Berlin')
         self.assertEqual(hidden['sport_profile'], self.live()['sport_profile'])
         self.assertEqual(hidden['event'], self.live()['event'])
-        self.assertEqual(hidden['event'], {k: event[k] for k in ('name', 'location', 'date_from', 'date_to', 'logo_path')})
+        self.assertEqual(hidden['event'], dict(
+            name=event['name'], location=event['location'], date_from=event['date_from'], date_to=event['date_to'],
+            logo_path=event['logo_path'], sport='boxing', organizer='', organizer_logo_path='',
+            start_time=None, timezone='Europe/Berlin'))
         self.request('config/event', data=dict(event, schedule_published=True))
         shown = self.schedule()
         self.assertTrue(shown['published'])

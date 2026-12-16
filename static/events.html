@@ -22,6 +22,8 @@
     <section id="catalog-list" aria-label="Saved events" data-i18n-aria="Gespeicherte Veranstaltungen"></section>
     <details id="new-event">
       <summary><span data-i18n="+ Neue Veranstaltung">+ New event</span></summary>
+      <label for="new-csv" data-i18n="Aus CSV vorfüllen">Fill from CSV</label>
+      <input id="new-csv" type="file" accept=".csv,text/csv">
       <form id="create-event">
         <label for="new-name"><span data-i18n="Name">Name</span></label><input id="new-name" name="name" required maxlength="200">
         <div class="form-grid">
@@ -29,6 +31,14 @@
           <div><label for="new-to"><span data-i18n="Datum bis">End date</span></label><input id="new-to" name="date_to" type="date" required></div>
         </div>
         <label for="new-location"><span data-i18n="Ort">Location</span></label><input id="new-location" name="location" maxlength="200">
+        <div class="form-grid">
+          <div><label for="new-time" data-i18n="Veranstaltungsbeginn">Event start time</label><input id="new-time" type="time" name="start_time"></div>
+          <div><label for="new-zone" data-i18n="Zeitzone (optional, z. B. Europe/Berlin)">Time zone</label><input id="new-zone" name="timezone" maxlength="64"></div>
+          <div><label for="new-sport" data-i18n="Sportart">Sport</label><input id="new-sport" name="sport" maxlength="200"></div>
+          <div><label for="new-organizer" data-i18n="Veranstalter">Organizer</label><input id="new-organizer" name="organizer" maxlength="200"></div>
+          <div><label for="new-logo" data-i18n="Logo-Pfad">Logo path</label><input id="new-logo" name="logo_path" maxlength="500"></div>
+          <div><label for="new-org-logo" data-i18n="Logo-Pfad des Veranstalters">Organizer logo path</label><input id="new-org-logo" name="organizer_logo_path" maxlength="500"></div>
+        </div>
         <label for="new-score"><span data-i18n="Score-Bezeichnung">Score label</span></label><input id="new-score" name="score_label" value="Score" required maxlength="200">
         <button type="submit" class="primary"><span data-i18n="Veranstaltung anlegen">Create event</span></button>
       </form>

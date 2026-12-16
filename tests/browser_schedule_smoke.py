@@ -53,6 +53,20 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await click(admin, '[data-action=remove-match]')
     await click(admin, '#remove-match-confirm')
     await expect(admin.locator('#message')).to_have_text('Match removed.')
+    # Sofort nach der Neuanlage erneut auswählen. Das Ende des Speicherns darf die Auswahl nicht leeren.
+    editor = admin.locator('#match-editor')
+    new_id = await editor.locator('[name=id]').input_value()
+    await editor.locator('[name=order]').fill('23')
+    await editor.locator('[name=date]').fill('2026-12-19')
+    await editor.locator('[name=time]').fill('20:00')
+    await editor.locator('[name=play_area_id]').select_option('ring')
+    await editor.locator('[name=participant_1]').select_option('test-red-2')
+    await editor.locator('[name=participant_2]').select_option('test-blue-2')
+    await click(admin, '#match-editor button[type=submit]')
+    await admin.locator(f'[data-edit=matches][data-id="{new_id}"]').click()
+    await click(admin, '[data-action=remove-match]')
+    await click(admin, '#remove-match-confirm')
+    await expect(admin.locator('#message')).to_have_text('Match removed.')
     await admin.locator('[name=schedule_published]').check()
     await click(admin, 'form[data-kind=event] button[type=submit]')
     await expect(commentator.locator('#briefing-next')).to_contain_text('Testverein Blau')
@@ -111,6 +125,66 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await expect(commentator.locator('#briefing-current')).to_contain_text('Win on points')
     await expect(commentator.locator('#briefing-next')).to_have_count(0)
     print('PASS: full 22-bout card; quick start, 42 round changes, early stop, cancellations and mobile edits, results and commentator view.')
+
+
+async def exercise_event_info(page, url, directory, get):
+    values = dict(name='Beispielturnier', sport='Volleyball', organizer='SV Musterstadt', location='Musterhalle',
+                  date_from='2026-12-19', date_to='2026-12-19', start_time='18:30', timezone='Europe/Berlin',
+                  logo_path='logos/turnier.svg', organizer_logo_path='logos/verein.svg')
+
+    async def verify(expected):
+        live, schedule = await get('/api/v1/live'), await get('/api/v1/schedule')
+        assert live['event'] == schedule['event'] == expected
+        assert live['source'] == schedule['source']
+        assert not schedule['published'] and not schedule['matches']
+
+    for kind in ('manual', 'csv', 'json'):
+        await page.goto(url + '/events')
+        await expect(page.locator('#connection')).to_have_text('Connected')
+        if kind == 'json':
+            fixture = directory / 'metadata.json'
+            fixture.write_text(json.dumps(dict(schema_version=1, event=values)), encoding='utf-8')
+            await page.locator('#json-import summary').click()
+            await page.locator('#import-file').set_input_files(fixture)
+            await page.locator('[data-action=confirm-import]').click()
+        else:
+            await page.locator('#new-event summary').click()
+            form = page.locator('#create-event')
+            if kind == 'csv':
+                await page.locator('#new-csv').set_input_files(ROOT / 'examples/csv/veranstaltung.csv')
+            for key, value in values.items():
+                control = form.locator(f'[name="{key}"]')
+                if kind == 'manual':
+                    await control.fill(value)
+                else:
+                    await expect(control).to_have_value(value)
+            await form.locator('button[type=submit]').click()
+        item = page.locator('#catalog-list article').filter(has_text=values['name'])
+        await expect(item).to_have_count(1)
+        await item.locator('[data-action=select-event]').click()
+        await expect(page.locator('#active-event-name')).to_have_text(values['name'])
+        await verify(values)
+        await page.goto(url + '/config')
+        form = page.locator('form[data-kind=event]')
+        for key, value in values.items():
+            await expect(form.locator(f'[name="{key}"]')).to_have_value(value)
+        corrected = dict(values, name='Turnier ' + kind, location='Halle 2', start_time='00:00')
+        for key in ('name', 'location', 'start_time'):
+            await form.locator(f'[name="{key}"]').fill(corrected[key])
+        await form.locator('button[type=submit]').click()
+        await expect(page.locator('#message')).to_have_text('Saved.')
+        await verify(corrected)
+        await page.locator('#csv-import summary').click()
+        await page.locator('#csv-event').set_input_files(dict(
+            name='changes.csv', mimeType='text/csv', buffer=b'location;start_time\nHalle 3;\n'))
+        await expect(page.locator('#csv-preview')).to_contain_text('Halle 2')
+        await verify(corrected)
+        await page.locator('[data-action=csv-confirm]').click()
+        await expect(page.locator('#message')).to_contain_text('Import applied.')
+        await expect(form.locator('[name=location]')).to_have_value('Halle 3')
+        await verify(dict(corrected, location='Halle 3', start_time=None))
+        assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    print('PASS: identical event metadata via manual creation, CSV and JSON, followed by manual and CSV edits.')
 
 
 async def run(executable):
@@ -275,6 +349,7 @@ async def run(executable):
                     commentator = await browser.new_page(viewport={'width': 800, 'height': 850})
                     commentator.on('pageerror', lambda error: errors.append(str(error)))
                     await exercise_full_card(admin, operator, commentator, url, directory, click, get)
+                    await exercise_event_info(operator, url, directory, get)
                     assert not errors, errors
                     await browser.close()
                     print('PASS: imported boxing example; club, profile fields, bout number, weigh-in and official roles '

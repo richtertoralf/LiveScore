@@ -28,7 +28,7 @@ function render(live, schedule) {
   const showSchedule = matches.querySelector('details')?.open;
   const event = live.event;
   title.textContent = event?.name || t('Veranstaltung noch nicht eingerichtet');
-  details.textContent = [event?.location, event?.date_from,
+  details.textContent = [event?.sport, event?.organizer, event?.location, event?.date_from, event?.start_time,
     event?.date_to === event?.date_from ? '' : event?.date_to].filter(Boolean).join(' · ');
   const profile = live.sport_profile;
   const current = schedule.matches.find(match => match.id === live.match_id);

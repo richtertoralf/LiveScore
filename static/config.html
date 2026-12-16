@@ -23,6 +23,7 @@
       <summary><span data-i18n="Listen importieren (CSV)">Import lists (CSV)</span></summary>
       <p class="muted"><span data-i18n="UTF-8, Semikolon oder Komma, erste Zeile mit den Spaltennamen. Die Vorlage enthält alle Spalten dieser Veranstaltung und den aktuellen Stand. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">UTF-8, semicolon or comma, first row with the column names. The template contains all columns of this event and the current data. Nothing is saved before the preview is checked; nothing is deleted.</span></p>
       <div class="form-grid">
+        <div><label for="csv-event"><span data-i18n="Veranstaltung">Event</span></label><input id="csv-event" data-csv="event" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/event" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
         <div><label for="csv-participants"><span data-i18n="Teilnehmer">Participants</span></label><input id="csv-participants" data-csv="participants" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/participants" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
         <div><label for="csv-matches"><span data-i18n="Spielplan">Schedule</span></label><input id="csv-matches" data-csv="matches" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/matches" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
       </div>

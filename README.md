@@ -20,7 +20,7 @@ Ermittlung von Finalpaarungen.
 
 - Veranstaltungen, Wettkampfflächen (Play Areas), Teilnehmer, Referees und Spielpläne
   im Browser anlegen und bearbeiten; native LiveScore-JSON-Dateien importieren und exportieren.
-- Teilnehmer- und Spielplanlisten als CSV-Datei einlesen, etwa aus Excel, mit Vorschau
+- Veranstaltungsangaben, Teilnehmer und Spielplan als CSV-Datei einlesen, etwa aus Excel, mit Vorschau
   aller Änderungen vor dem Speichern.
 - Je nach Profil Gesamtstände oder Satzpunkte erfassen, gewonnene Sätze manuell
   führen und Eingaben mit **UNDO** korrigieren.
@@ -137,7 +137,8 @@ Details zu Abschnitten, Zählern, Ergebniskorrekturen und Importen stehen in der
 
 Der öffentliche Endpunkt **`GET /api/v1/live`** liefert den aktuellen Spielzustand
 als JSON mit Teilnehmern, Scores und den bereits zugeordneten Seiten `left` und
-`right` sowie Name, Ort, Datum und Logo-Verweis der Veranstaltung. Das Profil
+`right` sowie Veranstaltungsname, Sportart, Veranstalter, Ort, Datum, Beginn,
+Zeitzone und Logo-Verweise. Das Profil
 kennzeichnet, welche Daten vorgesehen sind; Abschnittspunkte, Satzgewinne,
 Pausen und feste Teilnehmerrollen sind eindeutig unterscheidbar.
 

@@ -10,7 +10,7 @@ Spielplan mit 6 Teilnehmern, 6 Referees und 14 Spielen. Es ist kein Ergebnisarch
 |---|---|
 | `schema_version` | unterstützte Formatversion: `1` |
 | `revision` | Änderungszähler innerhalb dieser Veranstaltung |
-| `event` | Name, Zeitraum, Ort, Logo-Pfad, Score-Bezeichnung, optional Sportprofil, Spielplanfreigabe und Zeitzone |
+| `event` | Name, Sportart, Veranstalter, Zeitraum, Beginn, Ort, Logo-Verweise, Score-Bezeichnung, optional Sportprofil, Spielplanfreigabe und Zeitzone |
 | `play_areas` | Wettkampfflächen mit stabiler ID und freier Bezeichnung |
 | `participants` | Teilnehmer mit ID, Name, optional Kurzname, Land, Verein, Logo-Pfad und Profilfeldwerten |
 | `referees` | Referees mit ID, Name und optional Land |
@@ -34,6 +34,21 @@ Teilnehmer-ID und `official_roles` die Funktion je Referee-ID; siehe
 [Profilfelder und Ergebnisse](#profilfelder-und-ergebnisse).
 Hinzu kommen `status`, `side_l`, `side_r`, `scores`, `control_revision`, `period`,
 `intermission`, `counters`, `period_scores`, `sets_won` und `result`.
+
+### Angaben zur Veranstaltung
+
+Manuelle Eingabe, der native JSON-Import und die Veranstaltungs-CSV verwenden dasselbe
+`event` der Veranstaltungsdatei. Name sowie Anfangs- und Enddatum bleiben Pflicht.
+Die optionalen Texte `sport`, `organizer`, `location`, `logo_path` (Veranstaltung) und
+`organizer_logo_path` (Veranstalter) sind standardmäßig leer. Die Angabe der Sportart
+beschreibt die Veranstaltung. Sie ändert keine Regeln und wählt kein Sportprofil.
+Ohne Angabe verwendet die öffentliche Antwort die vorhandene Sportart des Profils,
+außer beim neutralen Wert `generic`. Der Profilwert wird dabei nicht in das Eingabefeld kopiert.
+
+`start_time` bezeichnet den lokalen Beginn am ersten Veranstaltungstag als `HH:MM`.
+Ohne belegte Uhrzeit bleibt der Wert `null`. Spielzeiten und Platzhalter werden
+dafür nicht ausgewertet. Alte Dateien ohne diese Felder bleiben lesbar.
+Die [API-Beschreibung](API.md#veranstaltungsangaben) erklärt die öffentliche Ausgabe.
 
 `event.schedule_published` (Standard `false`) gibt den öffentlichen Spielplan frei.
 `event.timezone` ist optional ein IANA-Name wie `Europe/Berlin` für Datum und Uhrzeit

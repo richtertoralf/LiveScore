@@ -91,9 +91,14 @@ async def run(executable):
                             await expect(button).to_be_enabled(); await button.click()
                         async def state(): return await (await a.request.get(url+'/api/v1/tournament')).json()
                         async def live(): return await (await a.request.get(url+'/api/v1/live')).json()
-                        async def confirm_reset(page):
-                            # In BEREIT ist nichts erfasst: Bestätigen ohne Phrase (#73).
-                            await click(page, 'reset-dialog'); await expect(page.locator('#reset-phrase')).to_be_hidden()
+                        async def confirm_reset(page, ready=False):
+                            # In BEREIT ist nichts erfasst: ohne Phrase. Sonst erst nach RESET (#73).
+                            await click(page, 'reset-dialog')
+                            if ready:
+                                await expect(page.locator('#reset-phrase')).to_be_hidden()
+                            else:
+                                await expect(page.locator('#reset-confirm')).to_be_disabled()
+                                await page.locator('#reset-phrase').fill('RESET')
                             await expect(page.locator('#reset-confirm')).to_be_enabled()
                             await page.locator('#reset-confirm').click()
                             await expect(page.locator('#pair-1')).to_be_visible()
@@ -105,7 +110,7 @@ async def run(executable):
                             before = await state()
                             await a.locator('[data-action=select][data-id=match-001]').click()
                             await click(a, 'prepare')
-                            await confirm_reset(a)  # same action while ready
+                            await confirm_reset(a, ready=True)  # same action while ready
                             await click(a, 'prepare'); await click(a, 'start')
                             await click(a, 'score-L-1'); await click(b, 'score-R-1')
                             if sport != 'none':

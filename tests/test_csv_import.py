@@ -295,7 +295,7 @@ class CsvImportTest(unittest.TestCase):
 
     def test_header_and_format_errors(self):
         self.assertEqual(self.errors('participants', 'id;name;name;bogus;age\n'), [
-            (1, 'name', 'Spalte kommt mehrfach vor.'), (1, 'bogus', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).'), (1, 'age', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).')])
+            (1, 'name', 'Spalte kommt mehrfach vor.'), (1, 'bogus', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.'), (1, 'age', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.')])
         self.assertEqual(self.errors('participants', 'name\nAlex\n'), [(1, 'id', 'Spalte id fehlt.')])
         self.assertEqual(self.errors('matches', 'id;official_role_2\nb1;judge\n'),
                          [(1, 'official_role_2', 'Spalte official_role_N benötigt die Spalte official_N.')])

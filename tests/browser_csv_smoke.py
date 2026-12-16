@@ -261,10 +261,24 @@ async def run(executable):
                     await expect(phone.locator('#csv-preview li')).to_contain_text(['Invalid value.'])
                     await expect(phone.locator('[data-action=csv-confirm]')).to_have_count(0)
                     await click(phone, '[data-csv-discard]')
+
+                    # Spalten eines anderen Sportprofils: eine Zeile je Blatt mit ihren Namen und die Abhilfe mit Link auf Schritt 1.
+                    book = openpyxl.load_workbook(files / 'mappe.xlsx')
+                    people = book['Participants']
+                    for title in ('Shoe size', 'Hair colour'): people.cell(1, people.max_column + 1).value = title
+                    book.save(files / 'fremd.xlsx')
+                    await phone.locator('#xlsx-file').set_input_files(files / 'fremd.xlsx')
+                    await expect(phone.locator('#csv-preview li')).to_have_text(
+                        ["Participants: Column is unknown or not part of the event's sport profile. „Shoe size“, „Hair colour“"])
+                    await expect(phone.locator('#csv-preview')).to_contain_text('Remedy: the file matches a different or newer sport profile.')
+                    # Der Operator kommt zu Schritt 1; dort ist die Profilpflege mit „nur Admin“ gesperrt.
+                    await expect(phone.locator('#csv-preview a[href="#step-profile"]')).to_have_text('Go to step 1')
+                    await expect(phone.locator('[data-action=csv-confirm]')).to_have_count(0)
+                    await click(phone, '[data-csv-discard]')
                     assert not errors, errors
                     await browser.close()
                     print('PASS: admin created an event with the boxing profile and set it up from one workbook (event details, '
-                          'participants, schedule, new play area and officials), corrected and re-imported it; '
+                          'participants, schedule, new play area and officials), corrected and re-imported it, saw unknown columns grouped with the remedy; '
                           'operator without admin login opened configuration from the live header, downloaded the '
                           'template, imported participants and schedule after preview, saw line errors and a non-UTF-8 hint, '
                           'and changed other entries and re-imported the schedule while bout 1 was live on a 390 px screen; '

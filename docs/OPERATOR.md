@@ -192,7 +192,8 @@ Was für beide gilt:
 - Im Spielplan trifft ein Name eine vorhandene Play Area bzw. einen vorhandenen
   Referee, unabhängig von Groß- und Kleinschreibung; ein neuer Name legt den Eintrag
   an. Umbenennen geht danach im Browser.
-- Meldet die Vorschau eine Spalte als unbekannt oder nicht zum Sportprofil gehörig,
+- Meldet die Vorschau Spalten als unbekannt oder nicht zum Sportprofil gehörig (je Blatt
+  eine Zeile mit den Spaltennamen, darunter die Abhilfe mit Link **Zu Schritt 1**),
   hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
   unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten** das passende Bibliotheksprofil wählen und
   **Für Veranstaltung übernehmen**; Felder lassen sich auch nach gespielten Kämpfen

@@ -343,7 +343,7 @@ class XlsxReadTest(XlsxTest):
         before = self.state()
         data = saved(book)
         errors = self.errors(data)
-        self.assertEqual(errors[0], ('Teilnehmer', 1, 'Bemerkung', 'T1', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).'))
+        self.assertEqual(errors[0], ('Teilnehmer', 1, 'Bemerkung', 'T1', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung.'))
         book['Teilnehmer']['T1'] = book['Teilnehmer']['T2'] = None
         data = saved(book)
         errors = self.errors(data)

@@ -37,8 +37,9 @@ Hinzu kommen `status`, `side_l`, `side_r`, `scores`, `control_revision`, `period
 
 ### Angaben zur Veranstaltung
 
-Manuelle Eingabe, der native JSON-Import und die Veranstaltungs-CSV verwenden dasselbe
-`event` der Veranstaltungsdatei. Name sowie Anfangs- und Enddatum bleiben Pflicht.
+Manuelle Eingabe, der native JSON-Import, die Veranstaltungs-CSV und die XLSX-Arbeitsmappe
+verwenden dasselbe `event` der Veranstaltungsdatei. Name sowie Anfangs- und Enddatum
+bleiben Pflicht.
 Die optionalen Texte `sport`, `organizer`, `location`, `logo_path` (Veranstaltung) und
 `organizer_logo_path` (Veranstalter) sind standardmäßig leer. Die Angabe der Sportart
 beschreibt die Veranstaltung. Sie ändert keine Regeln und wählt kein Sportprofil.

@@ -45,8 +45,8 @@ class RowError(ValueError):
 
 class CsvInvalid(ValueError):
     """Die Datei wird ganz abgelehnt; errors nennt Zeile, Spalte, Wert und Meldung."""
-    def __init__(self, errors):
-        super().__init__('csv_invalid')
+    def __init__(self, errors, detail='csv_invalid'):
+        super().__init__(detail)
         self.errors = errors
 
 
@@ -375,6 +375,10 @@ def event_row(state, cells, line, report):
                     raise RowError('Uhrzeit als HH:MM angeben.')
                 value = clock[:5]
             data[column] = value or default(Event, column)
+    if old and data == old.model_dump(mode='json', exclude={'sport_profile'}):
+        # Wie bei Teilnehmern und Spielen: Eine unveränderte Zeile stört auch ein laufendes Spiel nicht.
+        report['unchanged'] += 1
+        return
     if not old:
         for key in ('name', 'date_from'):
             if key not in data:
@@ -395,19 +399,33 @@ def event_row(state, cells, line, report):
         report['changed'].append(entry)
 
 
+def new_report(kind):
+    return dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
+
+
+def add_error(report, line, error, value=None):
+    if len(report['errors']) < MAX_ERRORS:
+        report['errors'].append(dict(line=line, column=error.column, value=value, message=str(error)))
+
+
 def apply(state, kind, content):
     """Prüft die Liste zeilenweise und übernimmt sie in state; Aufrufer verwerfen state bei Fehlern."""
-    report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
-
-    def fail(line, error, value=None):
-        if len(report['errors']) < MAX_ERRORS:
-            report['errors'].append(dict(line=line, column=error.column, value=value, message=str(error)))
-
+    report = new_report(kind)
     try:
         header, records = read(content)
     except RowError as error:
-        fail(error.line or 1, error)
+        add_error(report, error.line or 1, error)
         header, records = [], []
+    apply_rows(state, kind, header, records, report)
+    report['preview_token'] = hashlib.sha256(json.dumps([content, report], sort_keys=True).encode()).hexdigest()
+    return report
+
+
+def apply_rows(state, kind, header, records, report):
+    """Kopfzeile (Zeile 1) und Datenzeilen (Zeilennummer, Werte) prüfen und übernehmen; auch für XLSX."""
+    def fail(line, error, value=None):
+        add_error(report, line, error, value)
+
     known = {}
     for name, _ in field_columns(state, kind):
         if name in BASE[kind] or OFFICIAL.match(name):
@@ -498,5 +516,4 @@ def apply(state, kind, content):
             report['changed'].append(entry)
     if not report['errors'] and not seen:
         fail(1, RowError('Datei enthält keine Einträge.'))
-    report['preview_token'] = hashlib.sha256(json.dumps([content, report], sort_keys=True).encode()).hexdigest()
     return report

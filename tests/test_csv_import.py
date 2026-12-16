@@ -122,6 +122,8 @@ class CsvImportTest(unittest.TestCase):
         self.assertEqual(self.client.get('/api/v1/schedule').json()['event']['sport'], 'Boxen')
         self.request('live/start-planned', match_id='bout-01')
         self.assertTrue(self.errors('event', 'organizer\nSperre\n'))
+        # Eine unveränderte Zeile bleibt zulässig, wie bei Teilnehmern und Spielen.
+        self.assertEqual(self.preview('event', self.client.get('/api/v1/csv/event').text)['unchanged'], 1)
         self.assertEqual(self.state()['event']['organizer'], 'Team; A')
 
     def test_event_csv_rejects_bad_rows_and_stale_changes(self):

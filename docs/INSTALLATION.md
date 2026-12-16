@@ -351,7 +351,7 @@ TLS, Zertifikate und Firewall richtet der Betreiber ein.
 
 | Benutzer | Berechtigung |
 |---|---|
-| `operator` | Bestehende Veranstaltungsdetails bearbeiten, Teilnehmer- und Spielplanlisten (CSV) importieren, auswählen, exportieren und Spiele bedienen |
+| `operator` | Bestehende Veranstaltungsdetails bearbeiten, Teilnehmer- und Spielplanlisten (CSV, XLSX) importieren, auswählen, exportieren und Spiele bedienen |
 | `admin` | zusätzlich Passwörter verwalten und Veranstaltungen zurücksetzen/ersetzen |
 
 Der Installer legt beide Konten mit je einem Zufallspasswort (20 Zeichen) an und

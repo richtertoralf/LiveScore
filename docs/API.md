@@ -2486,7 +2486,8 @@ entfernten Officials entfällt mit ihm.
 Während ein Spiel vorbereitet ist oder läuft, ergeben `config/event` und
 `config/play-areas` sowie Änderungen an Teilnehmern und Referees dieses Spiels **409**.
 Andere Teilnehmer, Referees und geplante Spiele bleiben bearbeitbar. Teilnehmer und
-Spielplan lassen sich auch als [CSV-Liste](#csv-listen-für-teilnehmer-und-spielplan) einlesen.
+Spielplan lassen sich auch als [CSV-Liste](#csv-listen-für-teilnehmer-und-spielplan) oder
+[XLSX-Arbeitsmappe](#xlsx-arbeitsmappe) einlesen.
 
 `result` bei `finish` und `result` enthält `winner_id` (Teilnehmer der Paarung oder
 `null`), `method` (ID aus `sport_profile.result_methods` oder `null`), optional
@@ -2566,7 +2567,8 @@ getrennt in zwei Listen. Operatoren und Admins dürfen das. Die Endpunkte verlan
 aktiviertem Auth eine Anmeldung und bei Mutationen CSRF-Schutz, denn die Listen
 können nicht öffentliche Werte wie das Geburtsdatum enthalten. Die Bedienung im
 Browser beschreibt die [Bedienungsanleitung](OPERATOR.md#listen-importieren-csv);
-synthetische Beispiele liegen unter `examples/csv/`.
+synthetische Beispiele liegen unter `examples/csv/`. Dieselben Spalten gibt es als
+[XLSX-Arbeitsmappe](#xlsx-arbeitsmappe).
 
 | Methode / Pfad | Bedeutung |
 |---|---|
@@ -2591,7 +2593,8 @@ enthält bei `sport` die eigene Eingabe. Ein leeres Feld lässt das Sportprofil 
 - Für die aktive Veranstaltung gelten Vorschau und Übernahme wie bei den Listen.
   Die Auswahl bestimmt das Ziel. Fehlende Spalten bleiben unverändert, leere
   Zellen löschen optionale Angaben. Die Vorschau prüft auch den vorhandenen Spielplan.
-  Ein vorbereitetes oder laufendes Spiel sperrt Änderungen der Veranstaltungsdaten.
+  Ein vorbereitetes oder laufendes Spiel sperrt Änderungen der Veranstaltungsdaten;
+  eine unveränderte Zeile bleibt zulässig.
 - Spielplanfreigabe, Profil, Teilnehmer und Spiele sind keine Spalten dieser Datei.
   Sie bleiben bei einer Korrektur erhalten. Die folgenden ID-Regeln gelten nur für
   Teilnehmer und Spielplan.
@@ -2685,6 +2688,111 @@ Regeln:
 - Ist ein Spiel vorbereitet oder läuft, sind seine Teilnehmer und Officials gesperrt;
   alle anderen Einträge lassen sich importieren.
 
+## XLSX-Arbeitsmappe
+
+Veranstaltung, Teilnehmer und Spielplan lassen sich auch gemeinsam als
+Excel-Arbeitsmappe herunterladen, bearbeiten und wieder einlesen. XLSX ist ein zweites
+Format für genau die Spalten der [CSV-Listen](#csv-listen-für-teilnehmer-und-spielplan),
+Profilspalten eingeschlossen: Prüfung, Fehlermeldungen und Übernahme sind dieselben.
+Zugang wie bei CSV: Operatoren und Admins, mit Anmeldung und bei Mutationen mit
+CSRF-Schutz. Beispiele liegen unter `examples/xlsx/`: die synthetische Boxveranstaltung
+auf Deutsch, Blindenfußball aus dem Prag-Beispiel mit synthetischen Referees auf
+Tschechisch und ein synthetisches Showdown-Turnier auf Englisch.
+`.venv/bin/python -m tools.xlsx_examples` erzeugt sie neu.
+
+| Methode / Pfad | Bedeutung |
+|---|---|
+| `GET /api/v1/xlsx?language=de&blank=false` | Arbeitsmappe der aktiven Veranstaltung; `language` ist `de`, `en` oder `cs` (Standard `de`). `blank=true` lässt Teilnehmer- und Spielzeilen weg; Kopfzeilen, Auswahllisten, Veranstaltungszeile und Druckansicht bleiben |
+| `POST /api/v1/xlsx/preview` | Prüfung ohne Speichern; `event_id`, `selection_token`, `content` |
+| `POST /api/v1/xlsx` | Übernahme; zusätzlich `request_id`, `expected_revision` und `preview_token` aus der Vorschau |
+
+`content` enthält die Datei als Base64 ohne `data:`-Präfix; die Datei darf höchstens
+2 MiB groß sein. Ohne ausgewählte Veranstaltung antwortet der Download mit **409**.
+
+### Aufbau der Arbeitsmappe
+
+- Je Liste ein Blatt, benannt in der gewählten Sprache: Veranstaltung, Teilnehmer,
+  Spielplan; Event, Participants, Schedule; Událost, Účastníci, Rozpis. Zeile 1 enthält
+  lesbare Spaltentitel und ist fixiert: die Texte der Oberfläche, Profilfelder mit
+  Profiltext und Einheit, Teilnehmer 1 und 2 mit den Rollen des Profils, etwa
+  „Rote Ecke“. Ab Zeile 2 steht je Eintrag eine Zeile.
+- Das versteckte Blatt `LiveScore` ordnet jedem Spaltentitel den technischen
+  Spaltennamen zu und enthält die Auswahllisten. Der Import verwendet diese Zuordnung.
+  Stattdessen darf Zeile 1 auch die technischen Spaltennamen der CSV-Liste enthalten.
+  Blätter werden unter ihrem Namen in allen drei Sprachen und unter `event`,
+  `participants` und `matches` erkannt; andere Blätter, auch die Druckansicht, liest der
+  Import nicht.
+- Werte wie in der CSV-Vorlage: IDs, Datum (`JJJJ-MM-TT`), Uhrzeit (`HH:MM`) und Texte
+  als Textzellen, Kampf- bzw. Spielnummer und Zahlenfelder als Zahl, Auswahlwerte und
+  Funktionen mit ihrer Bezeichnung in der gewählten Sprache. Textspalten sind auch für
+  ergänzte Zeilen als Text formatiert. Freitext, der mit `=`, `+`, `-` oder `@` beginnt,
+  bleibt Text.
+- Auswahllisten: Teilnehmer 1 und 2 aus der Namensspalte des Teilnehmerblatts,
+  vorbereitet für mindestens 1000 Zeilen; Play Area, Officials, Funktionen und
+  Auswahlfelder des Profils vom versteckten Blatt. Andere Eingaben, etwa eine ID, sind
+  nach einer Warnung möglich.
+- Die Druckansicht (Druckansicht, Print view, Tisková sestava) besteht nur aus Formeln
+  über Veranstaltung, Spielplan und Teilnehmer: Nummer, Datum, Uhrzeit, Play Area (bei
+  mehreren), Turnierphase und Runde (wenn das Profil Details zeigt), je Seite Name oder
+  Platzhalter, Verein und die öffentlichen kampfbezogenen Werte, danach die öffentlichen
+  Textfelder des Spiels. Zeile n + 2 zeigt Zeile n des Spielplans. Excel und LibreOffice
+  rechnen sie bei jeder Änderung neu. Querformat, eine Seite breit, Titel- und
+  Kopfzeilen wiederholt. Vorbereitet sind die vorhandenen Spiele und 30 weitere Zeilen;
+  für mehr Spiele die letzte Zeile nach unten kopieren und den Druckbereich erweitern.
+
+### Prüfung und Übernahme der Arbeitsmappe
+
+- Die Vorschau prüft alle erkannten Blätter gemeinsam gegen eine Kopie des Stands, in
+  der Reihenfolge Veranstaltung, Teilnehmer, Spielplan. Der Spielplan sieht also neue
+  Teilnehmer und einen geänderten Zeitraum derselben Datei. Die Übernahme speichert alles
+  in einem Schritt oder nichts.
+- Leere Blätter werden übersprungen. Enthält die Datei keine Liste mit Einträgen, ist sie
+  keine lesbare Arbeitsmappe, enthält sie Makros, ein Blatt doppelt, entpackt mehr als
+  20 MiB oder mehr als 5000 Zeilen je Blatt, meldet die Vorschau einen Fehler ohne Blatt.
+- Zellwerte werden wie CSV-Text gelesen: Datumswerte als `JJJJ-MM-TT`, Uhrzeiten als
+  `HH:MM`, ganze Zahlen ohne `.0`. Eine Formel in einem Datenblatt ist ein Fehler
+  („Ungültiger Wert.“), denn ihr gespeicherter Wert fehlt je nach Programm.
+- Es gelten die Regeln der CSV-Listen: Fehlende Spalten bleiben unverändert, nichts wird
+  gelöscht, Zeilen zu vorbereiteten, laufenden oder beendeten Spielen müssen unverändert
+  sein, Teilnehmer und Officials eines laufenden Spiels sind gesperrt. Eine unverändert
+  wieder eingelesene Mappe ist deshalb auch während eines Spiels zulässig; Ergebnisse
+  bleiben erhalten.
+
+Antwort der Vorschau, hier mit einer Korrektur und einem Fehler:
+
+```json
+{
+  "sheets": [
+    {"sheet": "Veranstaltung", "kind": "event", "created": [], "changed": [], "unchanged": 1,
+     "errors": [], "warnings": []},
+    {"sheet": "Teilnehmer", "kind": "participants", "created": [],
+     "changed": [{"line": 2, "id": "alex-muster", "label": "Alex Muster",
+                  "changes": [{"column": "club", "old": "BC Musterstadt", "new": "BC Korrigiert"}]}],
+     "unchanged": 3, "errors": [], "warnings": []},
+    {"sheet": "Spielplan", "kind": "matches", "created": [], "changed": [], "unchanged": 2,
+     "errors": [{"line": 4, "column": "date", "value": "2026-12-32",
+                 "message": "Datum als JJJJ-MM-TT oder TT.MM.JJJJ angeben.",
+                 "sheet": "Spielplan", "cell": "C4"}],
+     "warnings": []}
+  ],
+  "errors": [{"line": 4, "column": "date", "value": "2026-12-32",
+              "message": "Datum als JJJJ-MM-TT oder TT.MM.JJJJ angeben.",
+              "sheet": "Spielplan", "cell": "C4"}],
+  "preview_token": "3120…"
+}
+```
+
+`sheets` enthält die Blätter mit Einträgen in der Reihenfolge Veranstaltung,
+Teilnehmer, Spielplan. Jeder Eintrag entspricht der Antwort der CSV-Vorschau und nennt
+zusätzlich unter `sheet` den Blattnamen der Datei. `line` ist die Excel-Zeile. Fehler
+nennen außerdem `sheet` und `cell`, die Zelle wie in Excel; `cell` ist `null`, wenn die
+Meldung die ganze Zeile betrifft. `errors` auf oberster Ebene fasst alle Fehler zusammen,
+zuerst solche ohne Blatt; bei ihnen sind `sheet`, `line`, `column`, `cell` und `value`
+`null`. Mit Fehlern antwortet die Übernahme mit **422**
+`{"detail": "xlsx_invalid", "errors": […]}` und speichert nichts. Ist die Vorschau
+nicht mehr aktuell, antwortet sie mit **409**; dann die Datei erneut prüfen. Dieselbe
+`request_id` wird nicht zweimal gebucht.
+
 ## Veranstaltungskatalog-API
 
 | Methode / Pfad | Bedeutung |
@@ -2769,7 +2877,7 @@ Die normale Einrichtung erfolgt über die Weboberfläche. Für Integrationen:
 Alle diese Endpunkte verlangen Admin-Rechte und bei Mutationen CSRF-Schutz.
 Operatoren dürfen ein Profil auch nicht über `config/event`, Neuanlage oder Import
 ändern. Anlegen/Importieren/Ersetzen/Zurücksetzen von Veranstaltungen ist Admin-only;
-Auswahl, Export, normale Detailpflege, CSV-Listen und Live-Bedienung bleiben für Operatoren verfügbar.
+Auswahl, Export, normale Detailpflege, CSV-Listen, XLSX-Arbeitsmappe und Live-Bedienung bleiben für Operatoren verfügbar.
 
 Bibliothek und Veranstaltung haben getrennte Revisionen. Speichern ist atomar;
 `409` verhindert das Überschreiben eines inzwischen geänderten Profils. Änderungen

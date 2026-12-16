@@ -13,6 +13,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `livescore/service.py` | Spielaktionen, Zustandsübergänge und Live-Projektion |
 | `livescore/catalog.py` | Veranstaltungen, Auswahl, Import/Export und Migration |
 | `livescore/csv_import.py` | CSV-Listen für Teilnehmer und Spielplan: Vorlage, Prüfung, Übernahme |
+| `livescore/xlsx_import.py` | XLSX-Arbeitsmappe: dieselben Listen als Blätter, Druckansicht, Prüfung über `csv_import` |
 | `livescore/profiles.py`, `static/profiles.js` | Profilbibliothek, Sprachpflege und Anzeigevokabular |
 | `livescore/storage.py` | atomare JSON-Speicherung und Prozesssperre |
 | `livescore/app.py` | HTTP-Endpunkte, WebSocket und statische Seiten |
@@ -21,6 +22,7 @@ Browser erhalten vollständige Snapshots über WebSocket.
 | `static/` | Browseroberfläche; Übersetzungen in `i18n.js` |
 | `tools/deploy.py`, Shell-Einstiege | Installation, Upgrade und Deinstallation |
 | `tools/check.sh` | Prüfbefehl: alle Unit-Tests |
+| `tools/xlsx_examples.py` | erzeugt die Beispiel-Arbeitsmappen unter `examples/xlsx/` |
 
 Die [Arbeitsregeln](../AGENTS.md) gelten für Änderungen. Fachliche Details stehen
 im [Datenmodell](DATA_MODEL.md), API-Verträge und Revisionsprüfungen in der [API](API.md).
@@ -58,6 +60,13 @@ synthetischen Boxveranstaltung ohne reale Personen; sie eignet sich auch für Pr
 Boxen und Blindenfußball ein und prüft Zeilenfehler, Wiederimport, Vorlagen, Rechte,
 die Sperre während eines laufenden Spiels und die Prag-Datei. Echte Melde- oder
 Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
+`tests/test_xlsx_import.py` prüft die Arbeitsmappe: Rundlauf für Boxen, Blindenfußball
+(Prag-Daten mit synthetischen Referees) und Showdown, leere Vorlagen in drei Sprachen,
+Zelltypen aus Tabellenprogrammen, Fehlerorte, Namenskorrektur bei unverändertem
+Spielplan, nicht gelesene Blätter, Ablehnung von Makros und übergroßen Blättern, Schutz
+laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Nach einer Änderung
+an `livescore/xlsx_import.py` erzeugt `.venv/bin/python -m tools.xlsx_examples` die
+Beispiele neu.
 
 ## Browser- und Betriebsprüfungen
 

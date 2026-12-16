@@ -14,6 +14,7 @@ from pydantic import Field, ValidationError
 from . import __version__, build
 from .config import ROOT
 from .csv_import import CsvInvalid, template as csv_template
+from . import xlsx_import
 from .catalog import Catalog, CreateEvent, SelectEvent, ImportPreview, ImportEvent, ReplaceEvent, ResetEvent, ProfileCommand, SaveProfile
 from .models import Count, ID, MatchResult, Model, SportProfile
 from .profiles import display_profile
@@ -89,6 +90,19 @@ class CsvImport(Command):
     preview_token: str = Field(pattern=r'^[0-9a-f]{64}$')
 
 
+# Arbeitsmappe als Base64 ohne data:-Präfix; höchstens 2 MiB Datei.
+XLSX_CONTENT = 4 * -(-xlsx_import.MAX_BYTES // 3)
+
+
+class XlsxPreview(EventContext):
+    content: str = Field(max_length=XLSX_CONTENT)
+
+
+class XlsxImport(Command):
+    content: str = Field(max_length=XLSX_CONTENT)
+    preview_token: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
 class Finish(MatchCommand):
     result: MatchResult | None = None
 
@@ -135,7 +149,7 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
 
     @app.exception_handler(CsvInvalid)
     async def csv_handler(request, exc):
-        return JSONResponse({"detail": "csv_invalid", "errors": exc.errors}, status_code=422)
+        return JSONResponse({"detail": str(exc), "errors": exc.errors}, status_code=422)
 
     @app.exception_handler(ValidationError)
     async def validation_handler(request, exc):
@@ -266,6 +280,25 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     @app.post("/api/v1/csv/{kind}")
     async def csv_import(kind: Literal["event", "participants", "matches"], command: CsvImport):
         return await app.state.service.apply("csv/" + kind, command)
+
+    @app.get("/api/v1/xlsx")
+    async def xlsx_download(language: Literal["de", "en", "cs"] = "de", blank: bool = False):
+        service = app.state.service
+        if service.selection.active_event_id is None:
+            return JSONResponse({"detail": "Keine Veranstaltung ausgewählt."}, status_code=409)
+        name = f'{service.selection.active_event_id}{"-blank" if blank else ""}.xlsx'
+        return Response(xlsx_import.workbook(service.state, language, blank), media_type=xlsx_import.MEDIA_TYPE,
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.post("/api/v1/xlsx/preview")
+    async def xlsx_preview(command: XlsxPreview):
+        return app.state.service.xlsx_preview(command)
+
+    @app.post("/api/v1/xlsx")
+    async def xlsx_upload(command: XlsxImport):
+        data = await app.state.service.apply("xlsx", command)
+        # Wie in der Vorschau; hängt nur von der Datei ab und gilt daher auch für eine wiederholte request_id.
+        return dict(data, ignored_sheets=xlsx_import.ignored_sheets(command.content))
 
     @app.post("/api/v1/config/matches/remove")
     async def remove_match(command: MatchCommand):

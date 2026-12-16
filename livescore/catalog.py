@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, TypeAdapter
 
-from . import csv_import, storage
+from . import csv_import, storage, xlsx_import
 from .models import Count, Event, ID, Model, SportProfile, State, bout_total_mismatch
 from .profiles import provision_profiles, ProfileEntry, ProfileLibrary, save_library
 from .service import Conflict, Service, current_match, persist
@@ -214,7 +214,19 @@ class Catalog(Service):
         self.check_context(command)
         return csv_import.apply(self.state.model_copy(deep=True), kind, command.content)
 
+    def xlsx_preview(self, command):
+        """Prüft alle Blätter einer Arbeitsmappe gegen eine Kopie des aktuellen Stands; speichert nichts."""
+        self.check_context(command)
+        return xlsx_import.apply(self.state.model_copy(deep=True), command.content)
+
     def mutate(self, state, operation, command):
+        if operation == 'xlsx':
+            report = xlsx_import.apply(state, command.content)
+            if report['errors']:
+                raise csv_import.CsvInvalid(report['errors'], 'xlsx_invalid')
+            if report['preview_token'] != command.preview_token:
+                raise Conflict('Import-Vorschau ist nicht mehr gültig. Datei erneut prüfen.')
+            return {'type': 'xlsx_imported'}
         if not operation.startswith('csv/'):
             return super().mutate(state, operation, command)
         report = csv_import.apply(state, operation.removeprefix('csv/'), command.content)

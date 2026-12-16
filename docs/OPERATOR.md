@@ -68,10 +68,13 @@ zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
 
 ## Veranstaltungsangaben übernehmen und korrigieren
 
-Als Admin unter **Veranstaltungen → Neue Veranstaltung** die Angaben eingeben
-oder mit **Aus CSV vorfüllen** eine [CSV mit einer Datenzeile](../examples/csv/veranstaltung.csv)
-laden. Die Vorschau steht direkt im Formular. Prüfen, **Veranstaltung anlegen**
-und **Auswählen**. Eine native JSON-Datei mit Teilnehmern, Spielplan und Sportprofil
+Als Admin unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
+wählen. Es bestimmt Abschnitte, Zähler und Profilfelder und damit auch die Spalten
+der Arbeitsmappe; die Veranstaltung erhält eine Kopie aus der Bibliothek. Dann die
+Angaben eingeben oder mit **Aus CSV vorfüllen** eine
+[CSV mit einer Datenzeile](../examples/csv/veranstaltung.csv) laden. Die Vorschau
+steht direkt im Formular. Prüfen, **Veranstaltung anlegen** und **Auswählen**.
+Name und Datum genügen, wenn danach eine Arbeitsmappe die übrigen Angaben bringt. Eine native JSON-Datei mit Teilnehmern, Spielplan und Sportprofil
 lässt sich wie bisher über **JSON importieren** übernehmen.
 
 Nach jedem Import zeigt **Konfiguration / Import → Veranstaltung** die Angaben.
@@ -93,7 +96,9 @@ Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
 
 **Mit der Excel-Arbeitsmappe** (empfohlen):
 
-1. Veranstaltung auswählen; Sportprofil, Play Areas und Referees sind eingerichtet.
+1. Veranstaltung auswählen. Sie braucht nur ihr Sportprofil: Veranstaltungsangaben,
+   Teilnehmer und Spielplan kommen aus der Mappe, ebenso Play Areas und Officials,
+   die der Spielplan beim Namen nennt.
 2. Unter **Konfiguration → Import und Export** die **Arbeitsmappe mit aktuellem
    Stand** herunterladen, für eine neue Veranstaltung die **Leere Arbeitsmappe**.
    Sie erscheint in der gewählten Sprache und hat je ein Blatt für Veranstaltung,
@@ -105,8 +110,10 @@ Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
    stehen. Das Blatt **Druckansicht** zeigt den Spielplan mit Namen und Vereinen
    druckfertig im Querformat und rechnet bei jeder Änderung neu.
 4. Unter **Arbeitsmappe einlesen** die Datei auswählen. Die Vorschau zeigt je Blatt
-   neue, geänderte und unveränderte Einträge. Bei Fehlern nennt sie Blatt und Zelle
-   wie in Excel und übernimmt nichts. Blätter, die der Import nicht liest, etwa ein
+   neue, geänderte und unveränderte Einträge. Play Areas und Officials, die der
+   Import neu anlegen würde, stehen gesondert und hervorgehoben darüber; ein
+   Tippfehler wie „Rng 1“ fällt so vor dem Speichern auf. Bei Fehlern nennt sie Blatt
+   und Zelle wie in Excel und übernimmt nichts. Blätter, die der Import nicht liest, etwa ein
    umbenanntes Datenblatt oder eigene Notizen, nennt sie gesondert.
 5. **Import übernehmen** speichert alle Blätter auf einmal oder nichts;
    **Verwerfen** speichert nichts.
@@ -139,6 +146,15 @@ Was für beide gilt:
 - Ein erneuter Import überschreibt geänderte Werte, auch Korrekturen im Browser. Die
   Vorschau listet sie vorher auf. Am sichersten ist es, vor dem Bearbeiten die aktuelle
   Vorlage herunterzuladen.
+- Im Spielplan trifft ein Name eine vorhandene Play Area bzw. einen vorhandenen
+  Referee, unabhängig von Groß- und Kleinschreibung; ein neuer Name legt den Eintrag
+  an. Umbenennen geht danach im Browser.
+- Meldet die Vorschau eine Spalte als unbekannt oder nicht zum Sportprofil gehörig,
+  hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
+  unter **Konfiguration → Sportprofil** das passende Bibliotheksprofil wählen und
+  **Für Veranstaltung übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
+  ergänzen. Ein Upgrade ergänzt neue Standardfelder in der Bibliothek, nicht in
+  bestehenden Veranstaltungen.
 - Begonnene und beendete Spiele, Scores und Ergebnisse ändert ein Import nicht.
   Während ein Spiel läuft, bleiben seine Teilnehmer und Officials gesperrt.
 - Alle importierten Werte lassen sich danach im Browser korrigieren; Paarungen lassen

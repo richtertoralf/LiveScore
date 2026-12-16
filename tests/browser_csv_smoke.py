@@ -1,4 +1,5 @@
-"""CSV-Listen (#33) und Arbeitsmappe (#65) als Operator im Browser: Vorschau, Fehler, Wiederimport und laufender Kampf."""
+"""CSV-Listen (#33) und Arbeitsmappe (#65) im Browser: neue Veranstaltung allein aus der Mappe einrichten (Admin),
+Vorschau, Fehler, Wiederimport und laufender Kampf (Operator)."""
 import argparse
 import asyncio
 import json
@@ -19,6 +20,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from livescore.auth import hash_password  # noqa: E402
+from livescore.models import State  # noqa: E402
+from livescore import xlsx_import  # noqa: E402
 ARTIFACTS = ROOT / '.test-artifacts'
 EXAMPLES = ROOT / 'examples/csv'
 
@@ -33,7 +36,7 @@ async def run(executable):
         (directory / 'server.yml').write_text(
             f'bind_host: 127.0.0.1\nport: {port}\ndata_dir: data\nauth:\n  enabled: true\n  file: auth.yml\n')
         (directory / 'auth.yml').write_text(yaml.safe_dump(dict(users={
-            name: dict(role=name, password_hash=hash_password(name), default_password=True) for name in ('admin', 'operator')})))
+            name: dict(role=name, password_hash=hash_password(name), default_password=False) for name in ('admin', 'operator')})))
         # Synthetische Boxveranstaltung mit Profil, Ring und Officials, aber ohne Teilnehmer und Kämpfe.
         event = json.loads((ROOT / 'examples/boxen-beispiel-2026.json').read_text(encoding='utf-8'))
         event.update(participants=[], matches=[], events=[], active_match_id=None)
@@ -44,6 +47,9 @@ async def run(executable):
         (files / 'fehler.csv').write_text('id;date;time;play_area;participant_1;participant_2\n'
                                           'b1;19.12.2026;18:15;Ring;alex-muster;ben-beispiel\n'
                                           'b2;19.12.2026;18:45;Ring;dana-test;niemand\n', encoding='utf-8')
+        # Arbeitsmappe einer vollständig eingerichteten Veranstaltung, wie sie „Arbeitsmappe mit aktuellem Stand“ liefert.
+        example = State.model_validate_json((ROOT / 'examples/boxen-beispiel-2026.json').read_text(encoding='utf-8'))
+        (files / 'vollstaendig.xlsx').write_bytes(xlsx_import.workbook(example, 'en'))
         (files / 'latin1.csv').write_bytes('id;name\nx;Müller\n'.encode('latin-1'))
         (files / 'teilnehmer.csv').write_text((EXAMPLES / 'boxen-teilnehmer.csv').read_text(encoding='utf-8')
                                               .replace('TJ Vzor', 'TJ Nový'), encoding='utf-8')
@@ -83,6 +89,62 @@ async def run(executable):
                     async def upload(kind, name, summary):
                         await phone.locator(f'#csv-{kind}').set_input_files(files / name)
                         await expect(phone.locator('#csv-preview')).to_contain_text(summary)
+
+                    # Admin: neue Veranstaltung mit Sportprofil anlegen und allein aus der Arbeitsmappe einrichten.
+                    admin = await (await browser.new_context(viewport={'width': 900, 'height': 900}, accept_downloads=True)).new_page()
+                    admin.on('pageerror', lambda error: errors.append(str(error)))
+                    await admin.goto(url + '/login')
+                    await admin.locator('#username').fill('admin'); await admin.locator('#password').fill('admin')
+                    await admin.locator('#login-form button').click()
+                    await expect(admin).to_have_url(url + '/')
+                    await admin.goto(url + '/events')
+                    await admin.locator('#new-event summary').click()
+                    await expect(admin.locator('#new-profile option')).to_contain_text(['Boxing'])
+                    await admin.locator('#new-name').fill('Neue Mappe')
+                    await admin.locator('#new-from').fill('2026-12-19'); await admin.locator('#new-to').fill('2026-12-19')
+                    await admin.locator('#create-event button[type=submit]').click()
+                    assert not await admin.locator('#catalog-list [data-id=neue-mappe-2026]').count(), 'ohne Sportprofil angelegt'
+                    await admin.locator('#new-profile').select_option(label='Boxing')
+                    await admin.locator('#create-event button[type=submit]').click()
+                    await click(admin, '[data-action=select-event][data-id=neue-mappe-2026]')
+                    await admin.goto(url + '/config')
+                    await expect(admin.locator('#active-event-name')).to_have_text('Neue Mappe')
+                    await admin.locator('.section-nav a[href="#csv-import"]').click()
+                    await admin.locator('#xlsx-file').set_input_files(files / 'vollstaendig.xlsx')
+                    preview = admin.locator('#csv-preview')
+                    await expect(preview.locator('h4')).to_have_text(['Event', 'Participants', 'Schedule'])
+                    for text in ('0 new · 1 changed · 0 unchanged', '4 new · 0 changed · 0 unchanged', '3 new · 0 changed · 0 unchanged',
+                                 'New play areas: „Ring“', 'New officials: „Chris Probe“, „Fritzi Vorlage“'):
+                        await expect(preview).to_contain_text(text)
+                    await admin.locator('#csv-import').screenshot(path=ARTIFACTS / 'browser-xlsx-new-event.png')
+                    await click(admin, '[data-action=csv-confirm]')
+                    await expect(admin.locator('#message')).to_contain_text('Import applied. 7 new · 1 changed')
+                    created = await (await admin.request.get(url + '/api/v1/tournament')).json()
+                    assert (created['active_event_id'], created['event']['name'], created['event']['sport_profile']['sport']) == (
+                        'neue-mappe-2026', 'Box-Beispielveranstaltung 2026', 'boxing'), created['event']
+                    assert [a['label'] for a in created['play_areas']] == ['Ring'], created['play_areas']
+                    assert (len(created['participants']), len(created['matches'])) == (4, 3), created
+                    # Korrektur in der Mappe mit aktuellem Stand: erneut einlesen ändert genau diesen Wert.
+                    async with admin.expect_download() as info:
+                        await admin.locator('#xlsx-current').click()
+                    await (await info.value).save_as(files / 'neu-export.xlsx')
+                    book = openpyxl.load_workbook(files / 'neu-export.xlsx')
+                    title = lambda sheet, text: next(c.column for c in sheet[1] if c.value == text)
+                    plan = book['Schedule']
+                    plan.cell(2, title(plan, 'Official weight (kg) · Red corner')).value = 63.1
+                    book.save(files / 'neu-korrektur.xlsx')
+                    await admin.locator('#xlsx-file').set_input_files(files / 'neu-korrektur.xlsx')
+                    await expect(preview).to_contain_text('0 new · 1 changed · 2 unchanged')
+                    await click(admin, '[data-action=csv-confirm]')
+                    await expect(admin.locator('#message')).to_contain_text('Import applied. 0 new · 1 changed')
+                    first = next(m for m in (await (await admin.request.get(url + '/api/v1/tournament')).json())['matches'] if m['id'] == 'bout-01')
+                    assert first['participant_fields'][first['participant_1']]['weigh_in'] == 63.1, first
+                    # Die Bedienung zeigt die eingerichtete Veranstaltung; danach zurück zur Testveranstaltung der Operatoren.
+                    await admin.goto(url + '/')
+                    await expect(admin.locator('[data-action=select][data-id=bout-01]')).to_be_visible()
+                    await admin.goto(url + '/events')
+                    await click(admin, '[data-action=select-event][data-id=box]')
+                    await expect(admin.locator('[data-action=select-event][data-id=box]')).to_be_disabled()
 
                     # Operator ohne Admin-Anmeldung: Zugang über die Kopfzeile der Bedienung.
                     await login(phone); await login(desk)
@@ -184,7 +246,9 @@ async def run(executable):
                     await click(phone, '[data-csv-discard]')
                     assert not errors, errors
                     await browser.close()
-                    print('PASS: operator without admin login opened configuration from the live header, downloaded the '
+                    print('PASS: admin created an event with the boxing profile and set it up from one workbook (event details, '
+                          'participants, schedule, new play area and officials), corrected and re-imported it; '
+                          'operator without admin login opened configuration from the live header, downloaded the '
                           'template, imported participants and schedule after preview, saw line errors and a non-UTF-8 hint, '
                           'and changed other entries and re-imported the schedule while bout 1 was live on a 390 px screen; '
                           'downloaded, edited and re-imported the workbook during the bout and saw a formula error with sheet and cell.')

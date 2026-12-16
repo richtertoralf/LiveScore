@@ -130,6 +130,36 @@ class XlsxRoundTripTest(XlsxTest):
                 self.assertEqual([(s['unchanged'], s['created'], s['changed']) for s in again['sheets']],
                                  [(1, [], []), (len(original['participants']), [], []), (len(original['matches']), [], [])])
 
+    def test_workbook_sets_up_event_that_has_only_its_sport_profile(self):
+        """Ablauf ab „Neue Veranstaltung“: Profil gewählt, sonst leer; die Arbeitsmappe bringt Angaben, Play Areas, Listen."""
+        for build, language in ((boxing, 'de'), (blind_football, 'cs'), (showdown, 'en')):
+            with self.subTest(build.__name__):
+                self.start(build())
+                original, exported = self.state(), self.download(language)
+                self.start(dict(event=dict(name='Neu', date_from='2030-01-01', date_to='2030-01-01',
+                                           sport_profile=original['event']['sport_profile'])))
+                report, state = self.load(exported)
+                areas = {a['id']: a['label'] for a in original['play_areas']}
+                used = sorted({areas[m['play_area_id']] for m in original['matches']})
+                self.assertEqual([(s['kind'], len(s['created']), len(s['changed']), s.get('play_areas')) for s in report['sheets']],
+                                 [('event', 0, 1, None), ('participants', len(original['participants']), 0, None),
+                                  ('matches', len(original['matches']), 0, used)])
+                self.assertEqual(sorted(a['label'] for a in state['play_areas']), used)
+                # Gleich bis auf die IDs neu angelegter Play Areas und Officials, die aus dem Namen entstehen.
+                def named(source, matches):
+                    places = {a['id']: a['label'] for a in source['play_areas']}
+                    people = {r['id']: r['name'] for r in source['referees']}
+                    return [dict(m, play_area_id=places[m['play_area_id']], officials=[people[r] for r in m['officials']],
+                                 official_roles={people[r]: role for r, role in m['official_roles'].items()}) for m in matches]
+                event, participants, matches = comparable(state)
+                expected_event, expected_participants, expected_matches = comparable(original)
+                self.assertEqual((event, participants), (expected_event, expected_participants))
+                self.assertEqual(named(state, matches), named(original, expected_matches))
+                self.assertEqual(report['sheets'][2]['referees'],
+                                 sorted({r['name'] for r in original['referees'] for m in original['matches']
+                                         if r['id'] in m['officials']}, key=[r['name'] for r in original['referees']].index))
+                self.assertEqual(self.preview(exported)['sheets'][2]['unchanged'], len(original['matches']))
+
     def test_stale_preview_and_retry(self):
         self.start(emptied(boxing()))
         data = xlsx_import.workbook(boxing())
@@ -313,7 +343,7 @@ class XlsxReadTest(XlsxTest):
         before = self.state()
         data = saved(book)
         errors = self.errors(data)
-        self.assertEqual(errors[0], ('Teilnehmer', 1, 'Bemerkung', 'T1', 'Unbekannte Spalte.'))
+        self.assertEqual(errors[0], ('Teilnehmer', 1, 'Bemerkung', 'T1', 'Spalte ist unbekannt oder gehört nicht zum Sportprofil der Veranstaltung (Konfiguration → Sportprofil).'))
         book['Teilnehmer']['T1'] = book['Teilnehmer']['T2'] = None
         data = saved(book)
         errors = self.errors(data)

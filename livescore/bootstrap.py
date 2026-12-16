@@ -116,8 +116,9 @@ def main():
             with ExitStack() as stack:
                 for path in (config.data_dir / 'active-event.json', config.data_file or config.data_dir / 'tournament.json'):
                     lease = FileLease(path); lease.acquire(); stack.callback(lease.release)
-                provision_profiles(config.data_dir / 'sport-profiles.json')
-            print('Standardprofile bereitgestellt.')
+                added = []
+                provision_profiles(config.data_dir / 'sport-profiles.json', added)
+            print('Standardprofile bereitgestellt.' + (' Neue Standardfelder: ' + ', '.join(added) + '.' if added else ''))
         elif args.seed:
             print('Prag vorbereitet.' if seed_if_empty(args.config, args.seed) else 'Vorhandene Daten unverändert.')
         else:

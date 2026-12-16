@@ -36,7 +36,7 @@ class ProvisionTest(unittest.TestCase):
             path=Path(directory)/'sport-profiles.json'
             library=provision_profiles(path)
             self.assertEqual(len(library.profiles),7)
-            self.assertEqual(len(set(library.bundled_profiles)),7)
+            self.assertEqual(len({p for p in library.bundled_profiles if '--' not in p}),7)
             original=path.read_bytes()
             provision_profiles(path)
             self.assertEqual(path.read_bytes(),original)
@@ -53,6 +53,31 @@ class ProvisionTest(unittest.TestCase):
             upgraded=provision_profiles(path)
             self.assertEqual(upgraded.profiles[0].profile.periods,4)
             self.assertEqual(len(upgraded.profiles),7)
+
+    def test_installed_standard_profile_gets_new_standard_fields_once(self):
+        """Bibliothek vom 12.12.: Boxprofil ohne die Felder vom 15.12.; das Upgrade ergänzt sie, nichts sonst."""
+        new = ('birth_year', 'total_bouts', 'wins', 'losses', 'draws', 'gender_category', 'planned_weight', 'time_status')
+        with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:
+            path=Path(directory)/'sport-profiles.json'
+            old=ProfileLibrary(profiles=standard_profiles(), bundled_profiles=[p.id for p in standard_profiles()])
+            boxing=next(p for p in old.profiles if p.id == 'standard-boxing').profile
+            boxing.fields=[f for f in boxing.fields if f.id not in new]
+            boxing.fields[0].translations['de'].label='Vorname (eigene Bezeichnung)'
+            save_library(path,old)
+            added=[]
+            upgraded=next(p for p in provision_profiles(path, added).profiles if p.id == 'standard-boxing').profile
+            self.assertEqual(added, [f'standard-boxing: {f}' for f in new])
+            expected=next(p for p in standard_profiles() if p.id == 'standard-boxing').profile
+            self.assertEqual([f.id for f in upgraded.fields], [f.id for f in expected.fields])
+            self.assertEqual(upgraded.fields[0].translations['de'].label, 'Vorname (eigene Bezeichnung)')
+            # Ein danach entferntes Standardfeld bleibt entfernt; ein zweiter Lauf ändert nichts.
+            library=ProfileLibrary.model_validate_json(path.read_text(encoding='utf-8'))
+            entry=next(p for p in library.profiles if p.id == 'standard-boxing')
+            entry.profile.fields=[f for f in entry.profile.fields if f.id != 'reach']
+            save_library(path,library)
+            edited=path.read_bytes()
+            provision_profiles(path)
+            self.assertEqual(path.read_bytes(),edited)
 
     def test_atomic_failures_and_invalid_library_preserve_existing_bytes(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:

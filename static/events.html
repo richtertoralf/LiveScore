@@ -25,6 +25,8 @@
       <label for="new-csv" data-i18n="Aus CSV vorfüllen">Fill from CSV</label>
       <input id="new-csv" type="file" accept=".csv,text/csv">
       <form id="create-event">
+        <label for="new-profile"><span data-i18n="Sportprofil">Sport profile</span></label>
+        <select id="new-profile" name="sport_profile" required><option value="" data-i18n="Sportprofil wählen">Choose a sport profile</option></select>
         <label for="new-name"><span data-i18n="Name">Name</span></label><input id="new-name" name="name" required maxlength="200">
         <div class="form-grid">
           <div><label for="new-from"><span data-i18n="Datum von">Start date</span></label><input id="new-from" name="date_from" type="date" required></div>

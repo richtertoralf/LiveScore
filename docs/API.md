@@ -2605,8 +2605,9 @@ enthält bei `sport` die eigene Eingabe. Ein leeres Feld lässt das Sportprofil 
   gilt das in der Kopfzeile häufigere Zeichen. Werte mit Trennzeichen,
   Anführungszeichen oder Zeilenumbruch stehen in doppelten Anführungszeichen.
 - Die erste Zeile enthält die Spaltennamen aus den Tabellen unten; die Reihenfolge ist
-  beliebig. Unbekannte oder doppelte Spalten lehnen die Datei ab. Ganz leere Zeilen
-  werden übersprungen.
+  beliebig. Unbekannte oder doppelte Spalten lehnen die Datei ab; Profilspalten
+  gehören zum Sportprofil der Veranstaltung, die Meldung verweist darauf. Ganz leere
+  Zeilen werden übersprungen.
 - `id` ist Pflicht: Buchstaben, Ziffern, `-` und `_`, höchstens 80 Zeichen, am
   Anfang ein Buchstabe oder eine Ziffer. Eine vorhandene ID aktualisiert den Eintrag,
   eine neue legt ihn an. Ein Import löscht nichts.
@@ -2615,7 +2616,10 @@ enthält bei `sport` die eigene Eingabe. Ein leeres Feld lässt das Sportprofil 
 - Datum als `JJJJ-MM-TT` oder `TT.MM.JJJJ`, Uhrzeit als `HH:MM`, Zahlen mit Punkt
   oder Komma, etwa `74,5`.
 - Verweise auf Play Area, Teilnehmer und Officials enthalten die ID oder einen
-  eindeutigen Namen; Groß- und Kleinschreibung zählen dabei nicht. Auswahlwerte und
+  eindeutigen Namen; Groß- und Kleinschreibung zählen dabei nicht. Ein unbekannter
+  Name für Play Area oder Official legt den Eintrag an. Seine ID entsteht aus dem
+  Namen: Kleinbuchstaben und Ziffern, Umlaute ohne Zeichen, sonst `-`, bei
+  Gleichheit mit Zähler, etwa `Ring Süd` → `ring-sud`. Auswahlwerte und
   Funktionen enthalten die ID oder eine Bezeichnung in DE, EN oder CS.
 - Die Vorlage schreibt Namen, wo sie eindeutig sind, sonst IDs; Auswahlwerte und
   Funktionen als ID, Zahlen mit Dezimalkomma.
@@ -2639,11 +2643,11 @@ Spielplan:
 | `id` | Pflicht |
 | `order` | optional, Kampf- bzw. Spielnummer ab 1 |
 | `date`, `time` | Pflicht für neue Spiele; das Datum liegt im Veranstaltungszeitraum |
-| `play_area` | Pflicht für neue Spiele; vorhandene Play Area |
+| `play_area` | Pflicht für neue Spiele; Play Area, ein neuer Name legt sie an |
 | `stage`, `stage_label`, `round`, `round_label` | optional, wie im Spiel-Editor |
 | `participant_1`, `participant_2` | optional, vorhandene Teilnehmer; leer bedeutet offen |
 | `placeholder_1`, `placeholder_2` | optional, Text für eine offene Paarung |
-| `official_1`, `official_2`, … | optional, vorhandene Referees. Sind diese Spalten vorhanden, beschreiben sie die Besetzung vollständig |
+| `official_1`, `official_2`, … | optional, Referees; ein neuer Name legt den Referee an. Sind diese Spalten vorhanden, beschreiben sie die Besetzung vollständig |
 | `official_role_1`, `official_role_2`, … | optional, Funktion aus dem Profil, etwa `referee`, `judge` oder `Ringrichter`; nur zusammen mit `official_N`. Fehlt die Spalte, bleibt die bisherige Funktion |
 | Feld-ID | Spielfelder des Sportprofils, etwa `weight_category` |
 | Feld-ID mit `_1` oder `_2` | kampfbezogene Werte von Teilnehmer 1 bzw. 2, etwa `weigh_in_1`; nur bei gesetztem Teilnehmer |
@@ -2666,6 +2670,8 @@ betroffenen Spalten, altem und neuem Wert:
 }
 ```
 
+Beim Spielplan nennen `play_areas` und `referees` die Namen der Play Areas und
+Referees, die die Übernahme neu anlegt, sonst leere Listen.
 `warnings` enthält bei einer abweichenden Kampfanzahl `line`, `id` und `message`.
 Solche Hinweise verhindern die Übernahme nicht.
 `errors` enthält höchstens 100 Einträge mit `line`, `column`, `value` und `message`;
@@ -2730,8 +2736,8 @@ Tschechisch und ein synthetisches Showdown-Turnier auf Englisch.
   bleibt Text.
 - Auswahllisten: Teilnehmer 1 und 2 aus der Namensspalte des Teilnehmerblatts,
   vorbereitet für mindestens 1000 Zeilen; Play Area, Officials, Funktionen und
-  Auswahlfelder des Profils vom versteckten Blatt. Andere Eingaben, etwa eine ID, sind
-  nach einer Warnung möglich.
+  Auswahlfelder des Profils vom versteckten Blatt. Andere Eingaben, etwa eine ID oder
+  eine neue Play Area, sind nach einer Warnung möglich.
 - Die Druckansicht (Druckansicht, Print view, Tisková sestava) besteht nur aus Formeln
   über Veranstaltung, Spielplan und Teilnehmer: Nummer, Datum, Uhrzeit, Play Area (bei
   mehreren), Turnierphase und Runde (wenn das Profil Details zeigt), je Seite Name oder
@@ -2817,7 +2823,7 @@ nicht mehr aktuell, antwortet sie mit **409**; dann die Datei erneut prüfen. Di
 |---|---|
 | `GET /api/v1/event-catalog` | `items` mit IDs, Veranstaltungsdaten, Anzahlen und `reset_available`; aktive ID und Auswahlkennung |
 | `GET /api/v1/event-catalog/active` | `active_event_id` und `selection_token` |
-| `POST /api/v1/event-catalog/create` | neue Veranstaltung; `event` mit Veranstaltungsdaten |
+| `POST /api/v1/event-catalog/create` | neue Veranstaltung; `event` mit Veranstaltungsdaten. Die Oberfläche verlangt ein Bibliotheksprofil und sendet dessen Kopie als `event.sport_profile`; ohne Profil angelegte Veranstaltungen bleiben zulässig |
 | `POST /api/v1/event-catalog/select` | auswählen; Ziel-`event_id` und bisheriger `selection_token` |
 | `POST /api/v1/event-catalog/import/preview` | `json_text` und optionale `event_id`; vollständig validierte Vorschau, `collision`, `preview_token`, `bout_record_warnings` (Teilnehmer mit abweichender Kampfanzahl) |
 | `POST /api/v1/event-catalog/import` | bestätigter Import mit `json_text`, Vorschau-`event_id`, `preview_token`, `as_new` (Default false) |

@@ -105,6 +105,7 @@ async def run(executable):
 
                 # Event A manually; event B through a real file input and preview.
                 await page_a.locator('#new-event summary').click()
+                await page_a.locator('#new-profile').select_option(label='Fußball')
                 for key,value in dict(name='Browser Cup',date_from='2026-10-03',date_to='2026-10-04',location='Prag',score_label='Punkte').items():
                     await page_a.locator(f'#create-event [name="{key}"]').fill(value)
                 await page_a.locator('#create-event button[type=submit]').click()

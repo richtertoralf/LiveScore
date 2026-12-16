@@ -119,7 +119,11 @@ Ausfall und die getrennte Kommentatorenansicht. Danach prüft der Test mit einem
 Turnier ohne Sportprofil, dass Formular, CSV und JSON dieselben Veranstaltungsangaben
 liefern und Korrekturen über Formular und CSV beide Leseantworten erreichen.
 
-`browser_csv_smoke.py` meldet zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
+`browser_csv_smoke.py` legt zuerst als Admin eine Veranstaltung an, die ohne gewähltes
+Sportprofil nicht entsteht, wählt das Boxprofil und richtet sie allein aus einer
+Arbeitsmappe ein: Veranstaltungsangaben, Teilnehmer, Spielplan sowie neue Play Area und
+Officials, die die Vorschau hervorhebt. Danach liest er eine korrigierte Mappe mit
+aktuellem Stand wieder ein. Anschließend meldet er zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
 breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,
 importiert Teilnehmer und Kampfplan nach der Vorschau und sieht Zeilenfehler und den
 Hinweis auf eine Datei ohne UTF-8. Während der zweite Operator Kampf 1 bedient, korrigiert er

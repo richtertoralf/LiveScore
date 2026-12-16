@@ -92,7 +92,9 @@ async def run(executable):
                         async def state(): return await (await a.request.get(url+'/api/v1/tournament')).json()
                         async def live(): return await (await a.request.get(url+'/api/v1/live')).json()
                         async def confirm_reset(page):
-                            await click(page, 'reset-dialog'); await expect(page.locator('#reset-confirm')).to_be_enabled()
+                            # In BEREIT ist nichts erfasst: Bestätigen ohne Phrase (#73).
+                            await click(page, 'reset-dialog'); await expect(page.locator('#reset-phrase')).to_be_hidden()
+                            await expect(page.locator('#reset-confirm')).to_be_enabled()
                             await page.locator('#reset-confirm').click()
                             await expect(page.locator('#pair-1')).to_be_visible()
                         for sport in ('boxing', 'showdown', 'none'):
@@ -132,6 +134,9 @@ async def run(executable):
                                 assert (await live())['status'] == 'live' and (await live())['left']['score'] == 2
                             await click(a, 'reset-dialog')
                             await a.screenshot(path=str(ARTIFACTS/f'reset-{sport}-{lang}.png'), full_page=True)
+                            # Mit erfassten Werten erst nach der Phrase; Kleinschreibung genügt (#73).
+                            await expect(a.locator('#reset-confirm')).to_be_disabled()
+                            await a.locator('#reset-phrase').fill('reset')
                             await expect(a.locator('#reset-confirm')).to_be_enabled(); await a.locator('#reset-confirm').click()
                             await expect(a.locator('#pair-1')).to_be_visible()
                             for page in (a,b):

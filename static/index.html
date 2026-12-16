@@ -24,34 +24,49 @@
     <p id="message" role="alert"></p>
     <section id="live" aria-label="Match controls" data-i18n-aria="Spielbedienung"><p><span data-i18n="Spielstand wird geladen …">Loading match state…</span></p></section>
   </main>
-  <dialog id="finish-dialog">
+  <!-- Zweiter Schritt (#73): Die Bedienung zeigt diese Flächen deckungsgleich über der Spielkachel, nicht als Fenster. -->
+  <dialog id="finish-dialog" class="confirm">
     <h2 id="finish-title"><span data-i18n="Spiel beenden?">Finish match?</span></h2>
     <p id="final-result"></p>
+    <p id="finish-effect" class="effect"><span data-i18n="Wirkt sofort: Live-Ausgabe und Kommentatorenansicht zeigen das Spiel als beendet. „Spiel wieder öffnen“ nimmt das zurück.">Takes effect immediately: live output and commentator view show the match as finished. “Reopen match” reverses this.</span></p>
     <form id="result-form" class="result-form"></form>
-    <button id="finish-cancel"><span data-i18n="Zurück">Back</span></button>
-    <button id="finish-confirm" class="danger"><span data-i18n="Ergebnis bestätigen">Confirm result</span></button>
+    <div class="confirm-buttons">
+      <button id="finish-cancel"><span data-i18n="Zurück">Back</span></button>
+      <button id="finish-confirm" class="danger"><span data-i18n="Ergebnis bestätigen">Confirm result</span></button>
+    </div>
   </dialog>
-  <dialog id="reopen-dialog">
+  <dialog id="reopen-dialog" class="confirm">
     <h2><span data-i18n="Spiel wieder öffnen?">Reopen match?</span></h2>
     <p id="reopen-result"></p>
     <p><span data-i18n="Die erfassten Werte, Seiten und der Abschnitt bleiben erhalten.">Recorded values, sides and period are preserved.</span></p>
-    <button id="reopen-cancel"><span data-i18n="Zurück">Back</span></button>
-    <button id="reopen-confirm" class="primary"><span data-i18n="Spiel wieder öffnen">Reopen match</span></button>
+    <p id="reopen-result-note"><span data-i18n="Das bestätigte Ergebnis wird verworfen und beim erneuten Beenden neu erfasst.">The confirmed result is discarded and recorded again when the match is finished again.</span></p>
+    <div class="confirm-buttons">
+      <button id="reopen-cancel"><span data-i18n="Zurück">Back</span></button>
+      <button id="reopen-confirm" class="primary"><span data-i18n="Spiel wieder öffnen">Reopen match</span></button>
+    </div>
   </dialog>
-  <dialog id="period-dialog">
+  <dialog id="period-dialog" class="confirm">
     <h2 id="period-question"></h2>
     <p><span data-i18n="Der nächste Abschnitt beginnt gemäß Sportprofil. Bisherige Werte und die Seitenzuordnung bleiben erhalten.">The next period starts according to the sport profile. Previous values and side assignments are preserved.</span></p>
-    <button id="period-cancel"><span data-i18n="Zurück">Back</span></button>
-    <button id="period-confirm" class="primary"><span data-i18n="Abschnitt starten">Start period</span></button>
+    <div class="confirm-buttons">
+      <button id="period-cancel"><span data-i18n="Zurück">Back</span></button>
+      <button id="period-confirm" class="primary"><span data-i18n="Abschnitt starten">Start period</span></button>
+    </div>
   </dialog>
-  <dialog id="reset-dialog">
+  <dialog id="reset-dialog" class="confirm">
     <h2><span data-i18n="Dieses Spiel zurücksetzen?">Reset this match?</span></h2>
     <p id="reset-match"></p>
     <p id="reset-result"></p>
     <p><span data-i18n="Alle erfassten Werte und der Abschnitt dieses Spiels werden zurückgesetzt. Danach die Paarung prüfen oder korrigieren und das Spiel neu starten. Andere Spiele bleiben unverändert.">All recorded values and the period of this match will be reset. Then check or correct the pairing and start the match again. Other matches remain unchanged.</span></p>
     <p><span data-i18n="Dieser Schritt kann nicht mit UNDO rückgängig gemacht werden.">This step cannot be reversed with UNDO.</span></p>
-    <button id="reset-cancel"><span data-i18n="Zurück">Back</span></button>
-    <button id="reset-confirm" class="danger"><span data-i18n="Spiel zurücksetzen">Reset match</span></button>
+    <div id="reset-phrase-row">
+      <label for="reset-phrase"><span data-i18n="Zur Bestätigung RESET eingeben">Type RESET to confirm</span></label>
+      <input id="reset-phrase" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+    </div>
+    <div class="confirm-buttons">
+      <button id="reset-cancel"><span data-i18n="Zurück">Back</span></button>
+      <button id="reset-confirm" class="danger"><span data-i18n="Spiel zurücksetzen">Reset match</span></button>
+    </div>
   </dialog>
 </body>
 </html>

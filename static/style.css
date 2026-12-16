@@ -174,6 +174,18 @@ button.undo { border:2px solid var(--rp-muted); width:100%; margin:0 0 18px; fon
 .period-history table { width:100%; border-collapse:collapse; text-align:center; }
 .period-history th, .period-history td { padding:.5rem; border-bottom:1px solid var(--rp-line); }
 .officials { font-size:.8rem; margin-top:20px; overflow-wrap:anywhere; }
+/* Zweiter Schritt (#73): Bestätigungsfläche deckungsgleich über der Spielkachel, höchstens so hoch wie das Bild;
+   der Inhalt der Kachel ruht darunter, nichts außerhalb wird verdeckt oder verschoben. Was beendet oder löscht,
+   ist rot umrandet. Zurück und Bestätigen bleiben am unteren Rand der Fläche. */
+#current-match { position:relative; }
+#current-match.confirming > :not(dialog) { visibility:hidden; }
+#current-match > dialog[open] { position:absolute; inset:0; z-index:2; margin:0; width:auto; max-width:none; height:auto;
+  max-height:100dvh; overflow:auto; padding:18px; border:2px solid var(--rp-line); }
+#current-match > dialog.critical[open] { border-color:var(--rp-bad); }
+#current-match > dialog h2 { margin-top:0; }
+.confirm-buttons { position:sticky; bottom:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; padding-block:12px 0;
+  background:var(--rp-panel); }
+.confirm-buttons button { width:100%; margin:0; }
 .quiet-actions { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--rp-line); }
 
 /* Paarung mit Verein und Zusatzfeldern: Spielkachel, Als Nächstes, Kommentatoren. */
@@ -308,6 +320,7 @@ details.preview-list > summary { font-size:.9rem; }
   #mode-toggle, #logout { min-height:30px; padding:0 8px; }
 }
 @media(max-width:360px) {
+  #current-match > dialog[open] { padding:12px; }
   main { padding:8px; }
   .panel, .step { padding:12px; }
   button { padding:12px 8px; }
@@ -322,6 +335,7 @@ details.preview-list > summary { font-size:.9rem; }
   .panel, #next-match { padding:10px 12px; margin:6px 0; }
   .step { padding:10px 12px; }
   #current-match { padding:10px 12px; }
+  #current-match > dialog[open] { padding:10px 12px; }
   #next-match h2 { margin:0 0 .2rem; font-size:1rem; }
   #next-match p { margin:0; }
   .match-body { grid-template-columns:minmax(0,1fr) minmax(12rem,17rem); margin-top:.4rem; }

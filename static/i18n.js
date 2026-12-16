@@ -1,5 +1,8 @@
 export const translations = {
   "en": {
+    "Das bestätigte Ergebnis wird verworfen und beim erneuten Beenden neu erfasst.": "The confirmed result is discarded and recorded again when the match is finished again.",
+    "Wirkt sofort: Live-Ausgabe und Kommentatorenansicht zeigen das Spiel als beendet. „Spiel wieder öffnen“ nimmt das zurück.": "Takes effect immediately: live output and commentator view show the match as finished. “Reopen match” reverses this.",
+    "Zur Bestätigung RESET eingeben": "Type RESET to confirm",
     "Angaben bearbeiten": "Edit details",
     "Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.": "Fixtures with order, time, play area and pairing. Open pairings are allowed.",
     "Arbeitsmappe": "Workbook",
@@ -485,6 +488,9 @@ export const translations = {
     "next_period": "Start {label} {period}"
   },
   "de": {
+    "Das bestätigte Ergebnis wird verworfen und beim erneuten Beenden neu erfasst.": "Das bestätigte Ergebnis wird verworfen und beim erneuten Beenden neu erfasst.",
+    "Wirkt sofort: Live-Ausgabe und Kommentatorenansicht zeigen das Spiel als beendet. „Spiel wieder öffnen“ nimmt das zurück.": "Wirkt sofort: Live-Ausgabe und Kommentatorenansicht zeigen das Spiel als beendet. „Spiel wieder öffnen“ nimmt das zurück.",
+    "Zur Bestätigung RESET eingeben": "Zur Bestätigung RESET eingeben",
     "Angaben bearbeiten": "Angaben bearbeiten",
     "Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.": "Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.",
     "Arbeitsmappe": "Arbeitsmappe",
@@ -970,6 +976,9 @@ export const translations = {
     "next_period": "{period}. {label} starten"
   },
   "cs": {
+    "Das bestätigte Ergebnis wird verworfen und beim erneuten Beenden neu erfasst.": "Potvrzený výsledek se zahodí a při novém ukončení se zadá znovu.",
+    "Wirkt sofort: Live-Ausgabe und Kommentatorenansicht zeigen das Spiel als beendet. „Spiel wieder öffnen“ nimmt das zurück.": "Projeví se okamžitě: živý výstup a pohled komentátorů zobrazí zápas jako ukončený. „Znovu otevřít zápas“ to vrátí.",
+    "Zur Bestätigung RESET eingeben": "Pro potvrzení zadejte RESET",
     "Angaben bearbeiten": "Upravit údaje",
     "Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.": "Zápasy s pořadím, časem, hrací plochou a dvojicí. Neurčené dvojice jsou povoleny.",
     "Arbeitsmappe": "Sešit",

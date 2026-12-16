@@ -107,7 +107,7 @@ async def run(executable):
                         await expect(operator.locator('[data-action=switch-sides]')).to_be_enabled()
                         if identifier in ('standard-boxing','standard-showdown'):
                             await operator.screenshot(path=str(ARTIFACTS/(identifier+'-mobile.png')),full_page=True)
-                        await click(operator,'[data-action=reset-dialog]');await click(operator,'#reset-confirm')
+                        await click(operator,'[data-action=reset-dialog]');await operator.locator('#reset-phrase').fill('RESET');await click(operator,'#reset-confirm')
                         await expect(operator.locator('#pair-1')).to_be_visible()
                         match=(await state())['matches'][0]
                         assert match['period_scores']=={} and match['sets_won']=={} and match['scores']=={}

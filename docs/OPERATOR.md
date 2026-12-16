@@ -306,6 +306,14 @@ sind farbig markiert. Meldungen erscheinen in einem Feld fester Höhe über dem 
 und verschieben keine Knöpfe. **Spiel zurücksetzen / Paarung korrigieren** steht
 abgesetzt unten im Kampf.
 
+Bestätigungen erscheinen als zweiter Schritt in der Spielkachel, nicht als Fenster
+über der Seite: Spielende und Ergebnis, nächster Abschnitt, Wiederöffnen und
+Zurücksetzen. Die Fläche deckt genau die Kachel ab; Kopfband, Meldungsfeld und die
+Spielliste bleiben sichtbar und unverändert. **Zurück** (oder Escape) steht unten
+links, die Bestätigung unten rechts; beide sind ohne Scrollen erreichbar. Was
+beendet oder löscht, ist rot umrandet. Ändert ein anderer Bediener inzwischen das
+Spiel, schließt sich die Bestätigung mit einer Meldung.
+
 Für Änderungen führt der Link unter der Paarung direkt zum jeweiligen Eintrag
 im Spielplan. Das Speichern dort gelingt auch, wenn währenddessen ein anderer
 Bediener die Runde wechselt. Nur wenn sich derselbe Eintrag inzwischen geändert
@@ -384,11 +392,12 @@ Spielen bereit und ist auch für Operatoren verfügbar. Für ein früheres Ergeb
 **Beendete Spiele anzeigen** und das betreffende Spiel auswählen. Dafür darf kein
 anderes Spiel vorbereitet oder laufend sein.
 
-Der Dialog nennt Spiel, Termin, Play Area, Paarung und aktuellen Score. **Spiel
-zurücksetzen** leert ausschließlich dessen Scores, Abschnittspunkte, Satzstand, Seiten und sämtliche Zählerwerte;
+Die Bestätigung nennt Spiel, Termin, Play Area, Paarung und aktuellen Score. **Spiel
+zurücksetzen** wird bei laufenden und beendeten Spielen erst nach Eingabe von **RESET** wählbar; bei einem
+vorbereiteten Spiel ist nichts erfasst, dort genügt die Bestätigung. Es leert ausschließlich dessen Scores, Abschnittspunkte, Satzstand, Seiten und sämtliche Zählerwerte;
 der Abschnitt beginnt wieder bei 1, ohne Abschnittspause. Dieser Schritt ist nicht
 mit Undo rückgängig zu machen. Bei einer zwischenzeitlichen Änderung durch einen
-anderen Bediener schließt sich der Dialog; den aktuellen Stand erneut prüfen.
+anderen Bediener schließt sich die Bestätigung; den aktuellen Stand erneut prüfen.
 
 Danach erscheint die normale Paarungsauswahl: zwei Teilnehmer prüfen oder korrigieren,
 **Paarung bestätigen**, L/R festlegen und erneut starten. Zeit, Play Area, Platzhalter,
@@ -420,7 +429,7 @@ Bei älteren Profilen ohne Übersetzungen werden bekannte Abschnittsbegriffe erg
 eigene Begriffe bleiben erhalten und erhalten eine neutrale Pausenbezeichnung.
 
 Erst während dieser Pause erscheint beispielsweise **2. Runde starten**.
-Der bestehende Bestätigungsdialog schützt den Abschnittswechsel. Eine versehentlich
+Eine Bestätigung in der Spielkachel schützt den Abschnittswechsel. Eine versehentlich
 gesetzte Pause lässt sich mit **Zurück zu 1. Runde** aufheben; das ändert keinen
 Abschnitt. Beim letzten Abschnitt und ohne weitere konfigurierte Abschnitte gibt es
 keine Pausensteuerung. Abschnitte können weder übersprungen noch zurückgeschaltet werden.

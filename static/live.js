@@ -193,7 +193,7 @@ function render(state) {
   if (!match || ['scheduled','finished'].includes(match.status)) {
     side += `<h2 class="list-title">${t("Nächstes Spiel auswählen")}</h2>`;
     side += upcoming.map(m => `<button class="match-item" data-action="select" data-id="${e(m.id)}"><small>${matchInfo(state,m)}</small>${e(name(state,m.participant_1,m.placeholder_1))} – ${e(name(state,m.participant_2,m.placeholder_2))}</button>`).join('');
-    if (!upcoming.length) side += `<p class="muted">${t("Keine weiteren geplanten Spiele. Veranstaltungsdaten und Spielplan lassen sich in der")} <a href="/config">${t("Konfiguration")}</a> ${t("erfassen.")}</p>`;
+    if (!upcoming.length) side += `<p class="muted">${t("Keine weiteren geplanten Spiele. Veranstaltungsdaten und Spielplan lassen sich in der")} <a href="/config">${t("Einrichtung")}</a> ${t("erfassen.")}</p>`;
     // Beendete Spiele lassen sich erneut auswählen und dort mit „Spiel wieder öffnen“ fortführen.
     const finished = state.matches.filter(m => m.status === 'finished' && m.id !== match?.id).sort(matchOrder);
     if (finished.length) {

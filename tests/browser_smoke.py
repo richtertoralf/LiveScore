@@ -132,6 +132,8 @@ async def run(executable):
                 await choose(event_a)
                 await expect(page_b.locator('#active-event-name')).to_have_text('Browser Cup')
                 await expect(page_a.locator('#active-event-name')).to_have_text('Browser Cup')
+                # Ohne Spiele verweist die Bedienung auf die Einrichtung, mit demselben Wort wie im Kopfband.
+                await expect(page_b.locator('#live p.muted a[href="/config"]')).to_have_text('Einrichtung')
                 # Open config draft must be discarded when another browser switches.
                 await page_b.goto(url+'/config'); await page_b.locator('.section-nav a[href="#section-event"]').click()
                 await page_b.locator('#event-name').fill('Ungespeicherter alter Entwurf')

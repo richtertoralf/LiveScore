@@ -383,7 +383,7 @@ function showCsv(upload) {
       ? `<li>${e(workbook ? error.sheet : line(error))}: ${e(errorText(error.message))} ${error.columns.map(column => `„${e(column)}“`).join(', ')}</li>`
       : `<li>${[where(error), error.value ? `„${e(error.value)}“` : ''].filter(Boolean).join(' ')}${where(error) || error.value ? ': ' : ''}${e(errorText(error.message))}</li>`;
     const remedy = groups.some(error => error.columns)
-      ? `<p class="security-warning">${t('Abhilfe: Die Datei passt zu einem anderen oder neueren Sportprofil. Als Admin in Schritt 1 das passende Profil aus der Bibliothek wählen, „Übernehmen“ und die Datei erneut einlesen.')} <a href="#step-profile">${t('Zu Schritt 1')}</a></p>` : '';
+      ? `<p class="security-warning">${t('Abhilfe: Die Datei passt zu einem anderen oder neueren Sportprofil. In Schritt 1 das passende Profil aus der Bibliothek wählen, „Übernehmen“ und die Datei erneut einlesen.')} <a href="#step-profile">${t('Zu Schritt 1')}</a></p>` : '';
     box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${groups.map(item).join('')}</ul>${remedy}<div class="preview-actions">${discard}</div>`;
   } else {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');

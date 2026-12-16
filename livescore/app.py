@@ -18,7 +18,7 @@ from . import xlsx_import
 from .catalog import Catalog, CreateEvent, SelectEvent, ImportPreview, ImportEvent, ReplaceEvent, ResetEvent, ProfileCommand, SaveProfile
 from .models import Count, ID, MatchResult, Model, SportProfile
 from .profiles import display_profile
-from .service import Conflict
+from .service import Conflict, running_match
 from .storage import FileLease
 from .auth import Auth, AuthConfig, COOKIE
 from .auth_web import install_auth, same_origin
@@ -212,8 +212,20 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
     async def active_event():
         return app.state.service.selection
 
+    def operator(request):
+        return app.state.auth.config.enabled and request.state.session.username != 'admin'
+
+    def library_profile(submitted):
+        """Bediener übernehmen Profile der Bibliothek unverändert; die Pflege der Profile bleibt beim Admin (#64)."""
+        if submitted is None:
+            return True
+        shown = display_profile(SportProfile.model_validate(submitted))
+        return any(shown == display_profile(entry.profile) for entry in app.state.service.profiles.profiles)
+
     @app.post("/api/v1/event-catalog/create")
-    async def create_event(command: CreateEvent):
+    async def create_event(request: Request, command: CreateEvent):
+        if operator(request) and not library_profile(command.event.sport_profile):
+            return JSONResponse({'detail': 'forbidden'}, status_code=403)
         return await app.state.service.catalog_apply("create", command)
 
     @app.post("/api/v1/event-catalog/select")
@@ -254,9 +266,24 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
 
     @app.post("/api/v1/config/{kind}")
     async def configure(request: Request, kind: Literal["event", "sport-profile", "play-areas", "participants", "referees", "matches"], command: ConfigCommand):
+        # Bediener übernehmen nur unveränderte Bibliotheksprofile; eigene Profiländerungen bleiben dem Admin.
+        if kind == 'sport-profile' and operator(request):
+            submitted = command.data.get('sport_profile')
+            if not library_profile(submitted):
+                return JSONResponse({'detail': 'forbidden'}, status_code=403)
+            # Nicht mitten im Kampf, und kein Feld wird dadurch öffentlicher als bisher (#61).
+            state = app.state.service.state
+            if running_match(state):
+                return JSONResponse({'detail': 'Konfiguration ist während eines vorbereiteten oder laufenden Spiels gesperrt.'},
+                                    status_code=409)
+            old = state.event.sport_profile if state.event else None
+            private = {field.id for field in old.fields if not field.public} if old else set()
+            if submitted is not None:
+                for field in submitted.get('fields') or []:
+                    if field.get('id') in private:
+                        field['public'] = False
         # Operators can edit event details, but cannot smuggle profile changes through that API.
-        if (kind == 'event' and app.state.auth.config.enabled and request.state.session.username != 'admin'
-                and 'sport_profile' in command.data):
+        if (kind == 'event' and operator(request) and 'sport_profile' in command.data):
             submitted = command.data['sport_profile']
             profile = SportProfile.model_validate(submitted) if submitted is not None else None
             old = app.state.service.state.event

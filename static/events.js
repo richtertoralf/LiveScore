@@ -3,18 +3,14 @@ import { csrfHeaders, isAdmin } from './auth-client.js';
 import { $, escape as e, Connection, message } from './common.js';
 let preview = null, uploadGeneration = 0, resetTarget = null;
 const app = new Connection(render);
+// Anlegen und Import als neue Veranstaltung dürfen Bediener und Admin (#64); Ersetzen und Zurücksetzen nur der Admin.
 // Was nur der Admin darf, bleibt sichtbar und ist mit Grund gesperrt.
 const adminOnly = `<span class="lock">${t('nur Admin')}</span>`;
-if (!isAdmin()) {
-  $('#create-fields').disabled = $('#json-fields').disabled = true;
-  for (const summary of document.querySelectorAll('#new-event > summary, #json-import > summary')) summary.insertAdjacentHTML('beforeend', ' ' + adminOnly);
-}
 // Ein Pflichtfeld in den zugeklappten weiteren Angaben wird sonst nicht angezeigt und das Formular nicht gesendet.
 $('#create-event').addEventListener('invalid', event => { const details = event.target.closest('details'); if (details) details.open = true; }, true);
 // Eine neue Veranstaltung erhält eine Kopie eines Bibliotheksprofils; Spalten und Felder für Import und Erfassung folgen daraus.
 let profiles = [];
 async function loadProfiles() {
-  if (!isAdmin()) return;
   try {
     const response = await fetch('/api/v1/sport-profiles');
     if (!response.ok) return;

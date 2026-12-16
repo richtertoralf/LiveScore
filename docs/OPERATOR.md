@@ -21,12 +21,17 @@ hell. **Hell** bzw. **Dunkel** im Kopfband schaltet sofort um; der Browser merkt
 sich die Wahl für alle Seiten, etwa für die Halle bei Tageslicht oder den
 abgedunkelten Regieraum. Andere Geräte und die Grafik bleiben unberührt.
 
-`operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
-und Spielplan als Excel-Arbeitsmappe oder CSV-Liste importieren, eine Veranstaltung
-auswählen, exportieren und Spiele bedienen. **Einrichtung** im Kopfband führt von
-jeder Seite zur Einrichtung, auch während eines Spiels. Nur `admin` legt Veranstaltungen
-an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter.
-Ein Operator sieht diese Bedienelemente gesperrt mit dem Hinweis **nur Admin**.
+Der Bediener (`operator`) bereitet eine Veranstaltung selbst vor und führt sie durch:
+Veranstaltung anlegen oder als neue aus JSON importieren, ein Sportprofil aus der
+Bibliothek wählen und übernehmen, Veranstaltungsdaten, Teilnehmer und Spielplan als
+Excel-Arbeitsmappe oder CSV-Liste importieren und korrigieren, Spiele bedienen,
+Ergebnisse erfassen und die Veranstaltung exportieren. **Einrichtung** im Kopfband führt
+von jeder Seite zur Einrichtung, auch während eines Spiels. Der `admin` darf dasselbe und
+zusätzlich: die Profilbibliothek pflegen (Profile anlegen, ändern, löschen; Texte,
+Felder und Zähler im Detail bearbeiten), eine bestehende Veranstaltung durch eine
+Importdatei ersetzen oder zurücksetzen und Passwörter verwalten. Ein Bediener sieht diese
+Bedienelemente gesperrt mit dem Hinweis **nur Admin**; der Server lehnt sie ebenfalls ab.
+Ein Bediener übernimmt Profile nur unverändert aus der Bibliothek.
 [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
 
 ## Veranstaltung vorbereiten
@@ -93,7 +98,7 @@ Nach einer Korrektur bleibt das Spiel im Formular ausgewählt. **Neuer Eintrag**
 öffnet ein leeres Formular. Nach dem Anlegen eines neuen Eintrags ist das Formular
 automatisch für den nächsten frei.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
-Das Sportprofil richtet der Admin unter **Einrichtung → 1 Sportprofil** ein.
+Das Sportprofil wird beim Anlegen gewählt und lässt sich unter **Einrichtung → 1 Sportprofil** wechseln.
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
 
 Es gibt eine aktive Veranstaltung und ein gemeinsam ausgewähltes Spiel,
@@ -107,7 +112,7 @@ zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
 
 ## Veranstaltungsangaben übernehmen und korrigieren
 
-Als Admin unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
+Unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
 wählen. Es bestimmt Abschnitte, Zähler und Profilfelder und damit auch die Spalten
 der Arbeitsmappe; die Veranstaltung erhält eine Kopie aus der Bibliothek. Dann Name
 und Datum eingeben. Das genügt, wenn danach eine Arbeitsmappe die übrigen Angaben
@@ -198,8 +203,8 @@ Was für beide gilt:
   an. Umbenennen geht danach im Browser.
 - Meldet die Vorschau Spalten als unbekannt oder nicht zum Sportprofil gehörig (je Blatt
   eine Zeile mit den Spaltennamen, darunter die Abhilfe mit Link **Zu Schritt 1**),
-  hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann als Admin
-  unter **Einrichtung → 1 Sportprofil** das passende Profil aus der Bibliothek wählen und
+  hat die Veranstaltung ein anderes oder älteres Profil als die Mappe. Dann unter
+  **Einrichtung → 1 Sportprofil** das passende Profil aus der Bibliothek wählen und
   **Übernehmen**; Felder lassen sich auch nach gespielten Kämpfen
   ergänzen. Ein Upgrade ergänzt neue Standardfelder, Ergebnisarten und Funktionen in
   der Bibliothek, nicht in bestehenden Veranstaltungen.
@@ -223,9 +228,10 @@ und `examples/xlsx/`: Boxen, Blindenfußball und Showdown.
 Name, Ort, Datum und der hinterlegte Logo-Verweis sind öffentlich. Als Logo
 eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
 
-1. Als Admin die native LiveScore-JSON-Datei unter **Veranstaltungen → JSON
-   importieren** prüfen, übernehmen und auswählen. Das in der Datei enthaltene
-   Sportprofil mit seinen Feldern bleibt dabei erhalten. Den vorläufigen
+1. Die native LiveScore-JSON-Datei unter **Veranstaltungen → JSON
+   importieren** prüfen, übernehmen und auswählen. Der Import legt immer eine
+   neue Veranstaltung an und überschreibt keine; das in der Datei enthaltene
+   Sportprofil mit seinen Feldern kommt mit. Den vorläufigen
    Spielplan bis zum offiziellen Abgleich ohne öffentliche Freigabe führen.
 2. Unter **Einrichtung → 7 Spielplan** den Kampf wählen und die Paarung und Kampfnummer
    korrigieren. Die Liste zeigt beide Namen. Profilrollen wie rote und blaue
@@ -248,13 +254,18 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
    öffentlich freigeben. In der Grafikprobenausgabe Kampfnummern, Ecken und
    die Anzeige von Bilanz und Wiegegewicht kontrollieren.
 
-## Sportprofile verwalten (Admin)
+## Sportprofile wählen und verwalten
 
-Unter **Einrichtung → 1 Sportprofil** ein Profil aus der Bibliothek wählen und
-**Übernehmen**. Hat die Veranstaltung eine ältere Fassung desselben Profils mit weniger
+Bediener und Admin wählen unter **Einrichtung → 1 Sportprofil** ein Profil aus der
+Bibliothek und **Übernehmen** es. Solange Spiele vorbereitet oder gespielt sind, geht
+das nur, wenn Abschnitte und Zähler gleich bleiben; passt ein vorhandener Wert nicht
+zum neuen Profil, wird nichts geändert. Während ein Kampf vorbereitet ist oder läuft,
+kann ein Bediener das Profil nicht wechseln. Felder, die in der Veranstaltung privat
+sind, bleiben bei der Übernahme durch einen Bediener privat. Hat die Veranstaltung eine ältere Fassung desselben Profils mit weniger
 Zusatzfeldern, Siegarten oder Funktionen, nennt ein Hinweis darüber den Unterschied.
 Texte in DE/EN/CS, Felder und Zähler stehen zugeklappt unter **Profil im Detail
-bearbeiten**; zum Einrichten einer Veranstaltung sind sie nicht nötig. Die
+bearbeiten**; zum Einrichten einer Veranstaltung sind sie nicht nötig. Diese Pflege
+der Profile ist dem Admin vorbehalten. Die
 Veranstaltung speichert eine Kopie; Änderungen an
 Bibliotheksprofilen verändern sie nicht. Profile können unabhängig von Veranstaltungen
 angelegt und gepflegt werden, alle Sprachtexte gemeinsam für DE/EN/CS.

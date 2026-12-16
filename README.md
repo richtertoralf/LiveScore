@@ -111,7 +111,7 @@ Alle Einstellungen mit zulässigen Werten, Standardwerten, Wirksamkeit und Recht
 
 ## Verwendung
 
-1. Als Admin unter **Veranstaltungen** eine Veranstaltung anlegen: zuerst das
+1. Unter **Veranstaltungen** eine Veranstaltung anlegen, als Bediener oder Admin: zuerst das
    Sportprofil wählen, etwa eines der sieben Standardprofile, dann Name und Datum.
    Alternativ eine LiveScore-JSON-Datei importieren; anschließend **Auswählen** und
    **Einrichten**.

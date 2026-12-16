@@ -113,12 +113,13 @@ async def run(executable):
                     await expect(admin.locator('#profile-cs-period_label')).to_have_value('Poločas')
                     assert (await state())['event']['sport_profile']['periods']==4
                     await operator.goto(url+'/events')
-                    # Gesperrt mit Grund statt ausgeblendet: Veranstaltung anlegen, JSON-Import und Profilpflege sind Admin-Aufgaben.
-                    await expect(operator.locator('#new-event > summary')).to_contain_text('admin only');await expect(operator.locator('#new-profile')).to_be_disabled()
-                    await expect(operator.locator('#json-import > summary')).to_contain_text('admin only');await expect(operator.locator('#import-file')).to_be_disabled()
+                    # #64: Anlegen, JSON-Import und Profilwahl darf der Bediener; die Profilpflege bleibt mit Grund gesperrt.
+                    await expect(operator.locator('#new-event > summary .lock')).to_have_count(0);await expect(operator.locator('#new-profile')).to_be_enabled()
+                    await expect(operator.locator('#json-import > summary .lock')).to_have_count(0);await expect(operator.locator('#import-file')).to_be_enabled()
                     await operator.goto(url+'/config');await expect(operator.locator('#profile-source')).to_have_count(0)
-                    await expect(operator.locator('#profile-management button')).to_be_disabled();await expect(operator.locator('#profile-management .lock')).to_have_text('admin only')
-                    assert (await operator.request.get(url+'/api/v1/sport-profiles')).status==403
+                    await expect(operator.locator('#profile-choice')).to_be_visible()
+                    await expect(operator.locator('#profile-management .step-actions button')).to_be_disabled();await expect(operator.locator('#profile-management .lock')).to_have_text('admin only')
+                    assert (await operator.request.get(url+'/api/v1/sport-profiles')).status==200
                     await operator.goto(url+'/');await click(operator,'[data-action=select]:first-of-type')
                     await click(operator,'[data-action=prepare]');await click(operator,'[data-action=start]')
                     for side in ('L','L','R'):await click(operator,f'[data-action="score-{side}-1"]')

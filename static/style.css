@@ -582,15 +582,16 @@ details.preview-list > summary { font-size:var(--rp-size-sm); }
 /* Kopfband auf allen Seiten (UI-Standard): links Anwendung und Version, aktive Veranstaltung, Verbindung mit
    Uhrzeit, Seiten in fester Reihenfolge; rechts Sprache, Hell/Dunkel, Konto, Abmelden. Die Reihenfolge
    steht hier, weil Sprachwahl, Umschalter und Konto erst per Skript in das Kopfband kommen. */
-/* Auf allen Seiten gleich: Rand 16 px und feste Größen in px (Werte der Bedienung), damit das Kopfband beim
-   Seitenwechsel nicht springt und nicht mit der Grundschrift der Seite wächst oder schrumpft (#79). */
+/* Auf allen Seiten gleich: Rand 16 px, eigene Schriftgröße 16 px (Werte der Bedienung), Inhalte in em; so springt
+   das Kopfband beim Seitenwechsel nicht und folgt nicht der Grundschrift der Seite (#79). Große Bildschirme
+   vergrößern es wie die Seiten (24 bzw. 30 px, siehe Bildschirmklassen). */
 header { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:0;
   padding:6px 16px; background:var(--panel); border-bottom:1px solid var(--line); font-size:16px; }
-header > strong { order:0; font-size:18.4px; }
-header > .app-version { order:1; font-size:12.8px; font-weight:500; color:var(--muted); margin-left:-6px; }
-.header-event { order:2; min-width:0; max-width:22rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14.4px; }
+header > strong { order:0; font-size:1.15em; }
+header > .app-version { order:1; font-size:.8em; font-weight:500; color:var(--muted); margin-left:-6px; }
+.header-event { order:2; min-width:0; max-width:22rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9em; }
 .header-event-label { color:var(--muted); }
-.connection { order:3; display:inline-flex; align-items:center; gap:6px; font-size:12.8px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.connection { order:3; display:inline-flex; align-items:center; gap:6px; font-size:.8em; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .connection::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--unknown); }
 .connection.online::before { background:var(--ok); }
 .connection.waiting { color:var(--wait); }
@@ -598,16 +599,18 @@ header > .app-version { order:1; font-size:12.8px; font-weight:500; color:var(--
 /* Getrennt ist Fehler: rote Schrift mit Rahmen, nie Fläche. */
 .connection.offline { color:var(--bad); border:1px solid var(--bad); border-radius:var(--rp-radius); padding:0 6px; }
 .connection.offline::before { background:var(--bad); }
-.app-nav { order:4; display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:14.4px; }
+.app-nav { order:4; display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:.9em; }
 .app-nav a, .app-nav [aria-current] { display:inline-flex; align-items:center; min-height:28px; white-space:nowrap; }
 .app-nav [aria-current] { font-weight:700; border-bottom:2px solid var(--accent); }
 #languages { order:10; margin-left:auto; display:flex; gap:4px; }
 #mode-toggle { order:11; }
-.account { order:12; font-size:13.6px; color:var(--muted); }
-header > a[href="/users"] { order:13; font-size:14.4px; }
+.account { order:12; font-size:.85em; color:var(--muted); }
+header > a[href="/users"] { order:13; font-size:.9em; }
 #logout { order:14; }
-#languages button, #mode-toggle, #logout { min-height:32px; padding:0 9px; font-size:13.6px; font-weight:700; }
+#languages button, #mode-toggle, #logout { min-height:32px; padding:0 9px; font-size:.85em; font-weight:700; }
 #languages button[aria-pressed=true] { border-color:var(--selected-line); background:var(--selected); color:var(--on-selected); }
+@media(min-width:2400px) { header { font-size:24px; } }
+@media(min-width:3200px) { header { font-size:30px; } }
 /* Notebook: Seiten als eigene Zeile unter Anwendung, Veranstaltung, Verbindung und Konto. */
 @media(min-width:1200px) and (max-width:1599px) { .app-nav { order:20; flex-basis:100%; } }
 /* Schmaler als 1200 px: Konto steht im Titel von „Abmelden“, damit das Kopfband zweizeilig bleibt. */
@@ -619,7 +622,7 @@ header > a[href="/users"] { order:13; font-size:14.4px; }
   header > .app-version { margin-left:-2px; }
   .connection { order:2; display:block; flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .connection::before { display:inline-block; margin-right:6px; vertical-align:middle; transform:translateY(-1px); }
-  .app-nav { flex-basis:100%; gap:0 10px; font-size:12.8px; }
+  .app-nav { flex-basis:100%; gap:0 10px; font-size:.8em; }
   .app-nav a, .app-nav [aria-current] { min-height:24px; }
   .header-event { order:5; flex:1 1 6rem; }
   #languages { order:6; margin-left:0; }

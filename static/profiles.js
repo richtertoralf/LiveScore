@@ -4,7 +4,7 @@ import {$, escape as e, uuid, message} from './common.js';
 
 const languages = ['de','en','cs'];
 let library = null, source = 'event', selection = null, dirty = false, loading = false;
-let eventProfileSignature = null;
+let eventProfileSignature = null, quickPick = null;
 let draft = null, formRevision = null, formContext = null, formLibraryRevision = null;
 const structure = p => [p?.periods || 1, (p?.counters || []).map(c => [c.id,c.reset_each_period]).sort(), p?.score_mode || 'total', p?.sets_enabled || false];
 const sameStructure = (a,b) => JSON.stringify(structure(a)) === JSON.stringify(structure(b));
@@ -77,11 +77,33 @@ function quickChoice(state) {
   const older = match && counts(match.profile).some((n, i) => n > counts(current)[i]);
   const hint = older ? `<p class="state state--warn">${e(t('Die Bibliothek hat eine neuere Fassung dieses Profils ({library} statt {event} Zusatzfelder). „Übernehmen“ aktualisiert die Veranstaltung.')
     .replace('{library}', counts(match.profile)[0]).replace('{event}', counts(current)[0]))}</p>` : '';
-  const options = library.profiles.map(p => `<option value="${e(p.id)}" ${p.id === match?.id ? 'selected' : ''}>${e(name(p.profile))}</option>`).join('');
+  // Eine begonnene Auswahl übersteht den Neuaufbau bei jeder Zustandsänderung.
+  const picked = library.profiles.some(p => p.id === quickPick) ? quickPick : match?.id;
+  const options = library.profiles.map(p => `<option value="${e(p.id)}" ${p.id === picked ? 'selected' : ''}>${e(name(p.profile))}</option>`).join('');
   return `<form id="profile-quick" class="profile-quick">${hint}<label for="profile-choice">${t('Profil aus der Bibliothek')}</label>
     <div class="inline-row"><select id="profile-choice" required><option value="">${t('Sportprofil wählen')}</option>${options}</select>
     <button type="submit" class="primary" data-action="profile-quick">${t('Übernehmen')}</button></div>
     <p class="effect">${t('Wirkt sofort: Ersetzt das Profil dieser Veranstaltung durch eine Kopie aus der Bibliothek. Teilnehmer, Spielplan und Ergebnisse bleiben erhalten; passt ein vorhandener Wert nicht zum neuen Profil, wird nichts geändert.')}</p></form>`;
+}
+function bindQuick(app, state) {
+  const quick = $('#profile-quick');
+  if (!quick) return;
+  $('#profile-choice').onchange = event => { quickPick = event.target.value; };
+  quick.onsubmit = async event => {
+    event.preventDefault();
+    const entry = library?.profiles.find(p => p.id === $('#profile-choice').value);
+    if (!entry) return;
+    const used = state.matches.some(m => m.status !== 'scheduled');
+    if (used && !sameStructure(state.event.sport_profile, entry.profile)) {
+      message(t('Die Profilstruktur ist bereits verwendet. Nur Bezeichnungen und Anzeigeoptionen übernehmen.')); return;
+    }
+    const context = {event_id:state.active_event_id, selection_token:state.selection_token};
+    if (await app.send('config/sport-profile', {data:{sport_profile:structuredClone(entry.profile)}}, state.revision, context)) {
+      quickPick = null;
+      if (isAdmin()) { source = 'event'; load(app); }
+      message(`${t('Sportprofil übernommen:')} ${profileText(entry.profile, 'name')}`, 'done');
+    }
+  };
 }
 function editor(app) {
   const state = app.state;
@@ -120,20 +142,7 @@ function editor(app) {
       <button type="button" data-profile="reload">${t('Gespeicherten Stand laden')}</button></div></fieldset></form></details>`;
   $('#profile-source').value = source;
   $('#profile-form').querySelectorAll('[data-profile-structure]').forEach(f => f.disabled = structureLocked);
-  const quick = $('#profile-quick');
-  if (quick) quick.onsubmit = async event => {
-    event.preventDefault();
-    const entry = library?.profiles.find(p => p.id === $('#profile-choice').value);
-    if (!entry) return;
-    if (used && !sameStructure(state.event.sport_profile, entry.profile)) {
-      message(t('Die Profilstruktur ist bereits verwendet. Nur Bezeichnungen und Anzeigeoptionen übernehmen.')); return;
-    }
-    const context = {event_id:state.active_event_id, selection_token:state.selection_token};
-    if (await app.send('config/sport-profile', {data:{sport_profile:structuredClone(entry.profile)}}, state.revision, context)) {
-      source = 'event'; load(app);
-      message(`${t('Sportprofil übernommen:')} ${profileText(entry.profile, 'name')}`, 'done');
-    }
-  };
+  bindQuick(app, state);
   const roleControls = () => {
     if (!draft) return;
     const enabled = $('#profile-form [name=roles_enabled]').checked;
@@ -194,9 +203,19 @@ async function fetchLibrary() {
   library = await response.json();
 }
 export function renderProfiles(app, state) {
+  if (selection !== state.selection_token) quickPick = null;
   if (!isAdmin()) {
-    // Gesperrt mit Grund statt ausgeblendet: Profile pflegt nur der Admin.
-    $('#profile-management').innerHTML = `<p class="step-actions"><button type="button" disabled>${t('Sportprofil bearbeiten')}</button> <span class="lock">${t('nur Admin')}</span></p>`;
+    // Bediener wählen ein Bibliotheksprofil und übernehmen es unverändert (#64). Die Pflege der Profile
+    // bleibt sichtbar und mit Grund gesperrt: Profile pflegt nur der Admin.
+    selection = state.selection_token;
+    if ((!library || library.revision !== state.profile_library_revision) && !loading) {
+      loading = true;
+      fetchLibrary().then(() => { if (library) renderProfiles(app, app.state); })
+        .catch(() => message(t('Profilbibliothek konnte nicht geladen werden.'))).finally(() => { loading = false; });
+    }
+    $('#profile-management').innerHTML = quickChoice(state)
+      + `<p class="step-actions"><button type="button" disabled>${t('Profil im Detail bearbeiten')}</button> <span class="lock">${t('nur Admin')}</span></p>`;
+    bindQuick(app, state);
     return;
   }
   const changedEvent = selection !== state.selection_token;

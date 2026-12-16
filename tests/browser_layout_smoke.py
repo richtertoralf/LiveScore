@@ -45,6 +45,7 @@ LIVE_CONTROLS = {  # Zustand der Live-Bedienung → Bedienelemente, die ohne Scr
                       '[data-action="sets-L-1"]', '[data-action="sets-R-1"]', '[data-action=finish-dialog]'],
 }
 # Wörter, die nur in einer anderen Sprache vorkommen; ihr Auftauchen zeigt gemischte Sprachen.
+LONGEST_MESSAGE = 'Verbindung unterbrochen. Aktion möglicherweise gespeichert; aktuellen Stand prüfen, bevor erneut gebucht wird.'
 FOREIGN = {'de': ['Red corner', 'Blue corner', 'Červený roh', 'Round break', 'Přestávka mezi koly']}
 
 
@@ -151,6 +152,13 @@ async def run(executable, screenshots, report):
                                     return r.width === 0 || r.bottom > height || r.right > width || r.top < 0; })})''',
                                 [list(controls), width, height])
                             name = f'{state}-{label}'
+                            if path == '/':
+                                # Die längste Meldung der Bedienung muss in die Zeile fester Höhe passen.
+                                clipped = await page.evaluate('''text => { const box = document.querySelector('#message');
+                                    box.textContent = text; const clipped = box.scrollHeight > box.clientHeight + 1;
+                                    box.textContent = ''; return clipped; }''', LONGEST_MESSAGE)
+                                if clipped:
+                                    findings.append(f'{name}: längste Meldung abgeschnitten')
                             if metrics['overflow'] > 0:
                                 findings.append(f'{name}: horizontal {metrics["overflow"]} px zu breit')
                             for selector in metrics['hidden']:

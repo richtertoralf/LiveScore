@@ -9,12 +9,20 @@ die Voreinstellung. Der Wechsel lädt die Seite neu, deshalb Formulare vorher
 speichern. Teilnehmernamen bleiben unverändert; Profiltexte werden in der gewählten Sprache angezeigt.
 
 `operator` und `admin` können bestehende Veranstaltungsdetails bearbeiten, Teilnehmer
-und Spielplan als CSV-Liste importieren, eine Veranstaltung auswählen, exportieren und
-Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
+und Spielplan als Excel-Arbeitsmappe oder CSV-Liste importieren, eine Veranstaltung
+auswählen, exportieren und Spiele bedienen. In der Bedienung führt **Konfiguration / Import** in der Kopfzeile
 zur Konfiguration, auch während eines Spiels. Nur `admin` legt Veranstaltungen
 an, importiert oder ersetzt sie, setzt sie zurück und verwaltet Sportprofile und Passwörter. [Zugang einrichten und Passwörter zurücksetzen](INSTALLATION.md#benutzer-und-passwörter).
 
 ## Veranstaltung vorbereiten
+
+Die Konfiguration beginnt mit einer Leiste aller Bereiche. **Spielplan** und
+**Teilnehmer** sind aufgeklappt, denn sie ändern sich am Wettkampftag.
+**Import und Export** steht zugeklappt darüber, **Veranstaltung**, **Play Areas**,
+**Referees** und **Sportprofil** folgen zugeklappt darunter. Ein Klick in der Leiste öffnet
+den Bereich und springt hin. Ein aufgeklappter Bereich bleibt offen, bis die Seite
+neu geladen wird. Direkt erreichbar sind sie auch über die Adresse, etwa
+`/config#section-event` oder `/config#profile-management`.
 
 1. Unter **Veranstaltungen** eine Veranstaltung mit Name und Zeitraum anlegen
    oder eine native LiveScore-JSON-Datei importieren. Danach **Auswählen** klicken;
@@ -46,7 +54,7 @@ Nach einer Korrektur bleibt das Spiel im Formular ausgewählt. **Neuer Eintrag**
 öffnet ein leeres Formular. Nach dem Anlegen eines neuen Spiels ist das Formular
 automatisch für das nächste Spiel frei.
 Logo-Pfade sind Metadaten; ein Bild-Upload ist nicht enthalten.
-Das Sportprofil richtet der Admin direkt unter **Konfiguration → Sportprofile** ein.
+Das Sportprofil richtet der Admin unter **Konfiguration → Sportprofil** ein.
 Das Dateiformat steht im [Datenmodell](DATA_MODEL.md#sportprofil).
 
 Es gibt eine aktive Veranstaltung und ein gemeinsam ausgewähltes Spiel,
@@ -67,31 +75,60 @@ und **Auswählen**. Eine native JSON-Datei mit Teilnehmern, Spielplan und Sportp
 lässt sich wie bisher über **JSON importieren** übernehmen.
 
 Nach jedem Import zeigt **Konfiguration / Import → Veranstaltung** die Angaben.
-Korrekturen dort speichern oder in **Listen importieren (CSV) → Veranstaltung**
-die Vorlage herunterladen, ändern und nach der Vorschau übernehmen. Das geht
+Korrekturen dort speichern oder unter **Import und Export** die Arbeitsmappe bzw.
+die CSV-Vorlage herunterladen, ändern und nach der Vorschau übernehmen. Das geht
 auch als Operator. Der Beginn bezeichnet die Ortszeit am ersten Tag.
 Bei leerer Sportart gilt die Sportart des Profils, sofern vorhanden.
 Logo-Verweise sollen von der Grafik erreichbar sein. Alle Veranstaltungsangaben
 sind öffentlich, sobald die Veranstaltung ausgewählt ist. Titel, Ort und Datum
 lassen sich in der Grafik je Feld überschreiben und durch Leeren wieder übernehmen.
 
-## Listen importieren (CSV)
+## Listen importieren und exportieren (Excel, CSV)
 
-Teilnehmer und Spielplan lassen sich als CSV-Liste einlesen, etwa aus einer Meldeliste
-oder einem Kampfplan. Beides geht für jede Sportart, für Personen wie für Mannschaften.
+Veranstaltungsangaben, Teilnehmer und Spielplan lassen sich als Excel-Arbeitsmappe
+oder als einzelne CSV-Listen bearbeiten, etwa aus einer Meldeliste oder einem
+Kampfplan. Beides geht für jede Sportart, für Personen wie für Mannschaften, und
+beide Wege prüfen und speichern gleich. Die vollständige Veranstaltung mit Sportprofil,
+Scores und Protokoll ist die JSON-Datei unter **Veranstaltungen**.
+
+**Mit der Excel-Arbeitsmappe** (empfohlen):
 
 1. Veranstaltung auswählen; Sportprofil, Play Areas und Referees sind eingerichtet.
-2. Unter **Konfiguration / Import → Listen importieren (CSV)** die **Vorlage mit
-   aktuellem Stand** für Teilnehmer bzw. Spielplan herunterladen. Sie enthält alle
-   Spalten dieser Veranstaltung, auch die Profilfelder, und die vorhandenen Einträge.
-3. Die Liste in Excel oder einem anderen Tabellenprogramm ausfüllen und als
-   **CSV UTF-8** speichern. Zuerst die Teilnehmer importieren, dann den Spielplan.
-4. Die Datei auswählen. Die Vorschau zeigt neue, geänderte und unveränderte Einträge,
+2. Unter **Konfiguration → Import und Export** die **Arbeitsmappe mit aktuellem
+   Stand** herunterladen, für eine neue Veranstaltung die **Leere Arbeitsmappe**.
+   Sie erscheint in der gewählten Sprache und hat je ein Blatt für Veranstaltung,
+   Teilnehmer und Spielplan, mit allen Spalten dieser Veranstaltung einschließlich
+   der Profilfelder.
+3. In Excel oder LibreOffice bearbeiten und als `.xlsx` speichern. Im Spielplan
+   bieten die Spalten für die Teilnehmer, die Play Area und die Officials
+   Auswahllisten. Neue Teilnehmer erscheinen dort, sobald sie im Blatt Teilnehmer
+   stehen. Das Blatt **Druckansicht** zeigt den Spielplan mit Namen und Vereinen
+   druckfertig im Querformat und rechnet bei jeder Änderung neu.
+4. Unter **Arbeitsmappe einlesen** die Datei auswählen. Die Vorschau zeigt je Blatt
+   neue, geänderte und unveränderte Einträge. Bei Fehlern nennt sie Blatt und Zelle
+   wie in Excel und übernimmt nichts. Blätter, die der Import nicht liest, etwa ein
+   umbenanntes Datenblatt oder eigene Notizen, nennt sie gesondert.
+5. **Import übernehmen** speichert alle Blätter auf einmal oder nichts;
+   **Verwerfen** speichert nichts.
+
+Spaltentitel und Blattnamen nicht umbenennen und keine Formeln in die Datenblätter
+schreiben. Die Druckansicht und das versteckte Blatt `LiveScore` liest der Import
+nicht. Wird im Blatt Teilnehmer ein Name berichtigt, bleibt der Spielplan gültig,
+auch wenn er noch den alten Namen nennt. Den Veranstaltungszeitraum kann eine Mappe
+erweitern, aber nicht so verschieben, dass vorhandene Spiele herausfallen; dafür
+zuerst den Zeitraum erweitern und die Spiele verlegen, dann den Zeitraum kürzen.
+
+**Mit CSV-Listen:**
+
+1. Unter **Import und Export → CSV-Listen** die **Vorlage mit aktuellem Stand** für
+   Veranstaltung, Teilnehmer bzw. Spielplan herunterladen.
+2. Die Liste ausfüllen und als **CSV UTF-8** speichern. Zuerst die Teilnehmer
+   importieren, dann den Spielplan.
+3. Die Datei auswählen. Die Vorschau zeigt neue, geänderte und unveränderte Einträge,
    bei geänderten den alten und den neuen Wert. Bei Fehlern nennt sie Zeile und Spalte
    und übernimmt nichts; dann die Datei korrigieren und erneut auswählen.
-5. **Import übernehmen** speichert alles auf einmal; **Verwerfen** speichert nichts.
 
-Was dabei gilt:
+Was für beide gilt:
 
 - Die ID verbindet eine Zeile dauerhaft mit ihrem Eintrag. Dieselbe Datei erneut
   importiert ändert nichts und legt keine Duplikate an. Ein Import löscht nichts;
@@ -108,12 +145,14 @@ Was dabei gilt:
   sich weiterhin im Spiel-Editor ergänzen und ändern.
 - Vorlagen können nicht öffentliche Werte wie Geburtsdaten enthalten. Die Dateien
   entsprechend sorgfältig behandeln.
+- Eine unverändert wieder eingelesene Datei ist auch während eines Spiels zulässig.
 - **Zurücksetzen** einer Veranstaltung lädt ihre gespeicherte JSON-Importdatei; per
-  CSV übernommene Änderungen gehen dabei verloren.
+  Arbeitsmappe oder CSV übernommene Änderungen gehen dabei verloren.
 
-Spalten, Formate und Regeln im Einzelnen stehen in der
-[API-Beschreibung](API.md#csv-listen-für-teilnehmer-und-spielplan). Beispiele für Boxen
-und Blindenfußball liegen unter `examples/csv/`.
+Spalten, Formate und Regeln im Einzelnen stehen in der API-Beschreibung zu den
+[CSV-Listen](API.md#csv-listen-für-teilnehmer-und-spielplan) und zur
+[XLSX-Arbeitsmappe](API.md#xlsx-arbeitsmappe). Beispiele liegen unter `examples/csv/`
+und `examples/xlsx/`: Boxen, Blindenfußball und Showdown.
 
 ### Kampfplan am Wiegetag
 
@@ -133,6 +172,8 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
    dem Wiegen separat pro Person im Kampf eintragen. Platzhalterzeiten
    erscheinen in den Listen ohne Uhrzeit. Gibt es eine konkrete Zeit für einen
    Kampf, diese eintragen und das interne Feld **Zeitstatus** leeren.
+   Viele Wiegegewichte auf einmal lassen sich auch in der Arbeitsmappe mit
+   aktuellem Stand im Blatt Spielplan eintragen und wieder einlesen.
 4. Unter **Teilnehmer** die bisherige Kampfanzahl sowie Siege, Niederlagen und
    Unentschieden pflegen. Bei fehlender Information das Feld leer lassen.
    Eine bestätigte Null als `0` eintragen. JSON- und CSV-Vorschau sowie die
@@ -174,7 +215,7 @@ laden**, prüfen und erneut bearbeiten.
 Die Bedienknöpfe stehen neben dem Kampf, auf dem Smartphone im Hochformat
 darunter. Alle Knöpfe für den laufenden Kampf sind ohne Scrollen erreichbar.
 Das gilt vom Smartphone, auch quer, bis zum 4K-Bildschirm. Rote und blaue Ecke
-sind farbig markiert. Meldungen erscheinen in einer festen Zeile über dem Kampf
+sind farbig markiert. Meldungen erscheinen in einem Feld fester Höhe über dem Kampf
 und verschieben keine Knöpfe. **Spiel zurücksetzen / Paarung korrigieren** steht
 abgesetzt unten im Kampf.
 
@@ -190,6 +231,24 @@ werden nach deren öffentlicher Freigabe angezeigt. Ab Tablet-Breite stehen
 aktueller und nächster Kampf nebeneinander, darunter der Plan mit Vereinen und
 Ergebnissen. Auf breiten Bildschirmen ist der Plan aufgeklappt und zweispaltig.
 Sportart und Datum erscheinen in der gewählten Sprache.
+
+### Ansicht je Gerät
+
+Die Bilder zeigen synthetische Testdaten. Sie entstehen mit
+`tests/browser_layout_smoke.py --screenshots VERZEICHNIS`, siehe
+[Entwicklung](DEVELOPMENT.md).
+
+| Gerät | Ansicht |
+|---|---|
+| Smartphone hoch, 390 × 844 | ![Bedienung auf dem Smartphone im Hochformat](bilder/bedienung-smartphone.png) |
+| Smartphone quer, 844 × 390 | ![Bedienung auf dem Smartphone im Querformat](bilder/bedienung-smartphone-quer.png) |
+| Tablet hoch, 768 × 1024 | ![Bedienung auf dem Tablet im Hochformat](bilder/bedienung-tablet.png) |
+| Tablet quer, 1024 × 768 | ![Bedienung auf dem Tablet im Querformat](bilder/bedienung-tablet-quer.png) |
+| Notebook, 1366 × 768, Showdown mit Sätzen | ![Showdown-Bedienung auf dem Notebook](bilder/bedienung-notebook-showdown.png) |
+| Full HD, 1920 × 1080, Kampf beendet | ![Bedienung in Full HD nach Kampfende](bilder/bedienung-full-hd.png) |
+| 4K, 3840 × 2160 | ![Bedienung auf einem 4K-Bildschirm](bilder/bedienung-4k.png) |
+| Kommentatoren, Tablet | ![Kommentatorenansicht auf dem Tablet](bilder/kommentatoren-tablet.png) |
+| Konfiguration, Smartphone | ![Konfiguration auf dem Smartphone](bilder/konfiguration-smartphone.png) |
 
 ### Ablauf mit manueller Paarungs- und Seitenprüfung
 
@@ -298,8 +357,10 @@ neue Veranstaltung gespeichert werden. Ein normaler Import überschreibt nichts.
 
 **JSON exportieren** lädt den vollständigen Stand einer Veranstaltung mit Scores,
 Zählerhistorie und Ereignisprotokoll herunter. Auch inaktive Veranstaltungen sind
-exportierbar. CSV und Fremdformate sowie eine automatische Tournify-Anbindung sind
-nicht implementiert.
+exportierbar. Einzelne Listen lassen sich als Excel-Arbeitsmappe oder CSV
+bearbeiten, siehe [Listen importieren und exportieren](#listen-importieren-und-exportieren-excel-csv).
+Fremdformate wie eigene Tabellen eines Veranstalters und eine automatische
+Tournify-Anbindung sind nicht implementiert.
 
 Für den Admin stehen zwei weitere Aktionen zur Verfügung:
 

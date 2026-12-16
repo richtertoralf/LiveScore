@@ -48,7 +48,7 @@ async def run(executable):
                     profiles=(await (await admin.request.get(url+'/api/v1/sport-profiles')).json())['profiles']
                     for entry in profiles:
                         profile=entry['profile'];identifier=entry['id']
-                        await admin.goto(url+'/config');await expect(admin.locator('#profile-source')).to_be_visible()
+                        await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
                         await admin.locator('#profile-source').select_option('library:'+identifier)
                         await expect(admin.locator('#profile-score-mode')).to_have_value(profile['score_mode'])
                         for lang in ('de','en','cs'):
@@ -112,7 +112,7 @@ async def run(executable):
                         match=(await state())['matches'][0]
                         assert match['period_scores']=={} and match['sets_won']=={} and match['scores']=={}
                     # All new configuration fields are editable, not just shipped presets.
-                    await admin.goto(url+'/config');await expect(admin.locator('#profile-source')).to_be_visible()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
                     await admin.locator('#profile-source').select_option('new')
                     await admin.locator('#profile-periods').fill('4')
                     await admin.locator('#profile-score-mode').select_option('period')

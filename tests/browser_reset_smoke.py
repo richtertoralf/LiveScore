@@ -71,8 +71,14 @@ async def run(executable):
                     for lang in ('de', 'en', 'cs'):
                         contexts = [await browser.new_context(viewport={'width':w, 'height':900}) for w in (390, 1024)]
                         a, b = [await c.new_page() for c in contexts]
-                        async def login(page):
-                            await page.goto(url+'/login')
+                        async def login(page, restarted=False):
+                            if restarted:
+                                # Ein Neustart beendet die Sitzung; die offene Seite leitet selbst, auch mehrfach, auf
+                                # /login um. Darauf warten statt dorthin zu navigieren, sonst kreuzen sich die Navigationen.
+                                await expect(page).to_have_url(url+'/login', timeout=15000)
+                                await page.wait_for_load_state('networkidle')
+                            else:
+                                await page.goto(url+'/login')
                             await page.locator('#username').fill('operator'); await page.locator('#password').fill(PASSWORD)
                             await page.locator('#login-form button').click()
                             await expect(page.locator('#connection')).to_contain_text({'de':'Verbunden', 'en':'Connected', 'cs':'Připojeno'}[lang])
@@ -121,7 +127,7 @@ async def run(executable):
                                 legacy = json.loads(stored.read_text())
                                 next(m for m in legacy['matches'] if m['id'] == 'match-001')['status'] = 'paused'
                                 stored.write_text(json.dumps(legacy))
-                                process = start(); await login(a); await login(b)
+                                process = start(); await login(a, True); await login(b, True)
                                 assert (await state())['matches'][0]['status'] == 'paused'
                                 assert (await live())['status'] == 'live' and (await live())['left']['score'] == 2
                             await click(a, 'reset-dialog')
@@ -144,7 +150,7 @@ async def run(executable):
                             await expect(b.locator('[data-action=undo]')).to_be_disabled()
                             if sport == 'boxing' and lang == 'cs':
                                 process.terminate(); process.wait(timeout=10); process = start()
-                                await login(a); await login(b)
+                                await login(a, True); await login(b, True)
                                 await expect(b.locator('#name-L')).to_have_text('Kairat Almaty')
                                 await expect(b.locator('[data-action=undo]')).to_be_disabled()
                             await click(a, 'finish-dialog'); await a.locator('#finish-confirm').click()

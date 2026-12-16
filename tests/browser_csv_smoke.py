@@ -1,4 +1,4 @@
-"""CSV-Listen (#33) als Operator im Browser: Vorschau, Fehler, Wiederimport und laufender Kampf."""
+"""CSV-Listen (#33) und Arbeitsmappe (#65) als Operator im Browser: Vorschau, Fehler, Wiederimport und laufender Kampf."""
 import argparse
 import asyncio
 import json
@@ -12,6 +12,7 @@ import time
 from urllib.request import urlopen
 from uuid import uuid4
 
+import openpyxl
 from playwright.async_api import async_playwright, expect
 import yaml
 
@@ -146,11 +147,47 @@ async def run(executable):
                     assert live['status'] == 'live' and live['match_id'] == 'bout-01', live
                     bout = next(m for m in (await get('/api/v1/schedule'))['matches'] if m['id'] == 'bout-03')
                     assert bout['time'] == '19:30:00', bout
+
+                    # Arbeitsmappe (#65) mit aktuellem Stand laden, ändern und während des Kampfes wieder einlesen.
+                    async with phone.expect_download() as info:
+                        await phone.locator('#xlsx-current').click()
+                    download = await info.value
+                    assert download.suggested_filename.endswith('.xlsx'), download.suggested_filename
+                    await download.save_as(files / 'export.xlsx')
+                    book = openpyxl.load_workbook(files / 'export.xlsx')
+                    column = lambda sheet, title: next(c.column for c in sheet[1] if c.value == title)
+                    people = book['Participants']
+                    row = next(r for r in range(2, people.max_row + 1) if people.cell(r, column(people, 'ID')).value == 'dana-test')
+                    people.cell(row, column(people, 'Club')).value = 'BC Mappe'
+                    book.create_sheet('Notizen')['A1'] = 'eigene Notiz'
+                    book.save(files / 'mappe.xlsx')
+                    await phone.locator('#xlsx-file').set_input_files(files / 'mappe.xlsx')
+                    await expect(phone.locator('#csv-preview h4')).to_have_text(['Event', 'Participants', 'Schedule'])
+                    await expect(phone.locator('#csv-preview')).to_contain_text('0 new · 1 changed · 5 unchanged')
+                    await expect(phone.locator('#csv-preview')).to_contain_text('club: „BC Neu“ → „BC Mappe“')
+                    await expect(phone.locator('#csv-preview')).to_contain_text('Sheets not read: Notizen')
+                    await phone.locator('#csv-import').screenshot(path=ARTIFACTS / 'browser-xlsx-preview.png')
+                    await click(phone, '[data-action=csv-confirm]')
+                    await expect(phone.locator('#message')).to_contain_text('Import applied. 0 new · 1 changed')
+                    dana = next(p for p in (await get('/api/v1/tournament'))['participants'] if p['id'] == 'dana-test')
+                    assert dana['club'] == 'BC Mappe', dana
+                    assert (await get('/api/v1/live'))['status'] == 'live'
+
+                    # Eine Formel im Datenblatt: Fehler mit Blatt und Zelle, ohne Übernahmeknopf.
+                    plan = book['Schedule']
+                    cell = plan.cell(2, column(plan, 'Time')); cell.value = '=1+1'
+                    book.save(files / 'formel.xlsx')
+                    await phone.locator('#xlsx-file').set_input_files(files / 'formel.xlsx')
+                    await expect(phone.locator('#csv-preview li')).to_contain_text([f'Schedule · {cell.coordinate}'])
+                    await expect(phone.locator('#csv-preview li')).to_contain_text(['Invalid value.'])
+                    await expect(phone.locator('[data-action=csv-confirm]')).to_have_count(0)
+                    await click(phone, '[data-csv-discard]')
                     assert not errors, errors
                     await browser.close()
                     print('PASS: operator without admin login opened configuration from the live header, downloaded the '
                           'template, imported participants and schedule after preview, saw line errors and a non-UTF-8 hint, '
-                          'and changed other entries and re-imported the schedule while bout 1 was live on a 390 px screen.')
+                          'and changed other entries and re-imported the schedule while bout 1 was live on a 390 px screen; '
+                          'downloaded, edited and re-imported the workbook during the bout and saw a formula error with sheet and cell.')
             finally:
                 if process.poll() is None: process.terminate(); process.wait(timeout=10)
 

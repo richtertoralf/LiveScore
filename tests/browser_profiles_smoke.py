@@ -94,7 +94,7 @@ async def run(executable):
                     await admin.locator('#json-import summary').click();await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
                     await click(admin,'[data-action=confirm-import]');await expect(admin.locator('#catalog-list article')).to_have_count(1)
                     await click(admin,'[data-action=select-event]')
-                    await admin.goto(url+'/config');await expect(admin.locator('#profile-source')).to_be_visible()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
                     await admin.locator('#profile-source').select_option('library:'+profile_id);await click(admin,'#profile-apply')
                     await expect(admin.locator('#message')).to_contain_text('Sport profile saved for this event')
                     snapshot=(await state())['event']['sport_profile'];assert snapshot['periods']==4
@@ -102,7 +102,7 @@ async def run(executable):
                     await admin.goto(url+'/events');await connected(admin)
                     await admin.locator('#json-import summary').click();await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
                     await click(admin,'[data-action=confirm-import]');await expect(admin.locator('#catalog-list article')).to_have_count(2)
-                    await admin.goto(url+'/config');await expect(admin.locator('#profile-source')).to_be_visible()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
                     await admin.locator('#profile-source').select_option('event:prague-2026-2')
                     await expect(admin.locator('#profile-periods')).to_have_value('2')
                     await expect(admin.locator('#profile-cs-period_label')).to_have_value('Poločas')
@@ -133,7 +133,7 @@ async def run(executable):
                     assert (live['left']['score'],live['right']['score'])==(2,1)
                     assert live['period_info']['code']=='period_2' and live['period_info']['labels']['cs']=='2. Část kola'
                     # Used event structure is protected, texts remain editable even during live control.
-                    await admin.goto(url+'/config');await expect(admin.locator('#profile-periods')).to_be_disabled()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-periods')).to_be_disabled()
                     await expect(admin.locator('[data-profile=remove-counter]').first).to_be_disabled()
                     before=(await state())['matches']
                     await admin.locator('#profile-en-period_label').fill('Name')

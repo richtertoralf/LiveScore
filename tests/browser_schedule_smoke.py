@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
+import openpyxl
 from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +46,29 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await expect(admin.locator('#import-preview')).to_contain_text('44 Participants')
     await click(admin, '[data-action=confirm-import]')
     await click(admin, '[data-action=select-event][data-id=full-card]')
+    await expect(admin.locator('#active-event-name')).to_have_text('Synthetischer Kampfabend')
+    # Wiegetag mit der Arbeitsmappe (#65): deutsche Mappe laden, Wiegegewichte eintragen, nach der Vorschau übernehmen.
+    workbook = directory / 'wiegen.xlsx'
+    workbook.write_bytes(await (await admin.request.get(url + '/api/v1/xlsx?language=de')).body())
+    book = openpyxl.load_workbook(workbook)
+    plan = book['Spielplan']
+    header = {cell.value: cell.column for cell in plan[1]}
+    row = next(r for r in range(2, plan.max_row + 1) if plan.cell(r, header['ID']).value == 'test-bout-22')
+    for corner, weight in (('Rote Ecke', 62.9), ('Blaue Ecke', 63.4)):
+        title = next(title for title in header if title and title.startswith('Wiegegewicht') and title.endswith(corner))
+        plan.cell(row, header[title]).value = weight
+    book.save(workbook)
+    await admin.goto(url + '/config')
+    await admin.locator('.section-nav a[href="#csv-import"]').click()
+    await admin.locator('#xlsx-file').set_input_files(workbook)
+    await expect(admin.locator('#csv-preview h4')).to_have_text(['Veranstaltung', 'Teilnehmer', 'Spielplan'])
+    await expect(admin.locator('#csv-preview')).to_contain_text('0 new · 0 changed · 44 unchanged')
+    await expect(admin.locator('#csv-preview')).to_contain_text('0 new · 1 changed · 22 unchanged')
+    await click(admin, '[data-action=csv-confirm]')
+    await expect(admin.locator('#message')).to_contain_text('Import applied. 0 new · 1 changed')
+    weighed = next(m for m in (await get('/api/v1/tournament'))['matches'] if m['id'] == 'test-bout-22')
+    assert weighed['participant_fields'] == {'test-red-22': dict(planned_weight=62.5, weigh_in=62.9),
+                                             'test-blue-22': dict(planned_weight=63.5, weigh_in=63.4)}, weighed
     await commentator.goto(url + '/briefing')
     await expect(commentator.locator('#briefing-title')).to_have_text('Synthetischer Kampfabend')
     await expect(commentator.locator('#briefing-matches')).to_contain_text('The schedule has not been published yet.')
@@ -67,6 +91,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await click(admin, '[data-action=remove-match]')
     await click(admin, '#remove-match-confirm')
     await expect(admin.locator('#message')).to_have_text('Match removed.')
+    await admin.locator('.section-nav a[href="#section-event"]').click()
     await admin.locator('[name=schedule_published]').check()
     await click(admin, 'form[data-kind=event] button[type=submit]')
     await expect(commentator.locator('#briefing-next')).to_contain_text('Testverein Blau')
@@ -128,7 +153,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     assert all(match['status'] == 'finished' and match['result'] for match in schedule['matches'])
     await expect(commentator.locator('#briefing-current')).to_contain_text('Win on points')
     await expect(commentator.locator('#briefing-next')).to_have_count(0)
-    print('PASS: full 22-bout card; quick start, 42 round changes, early stop, cancellations and mobile edits, results and commentator view.')
+    print('PASS: full 22-bout card; weigh-in via German workbook, quick start, 42 round changes, early stop, cancellations and mobile edits, results and commentator view.')
 
 
 async def exercise_event_info(page, url, directory, get):
@@ -168,7 +193,7 @@ async def exercise_event_info(page, url, directory, get):
         await item.locator('[data-action=select-event]').click()
         await expect(page.locator('#active-event-name')).to_have_text(values['name'])
         await verify(values)
-        await page.goto(url + '/config')
+        await page.goto(url + '/config'); await page.locator('.section-nav a[href="#section-event"]').click()
         form = page.locator('form[data-kind=event]')
         for key, value in values.items():
             await expect(form.locator(f'[name="{key}"]')).to_have_value(value)
@@ -300,6 +325,7 @@ async def run(executable):
                     assert 'weigh_in' not in entry['participant_1']['fields']
 
                     # Profil: Alter für diese Veranstaltung freigeben; das Geburtsdatum bleibt privat.
+                    await admin.locator('.section-nav a[href="#profile-management"]').click()
                     card = admin.locator('[data-field-id=age]')
                     await card.locator('[name=public]').check()
                     await click(admin, '#profile-apply')

@@ -20,8 +20,9 @@ Ermittlung von Finalpaarungen.
 
 - Veranstaltungen, Wettkampfflächen (Play Areas), Teilnehmer, Referees und Spielpläne
   im Browser anlegen und bearbeiten; native LiveScore-JSON-Dateien importieren und exportieren.
-- Veranstaltungsangaben, Teilnehmer und Spielplan als CSV-Datei einlesen, etwa aus Excel, mit Vorschau
-  aller Änderungen vor dem Speichern.
+- Veranstaltungsangaben, Teilnehmer und Spielplan als Excel-Arbeitsmappe oder CSV-Datei
+  herunterladen, bearbeiten und wieder einlesen, mit Vorschau aller Änderungen vor dem
+  Speichern. Die Arbeitsmappe bringt Auswahllisten und eine Druckansicht des Spielplans mit.
 - Je nach Profil Gesamtstände oder Satzpunkte erfassen, gewonnene Sätze manuell
   führen und Eingaben mit **UNDO** korrigieren.
 - Paarungen korrigieren, auch nach Spielbeginn durch Zurücksetzen des einzelnen Spiels;
@@ -112,10 +113,10 @@ Alle Einstellungen mit zulässigen Werten, Standardwerten, Wirksamkeit und Recht
 
 1. Unter **Veranstaltungen** eine Veranstaltung anlegen oder eine LiveScore-JSON-Datei
    importieren und anschließend **Auswählen**.
-2. Als Admin unter **Konfiguration → Sportprofile** eines der sieben Standardprofile
+2. Als Admin unter **Konfiguration → Sportprofil** eines der sieben Standardprofile
    auswählen und **Für Veranstaltung übernehmen**; bei Bedarf anpassen. Play Areas,
-   Teilnehmer, Referees und Spielplan erfassen oder Teilnehmer und Spielplan als
-   CSV-Liste importieren.
+   Teilnehmer, Referees und Spielplan erfassen oder unter **Import und Export** als
+   Excel-Arbeitsmappe bzw. CSV-Liste einlesen.
 3. In der **Bedienung** ein Spiel auswählen, die Paarung bestätigen oder korrigieren
    und Links/Rechts im Programmbild festlegen.
 4. Wettkampf starten und die vorgesehenen Punkte, Satzgewinne oder Zähler erfassen;

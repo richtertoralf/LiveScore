@@ -3,15 +3,26 @@ import { $, escape as e, Connection, uuid, matchDateTime, matchOrder, message } 
 import { csrfHeaders } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
 const definitions = {
+  matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]},
+  participants: {title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
   event: {title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['start_time',t('Veranstaltungsbeginn'),'optional-time'],['location',t('Ort'),'optional'],['sport',t('Sportart'),'optional'],['organizer',t('Veranstalter'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['organizer_logo_path',t('Logo-Pfad des Veranstalters'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
   'play-areas': {title:t('Play Areas'), key:'play_areas', fields:[['label',t('Bezeichnung (z. B. Field 1)')]]},
-  participants: {title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
-  referees: {title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]},
-  matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
+  referees: {title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]}
 };
 let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
 let requestedMatch = new URLSearchParams(location.search).get('match');
 let removal = null;
+// Am Wettkampftag werden Spielplan und Teilnehmer bearbeitet; der Rest ist Einrichtung und bleibt zugeklappt.
+const frequent = ['matches', 'participants'];
+function openSection() {
+  const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!target) return;
+  for (let details = target.closest('details') || target.querySelector(':scope > details'); details; details = details.parentElement?.closest('details')) details.open = true;
+  target.scrollIntoView();
+}
+addEventListener('hashchange', openSection);
+// Ein Klick auf den schon gewählten Bereich ändert die Adresse nicht und löst kein hashchange aus.
+document.querySelector('.section-nav')?.addEventListener('click', event => { if (event.target.closest('a')) requestAnimationFrame(openSection); });
 let matchParticipantFields = new Map();
 const boutCounts = ['total_bouts', 'wins', 'losses', 'draws'];
 const boutTotalWarning = 'Kampfanzahl stimmt nicht mit der Summe aus Siegen, Niederlagen und Unentschieden überein.';
@@ -62,6 +73,9 @@ function matchListLabel(state, match) {
 }
 function render(state) {
   renderProfiles(app, state);
+  // Die Arbeitsmappe erscheint in der gewählten Sprache; ein Sprachwechsel lädt die Seite neu.
+  $('#xlsx-current').href = `/api/v1/xlsx?language=${document.documentElement.lang}`;
+  $('#xlsx-blank').href = `/api/v1/xlsx?language=${document.documentElement.lang}&blank=true`;
   if (selectionToken !== state.selection_token) {
     if (document.querySelector('form[data-dirty]')) message(t('Veranstaltung wurde gewechselt. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; selectionToken = state.selection_token; showCsv(null);
@@ -78,7 +92,8 @@ function render(state) {
     return;
   }
   if (!initialized) {
-    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details open><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${type === 'optional-time' ? 'time' : ['date','time'].includes(type) ? type : 'text'}" ${!type?.startsWith('optional') ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key.endsWith('logo_path') ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
+    const open = kind => document.getElementById(`section-${kind}`)?.open ?? frequent.includes(kind);
+    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details id="section-${kind}" ${open(kind) ? 'open' : ''}><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${type === 'optional-time' ? 'time' : ['date','time'].includes(type) ? type : 'text'}" ${!type?.startsWith('optional') ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key.endsWith('logo_path') ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
     initialized = true;
     Object.keys(definitions).forEach(kind => fill(kind, kind === 'event' ? state.event : null, state));
     const form = $('form[data-kind="matches"]');
@@ -90,7 +105,7 @@ function render(state) {
     if (requested) {
       fill('matches', requested, state);
       form.scrollIntoView();
-    }
+    } else openSection();
   }
   const active = state.matches.find(m => m.id === state.active_match_id);
   const running = active && ['ready','live','paused'].includes(active.status);
@@ -249,50 +264,69 @@ $('#forms').addEventListener('submit', async event => {
 });
 
 // CSV-Listen (#33): Vorschau prüfen, erst danach übernehmen; die Datei bleibt bis dahin im Browser.
+// Eine Arbeitsmappe (#65) enthält die CSV-Listen als Blätter; Vorschau und Übernahme sind dieselben.
+const importInputs = '[data-csv], #xlsx-file';
+const listTitle = kind => t(kind === 'event' ? 'Veranstaltung' : kind === 'participants' ? 'Teilnehmer' : 'Spielplan');
 function showCsv(upload) {
   csvUpload = upload; const box = $('#csv-preview');
-  if (!upload) { box.hidden = true; box.innerHTML = ''; document.querySelectorAll('[data-csv]').forEach(input => { input.value = ''; }); return; }
-  const {kind, name, report} = upload, line = item => `${t('Zeile')} ${item.line}`;
-  const title = `<h3>${e(t(kind === 'event' ? 'Veranstaltung' : kind === 'participants' ? 'Teilnehmer' : 'Spielplan'))} · ${e(name)}</h3>`;
+  if (!upload) { box.hidden = true; box.innerHTML = ''; document.querySelectorAll(importInputs).forEach(input => { input.value = ''; }); return; }
+  const {kind, name, report} = upload, workbook = kind === 'xlsx', line = item => `${t('Zeile')} ${item.line}`;
+  const sheets = workbook ? report.sheets : [{...report, kind}];
+  const title = `<h3>${e(workbook ? t('Excel-Arbeitsmappe') : listTitle(kind))} · ${e(name)}</h3>`;
   const discard = `<button type="button" data-csv-discard>${t('Verwerfen')}</button>`;
+  // Fehler einer Arbeitsmappe nennen Blatt und Zelle wie in Excel, Fehler einer CSV-Datei Zeile und Spalte.
+  const where = error => (workbook ? [error.sheet, error.cell || (error.line && line(error))] : [line(error), error.column]).filter(Boolean).map(e).join(' · ');
   if (report.errors.length) {
-    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${report.errors.map(error => `<li>${line(error)}${error.column ? ' · ' + e(error.column) : ''}${error.value ? ` „${e(error.value)}“` : ''}: ${e(errorText(error.message))}</li>`).join('')}</ul>${discard}`;
+    box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${report.errors.map(error => `<li>${[where(error), error.value ? `„${e(error.value)}“` : ''].filter(Boolean).join(' ')}${where(error) || error.value ? ': ' : ''}${e(errorText(error.message))}</li>`).join('')}</ul>${discard}`;
   } else {
     const changes = item => item.changes.map(c => `${e(c.column)}: „${e(c.old)}“ → „${e(c.new)}“`).join('; ');
-    box.innerHTML = title + `<p>${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')} · ${report.unchanged} ${t('unverändert')}</p>`
+    const sheet = report => (workbook ? `<h4>${e(report.sheet)}</h4>` : '')
+      + `<p>${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')} · ${report.unchanged} ${t('unverändert')}</p>`
       + (report.warnings?.length ? `<ul class="security-warning">${report.warnings.map(w => `<li>${line(w)} · ${e(w.id)} · ${e(t(w.message))}</li>`).join('')}</ul>` : '')
       + (report.changed.length ? `<p class="security-warning">${t('Geänderte Einträge werden überschrieben, auch frühere Korrekturen im Browser.')}</p><ul>${report.changed.map(item => `<li>${line(item)} · ${e(item.label)}: ${changes(item)}</li>`).join('')}</ul>` : '')
-      + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '')
-      + (report.created.length || report.changed.length ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;
+      + (report.created.length ? `<ul>${report.created.map(item => `<li>${line(item)} · ${t('neu')}: ${e(item.label)}</li>`).join('')}</ul>` : '');
+    const pending = sheets.some(report => report.created.length || report.changed.length);
+    // Umbenannte Datenblätter liest der Import nicht; ohne diesen Hinweis gingen ihre Änderungen unbemerkt verloren.
+    const ignored = report.ignored_sheets?.length ? `<p class="security-warning">${t('Nicht gelesene Blätter:')} ${report.ignored_sheets.map(e).join(', ')}</p>` : '';
+    box.innerHTML = title + ignored + sheets.map(sheet).join('')
+      + (pending ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;
   }
   box.hidden = false; $('#csv-import').open = true; app.controls();
 }
-document.querySelectorAll('[data-csv]').forEach(input => input.addEventListener('change', async () => {
-  const file = input.files[0], state = app.state; message('');
-  if (!file || !state?.active_event_id) return;
-  if (file.size > 2 * 1024 * 1024) { showCsv(null); message(t('Datei ist größer als 2 MiB.')); return; }
-  let content;
-  try { content = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()); }
-  catch { showCsv(null); message(t('Datei ist nicht UTF-8. In Excel als „CSV UTF-8“ speichern.')); return; }
+async function preview(kind, name, content, state) {
   // Auswahl leeren, damit dieselbe korrigierte Datei erneut gewählt werden kann; der Inhalt bleibt bis zur Übernahme hier.
-  document.querySelectorAll('[data-csv]').forEach(other => { other.value = ''; });
+  document.querySelectorAll(importInputs).forEach(other => { other.value = ''; });
   try {
-    const response = await fetch(`/api/v1/csv/${input.dataset.csv}/preview`, {method:'POST', headers:csrfHeaders(), body:JSON.stringify({event_id:state.active_event_id, selection_token:state.selection_token, content})});
+    const response = await fetch(`/api/v1/${kind === 'xlsx' ? 'xlsx' : 'csv/' + kind}/preview`, {method:'POST', headers:csrfHeaders(), body:JSON.stringify({event_id:state.active_event_id, selection_token:state.selection_token, content})});
     const data = await response.json();
     if (response.status === 401) { location.replace('/login'); return; }
     if (!response.ok) { showCsv(null); message(errorText(data.detail)); return; }
     if (state.selection_token !== app.state.selection_token) return;
-    showCsv({kind:input.dataset.csv, name:file.name, content, report:data, context:{
-      event_id:state.active_event_id, selection_token:state.selection_token}});
-  } catch { showCsv(null); message(t('Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
+    showCsv({kind, name, content, report:data, context:{event_id:state.active_event_id, selection_token:state.selection_token}});
+  } catch { showCsv(null); message(t(kind === 'xlsx' ? 'Datei konnte nicht geprüft werden. Verbindung und Arbeitsmappe prüfen.' : 'Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
+}
+document.querySelectorAll(importInputs).forEach(input => input.addEventListener('change', async () => {
+  const file = input.files[0], state = app.state, kind = input.dataset.csv || 'xlsx'; message('');
+  if (!file || !state?.active_event_id) return;
+  if (file.size > 2 * 1024 * 1024) { showCsv(null); message(t('Datei ist größer als 2 MiB.')); return; }
+  let content;
+  if (kind === 'xlsx') {
+    // Base64 ohne data:-Präfix, wie es die API erwartet.
+    content = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1] || ''); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
+  } else {
+    try { content = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()); }
+    catch { showCsv(null); message(t('Datei ist nicht UTF-8. In Excel als „CSV UTF-8“ speichern.')); return; }
+  }
+  await preview(kind, file.name, content, state);
 }));
 $('#csv-preview').addEventListener('click', async event => {
   const button = event.target.closest('button'); if (!button || !csvUpload) return;
   if (button.dataset.csvDiscard !== undefined) { showCsv(null); message(''); return; }
   if (button.dataset.action !== 'csv-confirm') return;
   const {kind, content, report, context} = csvUpload;
-  const success = await app.send(`csv/${kind}`, {content, preview_token:report.preview_token}, app.state.revision, context);
+  const success = await app.send(kind === 'xlsx' ? 'xlsx' : `csv/${kind}`, {content, preview_token:report.preview_token}, app.state.revision, context);
   showCsv(null);
-  if (success && kind === 'event') fill('event', app.state.event);
-  if (success) message(`${t('Import übernommen.')} ${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')}`);
+  if (success && ['event','xlsx'].includes(kind)) fill('event', app.state.event);
+  const sheets = kind === 'xlsx' ? report.sheets : [report], count = key => sheets.reduce((sum, sheet) => sum + sheet[key].length, 0);
+  if (success) message(`${t('Import übernommen.')} ${count('created')} ${t('neu')} · ${count('changed')} ${t('geändert')}`);
 });

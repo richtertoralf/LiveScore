@@ -80,6 +80,65 @@ class CsvImportTest(unittest.TestCase):
         self.load('participants', self.example('boxen-teilnehmer.csv'))
         self.load('matches', self.example('boxen-kampfplan.csv'))
 
+    def test_event_csv_preview_for_creation_and_manual_update_without_profile(self):
+        csv = self.example('veranstaltung.csv')
+        before = self.state()
+        report = self.client.post('/api/v1/csv/event/preview', json=dict(content=csv)).raise_for_status().json()
+        self.assertEqual(self.state(), before)
+        self.assertEqual(report['errors'], [])
+        event = dict(name='Beispielturnier', sport='Volleyball', organizer='SV Musterstadt',
+                     location='Musterhalle', date_from='2026-12-19', date_to='2026-12-19', start_time='18:30',
+                     timezone='Europe/Berlin', logo_path='logos/turnier.svg', organizer_logo_path='logos/verein.svg')
+        self.assertEqual(report['event'], event)
+        path = '/api/v1/event-catalog/'
+        def catalog(action, **fields):
+            return self.client.post(path + action, json=dict(request_id=str(uuid4()),
+                catalog_session=before['stream_id'], **fields)).raise_for_status().json()
+        created = catalog('create', event=report['event'])['created_event_id']
+        catalog('select', event_id=created, selection_token=before['selection_token'])
+        self.assertIsNone(self.state()['event']['sport_profile'])
+        for endpoint in ('live', 'schedule'):
+            self.assertEqual(self.client.get('/api/v1/' + endpoint).json()['event'], event)
+        export = self.client.get(path + created + '/export').json()
+        preview = self.client.post(path + 'import/preview', json=dict(json_text=json.dumps(export))).json()
+        self.assertEqual({k: preview['event'][k] for k in event}, event)
+        self.assertEqual(self.preview('event', self.client.get('/api/v1/csv/event').text)['unchanged'], 1)
+        # Ein älterer Client kennt die zusätzlichen optionalen Felder noch nicht.
+        self.request('config/event', data=dict(name='Korrektur', location='Halle 2',
+                                              date_from=event['date_from'], date_to=event['date_to']))
+        self.assertEqual(self.client.get('/api/v1/live').json()['event'], dict(event, name='Korrektur', location='Halle 2'))
+
+    def test_event_csv_partial_correction_preserves_card_and_private_fields(self):
+        self.boxing_lists()
+        before = self.state()
+        report, state = self.load('event', 'organizer;start_time;location;date_from\n"Team; A";0:00;;19.12.2026\n')
+        self.assertEqual({c['column'] for c in report['changed'][0]['changes']}, {'organizer','start_time','location'})
+        for key in ('participants', 'matches', 'referees', 'play_areas'):
+            self.assertEqual(state[key], before[key])
+        self.assertEqual(state['event'], dict(before['event'], organizer='Team; A', start_time='00:00', location=''))
+        self.assertEqual(self.client.get('/api/v1/live').json()['event']['sport'], 'boxing')
+        self.load('event', 'start_time,sport\n,Boxen\n')
+        self.assertIsNone(self.state()['event']['start_time'])
+        self.assertEqual(self.client.get('/api/v1/schedule').json()['event']['sport'], 'Boxen')
+        self.request('live/start-planned', match_id='bout-01')
+        self.assertTrue(self.errors('event', 'organizer\nSperre\n'))
+        self.assertEqual(self.state()['event']['organizer'], 'Team; A')
+
+    def test_event_csv_rejects_bad_rows_and_stale_changes(self):
+        self.boxing_lists()
+        before = self.state()
+        for content in ('name\nA\nB\n', 'start_time\n25:00\n', 'date_to\n18.12.2026\n',
+                        'date_from;date_to\n2026-12-20;2026-12-20\n', 'sport_profile\ntest\n',
+                        'schedule_published\ntrue\n', 'location;location\nA;B\n', 'name;sport\n;Test\n'):
+            self.assertTrue(self.errors('event', content), content)
+            self.request('csv/event', 422, content=content, preview_token='0'*64)
+        self.assertEqual(before, self.state())
+        content = 'organizer\nGeplant\n'
+        token = self.preview('event', content)['preview_token']
+        self.load('event', 'organizer\nKorrektur\n')
+        self.request('csv/event', 409, content=content, preview_token=token)
+        self.assertEqual(self.state()['event']['organizer'], 'Korrektur')
+
     def test_bout_counts_import_warn_and_keep_blanks_separate_from_zero(self):
         report, state = self.load('participants',
                                   'id;name;total_bouts;wins;losses;draws\n'

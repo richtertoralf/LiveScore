@@ -207,7 +207,13 @@ def schedule_participant(state, match, settings, slot):
 def public_event(event):
     if event is None:
         return None
-    return event.model_dump(mode="json", include={"name", "location", "date_from", "date_to", "logo_path"})
+    result = event.model_dump(mode="json", include={
+        "name", "location", "date_from", "date_to", "logo_path", "organizer_logo_path",
+        "organizer", "sport", "start_time", "timezone",
+    })
+    if not event.sport and event.sport_profile and event.sport_profile.sport != "generic":
+        result["sport"] = event.sport_profile.sport
+    return result
 
 
 def schedule_view(state):
@@ -327,8 +333,9 @@ def store(state, kind, data):
         if state.event:
             if "sport_profile" not in item.model_fields_set:
                 item.sport_profile = state.event.sport_profile
-            # Ältere Clients kennen Freigabe und Zeitzone nicht und dürfen sie nicht zurücksetzen.
-            for key in ("schedule_published", "timezone"):
+            # Ältere Clients lassen die neueren optionalen Angaben weg.
+            for key in ("schedule_published", "timezone", "sport", "organizer", "start_time",
+                        "logo_path", "organizer_logo_path"):
                 if key not in item.model_fields_set:
                     setattr(item, key, getattr(state.event, key))
             change_profile(state, item.sport_profile)

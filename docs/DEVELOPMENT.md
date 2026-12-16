@@ -105,7 +105,9 @@ und -korrektur auf einem 390 px breiten Bildschirm gegen den öffentlichen Spiel
 und die Live-Antwort. Die anschließende Generalprobe mit 22 synthetischen Kämpfen
 und 44 Teilnehmern prüft Schnellstart, Rundenwechsel, Abbruch, spätere
 Ergebnisbestätigung, Paarungsänderung, Reihenfolge, Wiegegewicht, einen geplanten
-Ausfall und die getrennte Kommentatorenansicht.
+Ausfall und die getrennte Kommentatorenansicht. Danach prüft der Test mit einem
+Turnier ohne Sportprofil, dass Formular, CSV und JSON dieselben Veranstaltungsangaben
+liefern und Korrekturen über Formular und CSV beide Leseantworten erreichen.
 
 `browser_csv_smoke.py` meldet zwei Operatoren ohne Admin-Zugang an. Auf einem 390 px
 breiten Bildschirm öffnet einer die Konfiguration über die Kopfzeile, lädt die Vorlage,

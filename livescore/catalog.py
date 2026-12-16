@@ -208,6 +208,9 @@ class Catalog(Service):
 
     def csv_preview(self, kind, command):
         """Prüft eine CSV-Liste gegen eine Kopie des aktuellen Stands; speichert nichts."""
+        # Vorschau für das leere Formular „Neue Veranstaltung“ ohne aktive Auswahl.
+        if kind == 'event' and command.event_id is None and command.selection_token is None:
+            return csv_import.apply(State(), kind, command.content)
         self.check_context(command)
         return csv_import.apply(self.state.model_copy(deep=True), kind, command.content)
 

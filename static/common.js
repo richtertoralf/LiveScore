@@ -45,6 +45,8 @@ export class Connection {
     document.querySelectorAll('button[data-action], button[type=submit], #finish-confirm, #period-confirm').forEach(button => {
       button.disabled = !canOperate() || !this.online || this.busy || button.dataset.disabled === 'true';
     });
+    // Während des Speicherns darf der alte Abschluss keine neue Auswahl überschreiben.
+    if ($('#forms')) $('#forms').inert = this.busy;
     if ($('#import-file')) $('#import-file').disabled = !this.online || this.busy;
     for (const control of document.querySelectorAll('#profile-edit, #profile-source')) control.disabled = !this.online || this.busy;
   }

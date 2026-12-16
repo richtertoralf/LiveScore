@@ -1,0 +1,2 @@
+name;sport;organizer;location;date_from;date_to;start_time;timezone;logo_path;organizer_logo_path
+Beispielturnier;Volleyball;SV Musterstadt;Musterhalle;2026-12-19;2026-12-19;18:30;Europe/Berlin;logos/turnier.svg;logos/verein.svg

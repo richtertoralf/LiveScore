@@ -26,7 +26,7 @@ nachbauen oder frühere Satzpunkte zum Gesamtstand addieren.
 | `source.event_id` | Aktive Veranstaltungs-ID, sonst `null` |
 | `source.selection_token` | Auswahlkennung; ändert sich auch bei Wechsel A → B → A und Ersetzen/Zurücksetzen der Veranstaltung |
 | `revision` | Persistente Revision der aktiven Veranstaltung; kann beim Wechsel sinken |
-| `event` | Öffentliche Veranstaltungsdaten mit `name`, `location`, `date_from`, `date_to` und `logo_path`, ohne aktive Veranstaltung `null` |
+| `event` | [Öffentliche Veranstaltungsangaben](#veranstaltungsangaben), ohne aktive Veranstaltung `null` |
 | `status` | `idle`, `scheduled`, `ready`, `live` oder `finished` |
 | `pairing_confirmed` | Ob eine Paarung und ihre Bildschirmseiten bestätigt sind |
 | `match_id`, `play_area` | Ausgewähltes Spiel und aufgelöste Wettkampffläche; ohne Auswahl `null` |
@@ -46,10 +46,30 @@ Rollen, kein Satzstand. Das effektive `sport_profile` beschreibt diesen generisc
 Fall ebenfalls. Ohne aktive Veranstaltung sind `sport_profile` und `display` `null`,
 der Status ist `idle`.
 
+### Veranstaltungsangaben
+
+`GET /api/v1/live` und `GET /api/v1/schedule` liefern dasselbe Objekt `event`.
+Die Angaben erscheinen bereits vor der Freigabe des Spielplans. Bei Quellenwechsel
+die Auswahl in `source` beachten. Ältere Server können den Schlüssel ganz auslassen.
+
+| Feld in `event` | Bedeutung |
+|---|---|
+| `name`, `location` | Titel und Ort |
+| `date_from`, `date_to` | ISO-Kalendertage. Gleiche Werte stehen für einen Veranstaltungstag. |
+| `start_time`, `timezone` | Ortszeit am ersten Tag in `HH:MM`, optionale IANA-Zeitzone, jeweils `null` bei fehlender Angabe |
+| `sport` | Sportart der Veranstaltung, ersatzweise die Sportart des Profils gemäß [Datenmodell](DATA_MODEL.md#angaben-zur-veranstaltung) |
+| `organizer` | Veranstalter |
+| `logo_path`, `organizer_logo_path` | Verweise auf das Veranstaltungs- und das Veranstalterlogo |
+
+Für Event Info übernimmt die Grafik Titel, Ort und Datum der gewählten Quelle.
+Die manuelle Eingabe beim Verbraucher hat je Feld Vorrang. Beim Leeren gilt wieder
+der Quellenwert. Fehlende Angaben bleiben leer, auch wenn eine andere Quelle
+ausgewählt ist. Weitere Angaben stehen für Leser bereit.
+
 Die Daten unter `event` gelten für die aktive Veranstaltung, auch ohne
 ausgewähltes Spiel. Datum und Enddatum verwenden ISO-Datumsangaben. Leere Strings
-bei `location` und `logo_path` bedeuten, dass der Eintrag fehlt. `logo_path` ist
-der hinterlegte Verweis. Damit ein Grafiksystem das Logo laden kann, muss der
+bei optionalen Texten bedeuten, dass der Eintrag fehlt. LiveScore lädt keine
+Logos. Damit ein Grafiksystem ein Logo laden kann, muss der
 Pfad oder die Adresse von dort erreichbar sein.
 
 ### Funktionen und Beschriftungen
@@ -193,7 +213,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "blind_football",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -416,7 +441,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "boxing",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -583,7 +613,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "football",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -767,7 +802,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "table-tennis",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -957,7 +997,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "volleyball",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -1147,7 +1192,12 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "date_from": "2026-10-03",
     "date_to": "2026-10-04",
     "location": "U Parku 140/3, Březiněves, Tschechien",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "football",
+    "organizer": "",
+    "start_time": null,
+    "timezone": null,
+    "organizer_logo_path": ""
   },
   "match_id": "match-001",
   "order": null,
@@ -1496,7 +1546,12 @@ Beispielwerte.
     "date_from": "2026-12-19",
     "date_to": "2026-12-19",
     "location": "Musterhalle, Musterstadt",
-    "logo_path": ""
+    "logo_path": "",
+    "sport": "boxing",
+    "organizer": "",
+    "start_time": null,
+    "timezone": "Europe/Berlin",
+    "organizer_logo_path": ""
   },
   "published": true,
   "timezone": "Europe/Berlin",
@@ -2519,8 +2574,27 @@ synthetische Beispiele liegen unter `examples/csv/`.
 | `POST /api/v1/csv/{kind}/preview` | Prüfung ohne Speichern; `event_id`, `selection_token`, `content` |
 | `POST /api/v1/csv/{kind}` | Übernahme; zusätzlich `request_id`, `expected_revision` und `preview_token` aus der Vorschau |
 
-`{kind}` ist `participants` oder `matches`; `content` ist der Dateiinhalt als Text,
-höchstens 2 MiB.
+`{kind}` ist `event`, `participants` oder `matches`. `content` enthält den
+Dateiinhalt als Text mit höchstens 2 MiB.
+
+### Veranstaltungs-CSV
+
+`GET /api/v1/csv/event` liefert die Vorlage mit den gespeicherten Angaben.
+[Beispieldatei](../examples/csv/veranstaltung.csv). Eine Datenzeile ohne ID,
+mit den Spalten aus [Veranstaltungsangaben](#veranstaltungsangaben). Die Vorlage
+enthält bei `sport` die eigene Eingabe. Ein leeres Feld lässt das Sportprofil gelten.
+
+- Für eine neue Veranstaltung sendet die Oberfläche nur `content` an
+  `POST /api/v1/csv/event/preview`. Die Antwort liefert unter `event` die geprüften
+  Formularwerte. `name` und `date_from` sind nötig. Fehlt die Spalte `date_to`,
+  gilt derselbe Tag. Das Speichern erfolgt über `event-catalog/create` als Admin.
+- Für die aktive Veranstaltung gelten Vorschau und Übernahme wie bei den Listen.
+  Die Auswahl bestimmt das Ziel. Fehlende Spalten bleiben unverändert, leere
+  Zellen löschen optionale Angaben. Die Vorschau prüft auch den vorhandenen Spielplan.
+  Ein vorbereitetes oder laufendes Spiel sperrt Änderungen der Veranstaltungsdaten.
+- Spielplanfreigabe, Profil, Teilnehmer und Spiele sind keine Spalten dieser Datei.
+  Sie bleiben bei einer Korrektur erhalten. Die folgenden ID-Regeln gelten nur für
+  Teilnehmer und Spielplan.
 
 ### Dateiformat
 

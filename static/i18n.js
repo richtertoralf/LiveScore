@@ -1,5 +1,11 @@
 export const translations = {
   "en": {
+    "Veranstalter": "Organizer",
+    "Veranstaltungsbeginn": "Event start time",
+    "Sportart": "Sport",
+    "Logo-Pfad des Veranstalters": "Organizer logo path",
+    "Aus CSV vorfüllen": "Fill from CSV",
+    "Die Veranstaltungsdatei darf nur eine Datenzeile enthalten.": "The event file must contain only one data row.",
     "Kommentatoren": "Commentators",
     "Aktuell": "Current",
     "Als Nächstes": "Up next",
@@ -411,6 +417,12 @@ export const translations = {
     "next_period": "Start {label} {period}"
   },
   "de": {
+    "Veranstalter": "Veranstalter",
+    "Veranstaltungsbeginn": "Veranstaltungsbeginn",
+    "Sportart": "Sportart",
+    "Logo-Pfad des Veranstalters": "Logo-Pfad des Veranstalters",
+    "Aus CSV vorfüllen": "Aus CSV vorfüllen",
+    "Die Veranstaltungsdatei darf nur eine Datenzeile enthalten.": "Die Veranstaltungsdatei darf nur eine Datenzeile enthalten.",
     "Kommentatoren": "Kommentatoren",
     "Aktuell": "Aktuell",
     "Als Nächstes": "Als Nächstes",
@@ -822,6 +834,12 @@ export const translations = {
     "next_period": "{period}. {label} starten"
   },
   "cs": {
+    "Veranstalter": "Pořadatel",
+    "Veranstaltungsbeginn": "Začátek akce",
+    "Sportart": "Sport",
+    "Logo-Pfad des Veranstalters": "Cesta k logu pořadatele",
+    "Aus CSV vorfüllen": "Předvyplnit z CSV",
+    "Die Veranstaltungsdatei darf nur eine Datenzeile enthalten.": "Soubor akce smí obsahovat pouze jeden řádek dat.",
     "Kommentatoren": "Komentátoři",
     "Aktuell": "Aktuálně",
     "Als Nächstes": "Následuje",

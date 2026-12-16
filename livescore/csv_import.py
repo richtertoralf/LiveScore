@@ -1,4 +1,4 @@
-"""CSV-Listen für Teilnehmer und Spielplan (#33): Vorlage, Prüfung mit Zeilenangaben, Übernahme.
+"""CSV-Listen für Veranstaltung, Teilnehmer und Spielplan (#33): Vorlage, Prüfung mit Zeilenangaben, Übernahme.
 
 Feste Spalten je Liste; die Profilfelder der Veranstaltung kommen als weitere Spalten hinzu.
 Eine fehlende Spalte lässt vorhandene Werte unverändert, eine leere Zelle setzt den
@@ -15,11 +15,13 @@ import re
 
 from pydantic import TypeAdapter, ValidationError
 
-from .models import BOUT_COUNTS, BOUT_COUNT_ERROR, BOUT_TOTAL_WARNING, ID, MatchPlan, Participant, State, bout_total_mismatch
+from .models import BOUT_COUNTS, BOUT_COUNT_ERROR, BOUT_TOTAL_WARNING, Event, ID, MatchPlan, Participant, State, bout_total_mismatch
 from .service import Conflict, store
 
-KINDS = ('participants', 'matches')
+KINDS = ('event', 'participants', 'matches')
 BASE = {
+    'event': ('name', 'sport', 'organizer', 'location', 'date_from', 'date_to', 'start_time',
+              'timezone', 'logo_path', 'organizer_logo_path'),
     'participants': ('id', 'name', 'short_name', 'country_code', 'club', 'logo_path'),
     'matches': ('id', 'order', 'date', 'time', 'play_area', 'stage', 'stage_label', 'round', 'round_label',
                 'participant_1', 'participant_2', 'placeholder_1', 'placeholder_2'),
@@ -60,6 +62,8 @@ def official_roles(state):
 
 def field_columns(state, kind):
     """Profilspalten: Teilnehmerfelder bzw. Spielfelder und kampfbezogene Werte je Teilnehmer 1/2."""
+    if kind == 'event':
+        return []
     if kind == 'participants':
         return [(f.id, ('field', f)) for f in profile_fields(state, 'participant')]
     return [*((f.id, ('field', f)) for f in profile_fields(state, 'match')),
@@ -77,6 +81,8 @@ def column_kind(state, kind, column):
 
 def columns(state, kind):
     """Spalten der Vorlage in fester Reihenfolge."""
+    if kind == 'event':
+        return BASE[kind]
     if kind == 'participants':
         return [*BASE[kind], *(name for name, _ in field_columns(state, kind))]
     count = max([1, *(len(m.officials) for m in state.matches)])
@@ -131,7 +137,10 @@ def template(state, kind):
     out = io.StringIO()
     writer = csv.writer(out, delimiter=';')
     writer.writerow(names)
-    for item in getattr(state, kind):
+    items = [state.event] if kind == 'event' else getattr(state, kind)
+    for item in items:
+        if item is None:
+            continue
         writer.writerow([cell(state, kind, column, item) for column in names])
     return '\ufeff' + out.getvalue()
 
@@ -350,6 +359,42 @@ def read(content):
     return [value.strip() for value in records[0][1]], records[1:]
 
 
+def event_row(state, cells, line, report):
+    """Einzelne Zeile für das Anlageformular oder eine Korrektur der aktiven Veranstaltung."""
+    old = state.event
+    data = old.model_dump(mode='json', exclude={'sport_profile'}) if old else {}
+    for column, value in cells.items():
+        with column_errors(column):
+            if column in ('name', 'date_from', 'date_to') and not value:
+                raise RowError('Pflichtwert fehlt.')
+            if column in ('date_from', 'date_to'):
+                value = parse_date(value)
+            if column == 'start_time' and value:
+                clock = parse_time(value)
+                if clock[-2:] != '00':
+                    raise RowError('Uhrzeit als HH:MM angeben.')
+                value = clock[:5]
+            data[column] = value or default(Event, column)
+    if not old:
+        for key in ('name', 'date_from'):
+            if key not in data:
+                raise RowError('Pflichtwert fehlt.', key)
+        data.setdefault('date_to', data['date_from'])
+    store(state, 'event', data)
+    State.model_validate(state.model_dump())
+    item = state.event
+    entry = dict(line=line, id='event', label=item.name)
+    if not old:
+        report['created'].append(entry)
+        report['event'] = item.model_dump(mode='json', include=set(BASE['event']))
+    elif old == item:
+        report['unchanged'] += 1
+    else:
+        entry['changes'] = [dict(column=key, old=text(getattr(old, key)), new=text(getattr(item, key)))
+                            for key in cells if getattr(old, key) != getattr(item, key)]
+        report['changed'].append(entry)
+
+
 def apply(state, kind, content):
     """Prüft die Liste zeilenweise und übernimmt sie in state; Aufrufer verwerfen state bei Fehlern."""
     report = dict(kind=kind, created=[], changed=[], unchanged=0, errors=[], warnings=[])
@@ -377,7 +422,7 @@ def apply(state, kind, content):
             fail(1, RowError('Unbekannte Spalte.', column))
         else:
             known[column] = what
-    if header and 'id' not in known:
+    if kind != 'event' and header and 'id' not in known:
         fail(1, RowError('Spalte id fehlt.', 'id'))
     for column, what in known.items():
         if what[0] == 'role' and f'official_{what[1]}' not in known:
@@ -391,6 +436,20 @@ def apply(state, kind, content):
             fail(line, RowError('Wert ohne Spaltenname; Zeile hat mehr Werte als die Kopfzeile.'))
             continue
         cells = {column: (values[i] if i < len(values) else '') for i, column in enumerate(header) if column}
+        if kind == 'event':
+            if seen:
+                fail(line, RowError('Die Veranstaltungsdatei darf nur eine Datenzeile enthalten.'))
+                break
+            seen.add('event')
+            try:
+                event_row(state, cells, line, report)
+            except (Conflict, ValueError) as error:
+                if isinstance(error, ValidationError):
+                    error = validation_error(error)
+                elif not isinstance(error, RowError):
+                    error = RowError(str(error))
+                fail(line, error, cells.get(error.column))
+            continue
         try:
             item_id = ids.validate_python(cells['id'])
         except ValidationError:

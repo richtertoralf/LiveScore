@@ -58,6 +58,23 @@ Anzeigegrenzen bleiben auch während einer Abschnittspause bearbeitbar.
 Vor dem Start kann die Vorbereitung
 zurückgenommen werden; nach dem Start muss das Ergebnis bestätigt werden.
 
+## Veranstaltungsangaben übernehmen und korrigieren
+
+Als Admin unter **Veranstaltungen → Neue Veranstaltung** die Angaben eingeben
+oder mit **Aus CSV vorfüllen** eine [CSV mit einer Datenzeile](../examples/csv/veranstaltung.csv)
+laden. Die Vorschau steht direkt im Formular. Prüfen, **Veranstaltung anlegen**
+und **Auswählen**. Eine native JSON-Datei mit Teilnehmern, Spielplan und Sportprofil
+lässt sich wie bisher über **JSON importieren** übernehmen.
+
+Nach jedem Import zeigt **Konfiguration / Import → Veranstaltung** die Angaben.
+Korrekturen dort speichern oder in **Listen importieren (CSV) → Veranstaltung**
+die Vorlage herunterladen, ändern und nach der Vorschau übernehmen. Das geht
+auch als Operator. Der Beginn bezeichnet die Ortszeit am ersten Tag.
+Bei leerer Sportart gilt die Sportart des Profils, sofern vorhanden.
+Logo-Verweise sollen von der Grafik erreichbar sein. Alle Veranstaltungsangaben
+sind öffentlich, sobald die Veranstaltung ausgewählt ist. Titel, Ort und Datum
+lassen sich in der Grafik je Feld überschreiben und durch Leeren wieder übernehmen.
+
 ## Listen importieren (CSV)
 
 Teilnehmer und Spielplan lassen sich als CSV-Liste einlesen, etwa aus einer Meldeliste
@@ -290,3 +307,6 @@ Bei Verbindungsverlust zeigt die Oberfläche **Offline · Bedienung gesperrt**.
 Aktionen werden offline nicht gesammelt. Nach Wiederverbindung wird der aktuelle
 Serverstand geladen. Bei unklarer HTTP-Antwort zuerst die Anzeige prüfen, bevor
 erneut gebucht wird. Ein Reload löst keine Aktion erneut aus.
+Nach einem Neustart des Servers bei aktivierter Anmeldung erneut anmelden.
+Dann Kampfnummer, Runde und gegebenenfalls Rundenpause prüfen. Gespeicherte
+Ergebnisse und der aktuelle Stand bleiben erhalten.

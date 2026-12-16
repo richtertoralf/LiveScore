@@ -5,7 +5,9 @@ let preview = null, uploadGeneration = 0, resetTarget = null;
 const app = new Connection(render);
 $('#new-event').hidden = $('#json-import').hidden = !isAdmin();
 function description(event) {
-  return `${e(event?.date_from || '')}${event?.date_to !== event?.date_from ? ' – ' + e(event?.date_to || '') : ''}${event?.location ? ' · ' + e(event.location) : ''}`;
+  const sport = event?.sport_profile?.sport;
+  return [event?.date_from, event?.date_to !== event?.date_from && event?.date_to, event?.start_time,
+    event?.location, event?.sport || (sport !== 'generic' && sport), event?.organizer].filter(Boolean).map(e).join(' · ');
 }
 function render(state) {
   const match = state.matches.find(item => item.id === state.active_match_id);
@@ -36,9 +38,31 @@ $('#catalog-list').addEventListener('click', async event => {
   const result = await app.send('event-catalog/select',{event_id:button.dataset.id,selection_token:app.state.selection_token});
   if (result) message(t('Veranstaltung ausgewählt. Bedienung und Konfiguration verwenden jetzt diese Veranstaltung.'));
 });
+$('#new-csv').addEventListener('change', async event => {
+  const input = event.target, file = input.files[0], form = $('#create-event');
+  if (!file) return;
+  input.value = ''; message('');
+  if (file.size > 2 * 1024 * 1024) { message(t('Datei ist größer als 2 MiB.')); return; }
+  input.disabled = form.inert = true;
+  try {
+    const content = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer());
+    const response = await fetch('/api/v1/csv/event/preview', {
+      method:'POST', headers:csrfHeaders(), body:JSON.stringify({content})});
+    const report = await response.json();
+    if (!response.ok) { message(errorText(report.detail)); return; }
+    if (report.errors.length) {
+      message(report.errors.map(err => [t('Zeile') + ' ' + err.line, err.column, errorText(err.message)].filter(Boolean).join(' · ')).join(' / '));
+      return;
+    }
+    for (const [key, value] of Object.entries(report.event)) form.elements.namedItem(key).value = value ?? '';
+  } catch { message(t('Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
+  finally { input.disabled = form.inert = false; }
+});
 $('#create-event').addEventListener('submit', async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
+  data.start_time ||= null;
+  data.timezone ||= null;
   if (await app.send('event-catalog/create',{event:data})) {
     event.target.reset(); $('#new-event').open = false;
     message(t('Veranstaltung angelegt. Zum Konfigurieren bitte in der Liste auswählen.'));

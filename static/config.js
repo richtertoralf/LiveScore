@@ -3,7 +3,7 @@ import { $, escape as e, Connection, uuid, matchDateTime, matchOrder, message } 
 import { csrfHeaders } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
 const definitions = {
-  event: {title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['location',t('Ort'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
+  event: {title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['start_time',t('Veranstaltungsbeginn'),'optional-time'],['location',t('Ort'),'optional'],['sport',t('Sportart'),'optional'],['organizer',t('Veranstalter'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['organizer_logo_path',t('Logo-Pfad des Veranstalters'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
   'play-areas': {title:t('Play Areas'), key:'play_areas', fields:[['label',t('Bezeichnung (z. B. Field 1)')]]},
   participants: {title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
   referees: {title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]},
@@ -78,7 +78,7 @@ function render(state) {
     return;
   }
   if (!initialized) {
-    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details open><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${['date','time'].includes(type) ? type : 'text'}" ${type !== 'optional' ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key === 'logo_path' ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
+    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details open><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${type === 'optional-time' ? 'time' : ['date','time'].includes(type) ? type : 'text'}" ${!type?.startsWith('optional') ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key.endsWith('logo_path') ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
     initialized = true;
     Object.keys(definitions).forEach(kind => fill(kind, kind === 'event' ? state.event : null, state));
     const form = $('form[data-kind="matches"]');
@@ -139,6 +139,10 @@ function fill(kind, item, state = app.state) {
   }
   for (const [key,,type] of definitions[kind].fields) {
     const input = form.elements.namedItem(key);
+    if (kind === 'event' && key === 'sport') {
+      const sport = item?.sport_profile?.sport;
+      input.placeholder = sport && sport !== 'generic' ? sport : '';
+    }
     if (['people','areas'].includes(type)) input.innerHTML = selectOptions(type,state);
     if (type === 'checkbox') input.checked = !!item?.[key];
     else input.value = item?.[key] ?? (key === 'score_label' ? t('Score') : '');
@@ -198,6 +202,7 @@ $('#forms').addEventListener('submit', async event => {
     delete data.id;
     data.schedule_published = form.elements.namedItem('schedule_published').checked;
     data.timezone ||= null;
+    data.start_time ||= null;
   }
   if (target) data.fields = readFields(form, 'field:', state, target);
   if (kind === 'matches') {
@@ -233,7 +238,7 @@ function showCsv(upload) {
   csvUpload = upload; const box = $('#csv-preview');
   if (!upload) { box.hidden = true; box.innerHTML = ''; document.querySelectorAll('[data-csv]').forEach(input => { input.value = ''; }); return; }
   const {kind, name, report} = upload, line = item => `${t('Zeile')} ${item.line}`;
-  const title = `<h3>${e(t(kind === 'participants' ? 'Teilnehmer' : 'Spielplan'))} · ${e(name)}</h3>`;
+  const title = `<h3>${e(t(kind === 'event' ? 'Veranstaltung' : kind === 'participants' ? 'Teilnehmer' : 'Spielplan'))} · ${e(name)}</h3>`;
   const discard = `<button type="button" data-csv-discard>${t('Verwerfen')}</button>`;
   if (report.errors.length) {
     box.innerHTML = title + `<p class="security-warning">${t('Die Datei enthält Fehler. Nichts wurde übernommen.')}</p><ul>${report.errors.map(error => `<li>${line(error)}${error.column ? ' · ' + e(error.column) : ''}${error.value ? ` „${e(error.value)}“` : ''}: ${e(errorText(error.message))}</li>`).join('')}</ul>${discard}`;
@@ -261,15 +266,18 @@ document.querySelectorAll('[data-csv]').forEach(input => input.addEventListener(
     const data = await response.json();
     if (response.status === 401) { location.replace('/login'); return; }
     if (!response.ok) { showCsv(null); message(errorText(data.detail)); return; }
-    showCsv({kind:input.dataset.csv, name:file.name, content, report:data});
+    if (state.selection_token !== app.state.selection_token) return;
+    showCsv({kind:input.dataset.csv, name:file.name, content, report:data, context:{
+      event_id:state.active_event_id, selection_token:state.selection_token}});
   } catch { showCsv(null); message(t('Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
 }));
 $('#csv-preview').addEventListener('click', async event => {
   const button = event.target.closest('button'); if (!button || !csvUpload) return;
   if (button.dataset.csvDiscard !== undefined) { showCsv(null); message(''); return; }
   if (button.dataset.action !== 'csv-confirm') return;
-  const {kind, content, report} = csvUpload;
-  const success = await app.send(`csv/${kind}`, {content, preview_token:report.preview_token});
+  const {kind, content, report, context} = csvUpload;
+  const success = await app.send(`csv/${kind}`, {content, preview_token:report.preview_token}, app.state.revision, context);
   showCsv(null);
+  if (success && kind === 'event') fill('event', app.state.event);
   if (success) message(`${t('Import übernommen.')} ${report.created.length} ${t('neu')} · ${report.changed.length} ${t('geändert')}`);
 });

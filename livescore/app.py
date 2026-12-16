@@ -251,7 +251,7 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
         return await app.state.service.apply("config/" + kind, command)
 
     @app.get("/api/v1/csv/{kind}")
-    async def csv_download(kind: Literal["participants", "matches"]):
+    async def csv_download(kind: Literal["event", "participants", "matches"]):
         service = app.state.service
         if service.selection.active_event_id is None:
             return JSONResponse({"detail": "Keine Veranstaltung ausgewählt."}, status_code=409)
@@ -260,11 +260,11 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.post("/api/v1/csv/{kind}/preview")
-    async def csv_preview(kind: Literal["participants", "matches"], command: CsvPreview):
+    async def csv_preview(kind: Literal["event", "participants", "matches"], command: CsvPreview):
         return app.state.service.csv_preview(kind, command)
 
     @app.post("/api/v1/csv/{kind}")
-    async def csv_import(kind: Literal["participants", "matches"], command: CsvImport):
+    async def csv_import(kind: Literal["event", "participants", "matches"], command: CsvImport):
         return await app.state.service.apply("csv/" + kind, command)
 
     @app.post("/api/v1/config/matches/remove")

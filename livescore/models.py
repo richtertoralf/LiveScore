@@ -164,6 +164,10 @@ class Event(Model):
     date_from: Date
     date_to: Date
     location: str = Field(default="", max_length=200)
+    sport: str = Field(default="", max_length=200)
+    organizer: str = Field(default="", max_length=200)
+    start_time: str | None = Field(default=None, pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+    organizer_logo_path: str = Field(default="", max_length=500)
     logo_path: str = Field(default="", max_length=500)
     score_label: Text = "Score"
     sport_profile: SportProfile | None = None

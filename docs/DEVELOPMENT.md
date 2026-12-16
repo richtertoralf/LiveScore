@@ -62,9 +62,11 @@ die Sperre während eines laufenden Spiels und die Prag-Datei. Echte Melde- oder
 Teilnehmerlisten gehören nicht ins Repository; sie werden nur lokal geprüft.
 `tests/test_xlsx_import.py` prüft die Arbeitsmappe: Rundlauf für Boxen, Blindenfußball
 (Prag-Daten mit synthetischen Referees) und Showdown, leere Vorlagen in drei Sprachen,
-Zelltypen aus Tabellenprogrammen, Fehlerorte, Schutz laufender Spiele, Rechte und die
-Beispiele unter `examples/xlsx/`. Nach einer Änderung an `livescore/xlsx_import.py`
-erzeugt `.venv/bin/python -m tools.xlsx_examples` die Beispiele neu.
+Zelltypen aus Tabellenprogrammen, Fehlerorte, Namenskorrektur bei unverändertem
+Spielplan, nicht gelesene Blätter, Ablehnung von Makros und übergroßen Blättern, Schutz
+laufender Spiele, Rechte und die Beispiele unter `examples/xlsx/`. Nach einer Änderung
+an `livescore/xlsx_import.py` erzeugt `.venv/bin/python -m tools.xlsx_examples` die
+Beispiele neu.
 
 ## Browser- und Betriebsprüfungen
 

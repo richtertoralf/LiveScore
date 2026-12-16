@@ -31,6 +31,10 @@ MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 MAX_BYTES = 2 * 1024 * 1024
 MAX_UNPACKED = 20 * 1024 * 1024
 MAX_ROWS = 5000
+# openpyxl füllt jede Zeile bis zu ihrer letzten Zelle auf; eine Zelle in Spalte XFD wären 16384 Werte je Zeile.
+MAX_COLUMNS = 1000
+# Makros: VBA-Projekt, makrofähige Mappe, Excel-4-Makroblatt; nie ausgeführt, immer abgelehnt.
+MACROS = re.compile(r'vbaproject|macroenabled|macrosheet', re.IGNORECASE)
 # Leere Formelzeilen der Druckansicht und Mindestumfang von Auswahllisten und Textformat für ergänzte Zeilen.
 SPARE_ROWS = 30
 LIST_ROWS = 1000
@@ -86,6 +90,7 @@ COLUMN_TEXT = {
 }
 SHEET_TEXT = {'event': 'Veranstaltung', 'participants': 'Teilnehmer', 'matches': 'Spielplan'}
 PRINT_TITLE = {'de': 'Druckansicht', 'en': 'Print view', 'cs': 'Tisková sestava'}
+PRINT_TITLES = {title.casefold() for title in PRINT_TITLE.values()}
 HEADER = dict(font=Font(bold=True), fill=PatternFill('solid', fgColor='DDDDDD'),
               alignment=Alignment(wrap_text=True, vertical='top'))
 
@@ -367,11 +372,15 @@ def text_of(cell):
     value = cell.value
     if value is None:
         return ''
+    if isinstance(value, bool):
+        # Wie JSON und schedule_published; die CSV-Listen haben keine eigene Ja/Nein-Schreibweise.
+        return 'true' if value else 'false'
     if isinstance(value, datetime):
-        if value.time() == time(0):
-            return value.date().isoformat()
+        # Reine Uhrzeiten liegen je nach Programm auf dem Excel-Nulltag, auch 00:00.
         if value.date() in (date(1899, 12, 30), date(1899, 12, 31), date(1900, 1, 1)):
             value = value.time()
+        elif value.time() == time(0):
+            return value.date().isoformat()
         else:
             return value.isoformat(sep=' ', timespec='minutes')
     if isinstance(value, date):
@@ -393,28 +402,53 @@ def rows_of(ws):
     ws.reset_dimensions()
     result = []
     for number, row in enumerate(ws.iter_rows(), 1):
-        values = [text_of(cell) for cell in row]
-        if number > MAX_ROWS and any(values):
+        # Vor der Umwandlung prüfen: Auch leere, nur formatierte Zellen zählen.
+        if len(row) > MAX_COLUMNS or (number > MAX_ROWS and row):
             raise RowError(INVALID)
+        values = [text_of(cell) for cell in row]
         if number == 1 or any(values):
             result.append((number, values, [i for i, cell in enumerate(row) if cell.data_type == 'f']))
     return result
 
 
-def read(data):
-    """Erkannte Datenblätter {kind: (Blattname, Zeilen)} und die Spaltenzuordnung des versteckten Blatts."""
+def open_book(data):
+    """Arbeitsmappe nur lesend öffnen; Makros und übergroße Inhalte vorher ablehnen."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             entries = archive.infolist()
-    except (zipfile.BadZipFile, ValueError, EOFError):
+            unpacked = sum(e.file_size for e in entries)
+            names = archive.namelist()
+            types = archive.read('[Content_Types].xml') if unpacked <= MAX_UNPACKED and '[Content_Types].xml' in names else b''
+    except Exception:  # keine oder beschädigte ZIP-Datei
         raise RowError(INVALID) from None
-    # Makros werden nie ausgeführt; Mappen mit Makros und übergroße Inhalte werden abgelehnt.
-    if any(e.filename.casefold().endswith('vbaproject.bin') for e in entries) or sum(e.file_size for e in entries) > MAX_UNPACKED:
+    # Makros werden nie ausgeführt; erkannt an Dateiname oder Inhaltstyp, die Mappe wird abgelehnt.
+    if unpacked > MAX_UNPACKED or MACROS.search(types.decode('utf-8', 'replace')) or any(map(MACROS.search, names)):
         raise RowError(INVALID)
     try:
-        book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
+        return load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
     except Exception:  # beschädigte oder fremde Datei
         raise RowError(INVALID) from None
+
+
+def ignored(book):
+    """Namen der Blätter, die weder Liste noch Druckansicht noch das versteckte Blatt sind."""
+    return [title for title in book.sheetnames if title != KEYS
+            and title.strip().casefold() not in SHEET_KINDS.keys() | PRINT_TITLES]
+
+
+def ignored_sheets(content):
+    """Nicht gelesene Blätter einer bereits geprüften Datei, für die Antwort der Übernahme."""
+    book = open_book(decode(content))
+    try:
+        return ignored(book)
+    finally:
+        book.close()
+
+
+def read(data):
+    """Erkannte Datenblätter {kind: (Blattname, Zeilen)}, die Spaltenzuordnung des versteckten Blatts
+    und die Namen der nicht gelesenen Blätter."""
+    book = open_book(data)
     sheets, mapping = {}, {}
     try:
         for ws in book.worksheets:
@@ -430,13 +464,13 @@ def read(data):
             if kind in sheets:
                 raise RowError(INVALID)
             sheets[kind] = (ws.title, rows_of(ws))
+        return sheets, mapping, ignored(book)
     except RowError:
         raise
     except Exception:
         raise RowError(INVALID) from None
     finally:
         book.close()
-    return sheets, mapping
 
 
 def decode(content):
@@ -453,16 +487,36 @@ def workbook_error(error):
     return dict(sheet=None, line=None, column=None, cell=None, value=None, message=str(error))
 
 
+def participant_ids(names, ids, header, records):
+    """Teilnehmerverweise im Spielplan, die vor der Übernahme genau einen Namen trafen, als ID.
+
+    Der Spielplan nennt Teilnehmer meist beim Namen; so bleibt ein unveränderter Spielplan gültig, wenn das
+    Teilnehmerblatt derselben Datei einen Namen berichtigt. IDs, Namen neuer Teilnehmer und mehrdeutige Namen bleiben."""
+    result = []
+    for line, values in records:
+        values = list(values)
+        for i, column in enumerate(header[:len(values)]):
+            value = values[i].strip()
+            if column in ('participant_1', 'participant_2') and value not in ids and len(names.get(value.casefold(), ())) == 1:
+                values[i] = names[value.casefold()][0]
+        result.append((line, values))
+    return result
+
+
 def apply(state, content):
     """Alle erkannten Blätter in der Reihenfolge Veranstaltung, Teilnehmer, Spielplan prüfen und in state übernehmen.
 
     Aufrufer verwerfen state bei Fehlern; die Übernahme gilt ganz oder gar nicht."""
-    report = dict(sheets=[], errors=[])
+    report = dict(sheets=[], ignored_sheets=[], errors=[])
     try:
-        sheets, mapping = read(decode(content))
+        sheets, mapping, report['ignored_sheets'] = read(decode(content))
     except RowError as error:
         report['errors'].append(workbook_error(error))
         sheets, mapping = {}, {}
+    # Namen vor der Übernahme, für Verweise des Spielplans auf umbenannte Teilnehmer
+    names = {}
+    for participant in state.participants:
+        names.setdefault(participant.name.casefold(), []).append(participant.id)
     for kind in KINDS:
         if kind not in sheets:
             continue
@@ -480,6 +534,8 @@ def apply(state, content):
                 records.append((line, values))
         if not records and not formulas:
             continue  # leeres Blatt, etwa in der leeren Vorlage
+        if kind == 'matches':
+            records = participant_ids(names, {p.id for p in state.participants}, header, records)
         sheet = csv_import.new_report(kind)
         csv_import.apply_rows(state, kind, header, records, sheet)
         for line, column, value in formulas:

@@ -2704,7 +2704,7 @@ Tschechisch und ein synthetisches Showdown-Turnier auf Englisch.
 |---|---|
 | `GET /api/v1/xlsx?language=de&blank=false` | Arbeitsmappe der aktiven Veranstaltung; `language` ist `de`, `en` oder `cs` (Standard `de`). `blank=true` lässt Teilnehmer- und Spielzeilen weg; Kopfzeilen, Auswahllisten, Veranstaltungszeile und Druckansicht bleiben |
 | `POST /api/v1/xlsx/preview` | Prüfung ohne Speichern; `event_id`, `selection_token`, `content` |
-| `POST /api/v1/xlsx` | Übernahme; zusätzlich `request_id`, `expected_revision` und `preview_token` aus der Vorschau |
+| `POST /api/v1/xlsx` | Übernahme; zusätzlich `request_id`, `expected_revision` und `preview_token` aus der Vorschau. Antwort: UI-Snapshot und `ignored_sheets` wie in der Vorschau |
 
 `content` enthält die Datei als Base64 ohne `data:`-Präfix; die Datei darf höchstens
 2 MiB groß sein. Ohne ausgewählte Veranstaltung antwortet der Download mit **409**.
@@ -2721,7 +2721,8 @@ Tschechisch und ein synthetisches Showdown-Turnier auf Englisch.
   Stattdessen darf Zeile 1 auch die technischen Spaltennamen der CSV-Liste enthalten.
   Blätter werden unter ihrem Namen in allen drei Sprachen und unter `event`,
   `participants` und `matches` erkannt; andere Blätter, auch die Druckansicht, liest der
-  Import nicht.
+  Import nicht. Vorschau und Übernahme nennen sie unter `ignored_sheets`, außer
+  Druckansicht und `LiveScore`; das ist kein Fehler.
 - Werte wie in der CSV-Vorlage: IDs, Datum (`JJJJ-MM-TT`), Uhrzeit (`HH:MM`) und Texte
   als Textzellen, Kampf- bzw. Spielnummer und Zahlenfelder als Zahl, Auswahlwerte und
   Funktionen mit ihrer Bezeichnung in der gewählten Sprache. Textspalten sind auch für
@@ -2744,21 +2745,36 @@ Tschechisch und ein synthetisches Showdown-Turnier auf Englisch.
 
 - Die Vorschau prüft alle erkannten Blätter gemeinsam gegen eine Kopie des Stands, in
   der Reihenfolge Veranstaltung, Teilnehmer, Spielplan. Der Spielplan sieht also neue
-  Teilnehmer und einen geänderten Zeitraum derselben Datei. Die Übernahme speichert alles
+  Teilnehmer derselben Datei und einen erweiterten Zeitraum. Die Übernahme speichert alles
   in einem Schritt oder nichts.
+- Die Veranstaltungszeile wird dagegen gegen die vorhandenen Spiele geprüft, bevor der
+  Spielplan derselben Datei gilt. Ein Import kann den Zeitraum deshalb erweitern, aber
+  nicht so verschieben oder verkürzen, dass vorhandene Spiele außerhalb liegen, auch wenn
+  die Datei diese Spiele verlegt („Spiel muss innerhalb der Veranstaltungsdaten
+  liegen.“). Zum Verschieben zuerst einen Zeitraum über altes und neues Datum mit dem
+  verlegten Spielplan übernehmen, danach den Zeitraum in einem zweiten Import verkürzen.
+- Der Spielplan nennt Teilnehmer meist beim Namen. Ein Name, der vor der Übernahme genau
+  einen Teilnehmer bezeichnete und keine Teilnehmer-ID ist, gilt als dessen ID. Berichtigt das
+  Teilnehmerblatt einen Namen, bleibt der unveränderte Spielplan derselben Datei deshalb
+  gültig. IDs, Namen neuer Teilnehmer derselben Datei und mehrdeutige Namen werden wie
+  bei CSV aufgelöst; dort sind Teilnehmer und Spielplan getrennte Importe.
 - Leere Blätter werden übersprungen. Enthält die Datei keine Liste mit Einträgen, ist sie
-  keine lesbare Arbeitsmappe, enthält sie Makros, ein Blatt doppelt, entpackt mehr als
-  20 MiB oder mehr als 5000 Zeilen je Blatt, meldet die Vorschau einen Fehler ohne Blatt.
+  keine lesbare Arbeitsmappe, enthält sie Makros (VBA-Projekt, makrofähige Mappe oder
+  Excel-4-Makroblatt, erkannt an Dateiname oder Inhaltstyp), ein Blatt doppelt, entpackt
+  mehr als 20 MiB oder in einem gelesenen Blatt Zellen hinter Zeile 5000 oder Spalte
+  1000, auch nur formatierte, meldet die Vorschau einen Fehler ohne Blatt.
 - Zellwerte werden wie CSV-Text gelesen: Datumswerte als `JJJJ-MM-TT`, Uhrzeiten als
-  `HH:MM`, ganze Zahlen ohne `.0`. Eine Formel in einem Datenblatt ist ein Fehler
-  („Ungültiger Wert.“), denn ihr gespeicherter Wert fehlt je nach Programm.
+  `HH:MM`, auch 00:00, ganze Zahlen ohne `.0`, Wahrheitswerte als `true` oder `false` wie
+  in JSON. Eine Formel in einem Datenblatt ist ein Fehler („Ungültiger Wert.“), denn ihr
+  gespeicherter Wert fehlt je nach Programm.
 - Es gelten die Regeln der CSV-Listen: Fehlende Spalten bleiben unverändert, nichts wird
   gelöscht, Zeilen zu vorbereiteten, laufenden oder beendeten Spielen müssen unverändert
   sein, Teilnehmer und Officials eines laufenden Spiels sind gesperrt. Eine unverändert
   wieder eingelesene Mappe ist deshalb auch während eines Spiels zulässig; Ergebnisse
   bleiben erhalten.
 
-Antwort der Vorschau, hier mit einer Korrektur und einem Fehler:
+Antwort der Vorschau, hier mit einer Korrektur, einem Fehler und einem selbst angelegten
+Blatt „Notizen“:
 
 ```json
 {
@@ -2775,16 +2791,18 @@ Antwort der Vorschau, hier mit einer Korrektur und einem Fehler:
                  "sheet": "Spielplan", "cell": "C4"}],
      "warnings": []}
   ],
+  "ignored_sheets": ["Notizen"],
   "errors": [{"line": 4, "column": "date", "value": "2026-12-32",
               "message": "Datum als JJJJ-MM-TT oder TT.MM.JJJJ angeben.",
               "sheet": "Spielplan", "cell": "C4"}],
-  "preview_token": "3120…"
+  "preview_token": "6d3e…"
 }
 ```
 
 `sheets` enthält die Blätter mit Einträgen in der Reihenfolge Veranstaltung,
 Teilnehmer, Spielplan. Jeder Eintrag entspricht der Antwort der CSV-Vorschau und nennt
-zusätzlich unter `sheet` den Blattnamen der Datei. `line` ist die Excel-Zeile. Fehler
+zusätzlich unter `sheet` den Blattnamen der Datei. `ignored_sheets` nennt die nicht
+gelesenen Blätter in der Reihenfolge der Datei, sonst `[]`. `line` ist die Excel-Zeile. Fehler
 nennen außerdem `sheet` und `cell`, die Zelle wie in Excel; `cell` ist `null`, wenn die
 Meldung die ganze Zeile betrifft. `errors` auf oberster Ebene fasst alle Fehler zusammen,
 zuerst solche ohne Blatt; bei ihnen sind `sheet`, `line`, `column`, `cell` und `value`

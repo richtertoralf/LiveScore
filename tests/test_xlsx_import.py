@@ -6,12 +6,14 @@ import json
 from pathlib import Path
 import re
 import tempfile
+from types import SimpleNamespace
 import unittest
 from uuid import uuid4
 import zipfile
 
 from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font
 import yaml
 
 from livescore import csv_import, xlsx_import
@@ -239,6 +241,50 @@ class XlsxReadTest(XlsxTest):
         self.assertEqual([(bouts[b]['date'], bouts[b]['time']) for b in ('b2', 'b3')],
                          [('2026-12-19', '19:00:00'), ('2026-12-19', '20:05:00')])
 
+    def test_renamed_participant_keeps_unchanged_schedule(self):
+        # Am Wiegetag wird ein Name berichtigt; der Spielplan derselben Datei nennt noch den alten Namen.
+        self.start(BOXING)
+        book = book_of(self.download())
+        self.assertEqual((book['Teilnehmer']['B2'].value, book['Spielplan']['J2'].value), ('Alex Muster', 'Alex Muster'))
+        book['Teilnehmer']['B2'] = 'Alexander Muster'
+        report, state = self.load(saved(book))
+        self.assertEqual([(s['kind'], s['unchanged'], [(c['id'], [x['column'] for x in c['changes']]) for c in s['changed']])
+                          for s in report['sheets']],
+                         [('event', 1, []), ('participants', 3, [('alex-muster', ['name'])]), ('matches', 3, [])])
+        self.assertEqual((state['participants'][0]['name'], state['matches'][0]['participant_1']),
+                         ('Alexander Muster', 'alex-muster'))
+        # Ein absichtlich geänderter Verweis auf einen neuen Teilnehmer derselben Datei gilt weiter.
+        book = book_of(self.download())
+        book['Teilnehmer']['B3'] = 'Benjamin Beispiel'
+        book['Teilnehmer'].append(['neu-person', 'Neu Person'])
+        book['Spielplan']['J3'] = 'Neu Person'
+        report, state = self.load(saved(book))
+        self.assertEqual([(s['kind'], [c['id'] for c in s['created']], [c['id'] for c in s['changed']]) for s in report['sheets']],
+                         [('event', [], []), ('participants', ['neu-person'], ['ben-beispiel']), ('matches', [], ['bout-02'])])
+        bouts = {m['id']: m for m in state['matches']}
+        self.assertEqual((bouts['bout-01']['participant_2'], bouts['bout-02']['participant_1']), ('ben-beispiel', 'neu-person'))
+
+    def test_midnight_and_boolean_cells(self):
+        text = lambda value: xlsx_import.text_of(SimpleNamespace(value=value))
+        self.assertEqual([text(datetime(1899, 12, 30)), text(datetime(1899, 12, 31, 0, 0)), text(datetime(2026, 12, 19)),
+                          text(time(0)), text(True), text(False)],
+                         ['00:00', '00:00', '2026-12-19', '00:00', 'true', 'false'])
+        self.start(empty_event(BOXING))
+        # Mit ISO-Datumszellen speichert openpyxl 00:00 als Datum am Excel-Nulltag, wie es manche Programme tun.
+        book = Workbook(iso_dates=True)
+        people = book.active
+        people.title = 'participants'
+        people.append(['id', 'name', 'club', 'short_name'])
+        people.append(['alex', 'Alex Muster', True, False])
+        plan = book.create_sheet('matches')
+        plan.append(['id', 'date', 'time', 'play_area'])
+        plan.append(['b1', datetime(2026, 12, 19), datetime(1899, 12, 30, 0, 0), 'Ring'])
+        self.assertEqual(book_of(saved(book))['matches']['C2'].value, datetime(1899, 12, 30, 0, 0))
+        _, state = self.load(saved(book))
+        alex = state['participants'][0]
+        self.assertEqual((alex['club'], alex['short_name']), ('true', 'false'))
+        self.assertEqual((state['matches'][0]['date'], state['matches'][0]['time']), ('2026-12-19', '00:00:00'))
+
     def test_text_that_looks_like_a_formula_stays_text(self):
         self.start(emptied(boxing()))
         source = boxing()
@@ -285,6 +331,33 @@ class XlsxReadTest(XlsxTest):
         self.assertEqual(len(response.json()['errors']), len(errors))
         self.assertEqual(self.state(), before)
 
+    def test_other_sheets_are_named_but_not_read(self):
+        self.start(emptied(boxing()))
+        data = xlsx_import.workbook(boxing())
+        self.assertEqual(self.preview(data)['ignored_sheets'], [])
+        book = book_of(data)
+        book.create_sheet('Notizen', 0)['A1'] = 'id'
+        book.create_sheet('Diagramm')
+        book['Druckansicht'].title = 'Print view'
+        report, state = self.load(saved(book))
+        self.assertEqual(report['ignored_sheets'], ['Notizen', 'Diagramm'])
+        self.assertEqual(state['ignored_sheets'], ['Notizen', 'Diagramm'])
+        self.assertEqual(len(state['matches']), 3)
+        self.assertNotIn('ignored_sheets', self.state())
+
+    def test_oversized_sheets_are_rejected_before_their_cells_are_read(self):
+        # openpyxl füllt jede Zeile bis zu ihrer letzten Zelle auf; ohne Grenze kostete das Minuten unter der Sperre.
+        self.start(emptied(boxing()))
+        for row, column in ((3, 16384), (3, xlsx_import.MAX_COLUMNS + 1), (xlsx_import.MAX_ROWS + 1, 1)):
+            with self.subTest(row=row, column=column):
+                book = book_of(xlsx_import.workbook(boxing()))
+                for number in range(row, row + 3):
+                    book['Teilnehmer'].cell(row=number, column=column).font = Font(bold=True)  # leer, nur formatiert
+                self.assertEqual(self.errors(saved(book)), [(None, None, None, None, INVALID)])
+        book = book_of(xlsx_import.workbook(boxing()))
+        book['Teilnehmer'].cell(row=xlsx_import.MAX_ROWS, column=xlsx_import.MAX_COLUMNS).font = Font(bold=True)
+        self.assertEqual(self.errors(saved(book)), [])
+
     def test_invalid_files_are_rejected_as_a_whole(self):
         self.start(emptied(boxing()))
         workbook = xlsx_import.workbook(boxing())
@@ -293,6 +366,18 @@ class XlsxReadTest(XlsxTest):
             for item in source.infolist():
                 archive.writestr(item, source.read(item))
             archive.writestr('xl/vbaProject.bin', b'macro')
+        types = zipfile.ZipFile(io.BytesIO(workbook)).read('[Content_Types].xml').decode()
+        renamed, enabled = io.BytesIO(), io.BytesIO()
+        # Makros unter anderem Dateinamen, erkannt am Inhaltstyp; makrofähige Mappe auch ohne Makrodatei.
+        for target, replace, extra in ((renamed, ('</Types>', '<Override PartName="/xl/macro.bin" '
+                                                  'ContentType="application/vnd.ms-office.vbaProject"/></Types>'), True),
+                                       (enabled, ('sheet.main+xml', 'sheet.macroEnabled.main+xml'), False)):
+            self.assertIn(replace[0], types)
+            with zipfile.ZipFile(target, 'w') as archive, zipfile.ZipFile(io.BytesIO(workbook)) as source:
+                for item in source.infolist():
+                    archive.writestr(item, types.replace(*replace) if item.filename == '[Content_Types].xml' else source.read(item))
+                if extra:
+                    archive.writestr('xl/macro.bin', b'macro')
         two = Workbook()
         two.active.title = 'participants'
         two.create_sheet('Teilnehmer')
@@ -300,10 +385,12 @@ class XlsxReadTest(XlsxTest):
         other.active.title = 'Notizen'
         other.active['A1'] = 'id'
         for content, message in (('kein base64!', INVALID), (encode(b'PK\x03\x04 kaputt'), INVALID),
-                                 (encode(macro.getvalue()), INVALID), (encode(saved(two)), INVALID),
+                                 (encode(macro.getvalue()), INVALID), (encode(renamed.getvalue()), INVALID),
+                                 (encode(enabled.getvalue()), INVALID), (encode(saved(two)), INVALID),
                                  (encode(saved(other)), 'Datei enthält keine Einträge.')):
-            self.assertEqual(self.preview(content)['errors'],
-                             [dict(sheet=None, line=None, column=None, cell=None, value=None, message=message)])
+            report = self.preview(content)
+            self.assertEqual(report['errors'], [dict(sheet=None, line=None, column=None, cell=None, value=None, message=message)])
+            self.assertEqual(report['ignored_sheets'], ['Notizen'] if message != INVALID else [])
         too_large = 'A' * (4 * -(-xlsx_import.MAX_BYTES // 3) + 4)
         self.assertEqual(self.client.post('/api/v1/xlsx/preview', json=dict(self.context(), content=too_large)).status_code, 422)
 

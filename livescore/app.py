@@ -296,7 +296,9 @@ def create_app(data_file: Path | None = None, *, data_dir: Path | None = None, a
 
     @app.post("/api/v1/xlsx")
     async def xlsx_upload(command: XlsxImport):
-        return await app.state.service.apply("xlsx", command)
+        data = await app.state.service.apply("xlsx", command)
+        # Wie in der Vorschau; hängt nur von der Datei ab und gilt daher auch für eine wiederholte request_id.
+        return dict(data, ignored_sheets=xlsx_import.ignored_sheets(command.content))
 
     @app.post("/api/v1/config/matches/remove")
     async def remove_match(command: MatchCommand):

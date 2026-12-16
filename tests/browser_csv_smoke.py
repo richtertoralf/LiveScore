@@ -98,7 +98,13 @@ async def run(executable):
                     await admin.locator('#login-form button').click()
                     await expect(admin).to_have_url(url + '/')
                     await admin.goto(url + '/events')
-                    await admin.locator('#new-event summary').click()
+                    await admin.locator('#new-event > summary').click()
+                    # Ablauf: zuerst das Sportprofil, dann Name und Datum; alles Weitere ist optional und zugeklappt.
+                    assert await admin.locator('#create-event').evaluate(
+                        "form => [...form.elements].filter(e => e.name).slice(0, 4).map(e => e.name)") == [
+                        'sport_profile', 'name', 'date_from', 'date_to']
+                    await expect(admin.locator('#new-more')).not_to_have_attribute('open', '')
+                    await expect(admin.locator('#new-location')).to_be_hidden()
                     await expect(admin.locator('#new-profile option')).to_contain_text(['Boxing'])
                     await admin.locator('#new-name').fill('Neue Mappe')
                     await admin.locator('#new-from').fill('2026-12-19'); await admin.locator('#new-to').fill('2026-12-19')
@@ -107,8 +113,14 @@ async def run(executable):
                     await admin.locator('#new-profile').select_option(label='Boxing')
                     await admin.locator('#create-event button[type=submit]').click()
                     await click(admin, '[data-action=select-event][data-id=neue-mappe-2026]')
-                    await admin.goto(url + '/config')
+                    # Nach dem Auswählen führt „Einrichten“ in die Einrichtung; leere Schritte nennen die Handlung.
+                    await admin.locator('[data-event-id=neue-mappe-2026] a[href="/config"]').click()
+                    await expect(admin).to_have_url(url + '/config')
                     await expect(admin.locator('#active-event-name')).to_have_text('Neue Mappe')
+                    await expect(admin.locator('#state-profile')).to_contain_text('Boxing')
+                    await expect(admin.locator('#state-import .state--warn')).to_be_visible()
+                    await expect(admin.locator('#state-participants .state--warn')).to_contain_text('No participants yet')
+                    await expect(admin.locator('form[data-kind=participants]')).to_be_hidden()
                     await admin.locator('.section-nav a[href="#csv-import"]').click()
                     await admin.locator('#xlsx-file').set_input_files(files / 'vollstaendig.xlsx')
                     preview = admin.locator('#csv-preview')
@@ -119,6 +131,11 @@ async def run(executable):
                     await admin.locator('#csv-import').screenshot(path=ARTIFACTS / 'browser-xlsx-new-event.png')
                     await click(admin, '[data-action=csv-confirm]')
                     await expect(admin.locator('#message')).to_contain_text('Import applied. 7 new · 1 changed')
+                    # Was die Arbeitsmappe gefüllt hat, erscheint als erledigt.
+                    await expect(admin.locator('#state-participants .state--normal')).to_have_text('4 participants')
+                    await expect(admin.locator('#state-matches .state--normal')).to_have_text('3 matches')
+                    await expect(admin.locator('#state-play-areas .state--normal')).to_have_text('1 play area · Ring')
+                    await expect(admin.locator('#saved-import')).to_contain_text('vollstaendig.xlsx')
                     created = await (await admin.request.get(url + '/api/v1/tournament')).json()
                     assert (created['active_event_id'], created['event']['name'], created['event']['sport_profile']['sport']) == (
                         'neue-mappe-2026', 'Box-Beispielveranstaltung 2026', 'boxing'), created['event']
@@ -151,7 +168,7 @@ async def run(executable):
                     await click(phone, '#config-link')
                     await expect(phone).to_have_url(url + '/config')
                     await expect(phone.locator('#active-event-name')).to_have_text('Box-Beispielveranstaltung 2026')
-                    await phone.locator('#csv-import summary').click()
+                    await phone.locator('#csv-lists > summary').click()
                     async with phone.expect_download() as info:
                         await phone.locator('a[href="/api/v1/csv/participants"]').click()
                     template = Path(await (await info.value).path()).read_bytes()

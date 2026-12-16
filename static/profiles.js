@@ -60,17 +60,17 @@ function profileValues() {
     ${choices('result_methods','Siegarten')}${choices('official_roles','Funktionen der Officials')}`;
 }
 // Der Bereich wird bei jeder Änderung neu aufgebaut; aufgeklappt bleibt, was der Bediener aufgeklappt hat.
-// Ohne Veranstaltung ist die Bibliothek der einzige Inhalt der Seite.
-function expanded(state) {
-  const current = $('#profile-management > details');
-  return current ? current.open : !state.active_event_id || location.hash === '#profile-management';
+// Bearbeiten ist selten: Der Editor ist zugeklappt, auch ohne Veranstaltung (dann nur die Bibliothek).
+function expanded() {
+  const current = $('#profile-editor');
+  return current ? current.open : location.hash === '#profile-editor';
 }
 function editor(app) {
   const state = app.state;
   const used = state.matches.some(m => m.status !== 'scheduled');
   const structureLocked = source === 'event' && used;
   const selectedEntry = library?.profiles.find(p => 'library:'+p.id === source);
-  $('#profile-management').innerHTML = `<details ${expanded(state) ? 'open' : ''}><summary>${t('Sportprofile')}</summary>
+  $('#profile-management').innerHTML = `<details id="profile-editor" ${expanded() ? 'open' : ''}><summary>${state.event ? t('Sportprofil bearbeiten') : t('Profilbibliothek bearbeiten')}</summary>
     <p class="muted">${t('Die Bibliothek ist unabhängig von Veranstaltungen. Beim Übernehmen wird eine eigene Kopie gespeichert.')}</p>
     <label for="profile-source">${t('Profil auswählen')}</label><select id="profile-source">
       ${state.event ? `<option value="event">${t('Profil dieser Veranstaltung')}</option>` : ''}
@@ -95,6 +95,7 @@ function editor(app) {
         <label class="checkbox"><input name="enabled" type="checkbox" ${counter.enabled ? 'checked' : ''}>${t('Zähler anzeigen und bedienen')}</label>
         <fieldset data-profile-structure><label class="checkbox"><input name="reset_each_period" type="checkbox" ${counter.reset_each_period ? 'checked' : ''}>${t('Beim nächsten Abschnitt auf null setzen')}</label><button type="button" data-profile="remove-counter" data-id="${e(counter.id)}">${t('Zähler entfernen')}</button></fieldset></article>`).join('')}</div>
       <fieldset data-profile-structure><button type="button" data-profile="add-counter">${t('Zähler hinzufügen')}</button></fieldset>${profileValues()}` : `<p>${t('Ohne Sportprofil wird ein Wettkampf ohne zusätzliche Abschnittssteuerung und Zähler erfasst.')}</p>`}
+      <p class="effect">${t('„Für Veranstaltung übernehmen“ wirkt sofort für diese Veranstaltung; die Bibliothek bleibt unverändert. „In Bibliothek speichern“ ändert keine Veranstaltung.')}</p>
       <div class="stack profile-buttons"><button type="submit" class="primary" id="profile-apply" data-disabled="${!state.event}">${t('Für Veranstaltung übernehmen')}</button>
       ${draft ? `<button type="button" data-profile="save" data-action="profile-save">${selectedEntry ? t('Bibliotheksprofil speichern') : t('In Bibliothek speichern')}</button>` : ''}
       ${selectedEntry ? `<button type="button" data-profile="copy">${t('Als neues Profil bearbeiten')}</button><button type="button" data-profile="delete" data-action="profile-delete">${t('Aus Bibliothek löschen')}</button>` : ''}
@@ -162,7 +163,8 @@ async function fetchLibrary() {
 }
 export function renderProfiles(app, state) {
   if (!isAdmin()) {
-    $('#profile-management').innerHTML = `<details ${expanded(state) ? 'open' : ''}><summary>${t('Sportprofil dieser Veranstaltung')}</summary><p>${e(profileText(state.live.sport_profile,'name') || t('Ohne Sportprofil'))}</p><p>${t('Sportprofile verwaltet der Administrator.')}</p></details>`;
+    // Gesperrt mit Grund statt ausgeblendet: Profile pflegt nur der Admin.
+    $('#profile-management').innerHTML = `<p class="step-actions"><button type="button" disabled>${t('Sportprofil bearbeiten')}</button> <span class="lock">${t('nur Admin')}</span></p>`;
     return;
   }
   const changedEvent = selection !== state.selection_token;

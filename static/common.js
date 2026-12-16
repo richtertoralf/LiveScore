@@ -8,7 +8,8 @@ export function uuid() {
   const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
-export function message(text) { $('#message').textContent = text; }
+// Bestätigungen ('done') erscheinen neutral; Ablehnungen und Hinweise bleiben als Warnung hervorgehoben.
+export function message(text, level = '') { $('#message').textContent = text; $('#message').dataset.level = level; }
 export function matchOrder(a, b) {
   return (a.order ?? Infinity) - (b.order ?? Infinity)
     || (a.date + a.time).localeCompare(b.date + b.time)

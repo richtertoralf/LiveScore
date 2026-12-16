@@ -57,6 +57,10 @@ async def run(executable):
                     async def library():return await (await admin.request.get(url+'/api/v1/sport-profiles')).json()
                     for page,name in ((admin,'admin'),(other,'admin'),(operator,'operator')):await login(page,name)
                     await admin.goto(url+'/config');await other.goto(url+'/config')
+                    # Ohne Veranstaltung: Hinweis mit Handlung; die Profilbibliothek bleibt zugeklappt erreichbar.
+                    await expect(admin.locator('#no-event')).to_be_visible();await expect(admin.locator('#no-event a[href="/events"]')).to_be_visible()
+                    await expect(admin.locator('#profile-editor')).not_to_have_attribute('open','')
+                    await admin.locator('#profile-editor > summary').click();await other.locator('#profile-editor > summary').click()
                     await expect(admin.locator('#profile-apply')).to_be_disabled()
                     await admin.locator('#profile-periods').fill('4')
                     names={'de':('Boxen','Runde','Rundenpause','Manuell erfassen'), 'en':('Boxing','Segment','Round break','Manual input'), 'cs':('Box','Část kola','Přestávka mezi koly','Ruční záznam')}
@@ -84,7 +88,8 @@ async def run(executable):
                     await click(other,'[data-profile=reload]');await expect(other.locator('#profile-en-name')).to_have_value('Boxing revised')
                     # All language fields remain editable regardless of the selected UI language.
                     for lang in ('de','cs','en'):
-                        await other.locator(f'[data-lang={lang}]').click()
+                        await other.locator(f'[data-lang={lang}]').click();await expect(other.locator('html')).to_have_attribute('lang',lang)
+                        await other.locator('#profile-editor > summary').click()
                         await expect(other.locator('#profile-source')).to_be_visible();await other.locator('#profile-source').select_option('library:'+profile_id)
                         for text_lang in names:await expect(other.locator(f'#profile-{text_lang}-name')).to_be_visible()
                         if lang=='cs':await other.screenshot(path=str(ARTIFACTS/'profiles-mobile-cs.png'),full_page=True)
@@ -94,7 +99,7 @@ async def run(executable):
                     await admin.locator('#json-import summary').click();await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
                     await click(admin,'[data-action=confirm-import]');await expect(admin.locator('#catalog-list article')).to_have_count(1)
                     await click(admin,'[data-action=select-event]')
-                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#step-profile"]').click();await admin.locator('#profile-editor > summary').click();await expect(admin.locator('#profile-source')).to_be_visible()
                     await admin.locator('#profile-source').select_option('library:'+profile_id);await click(admin,'#profile-apply')
                     await expect(admin.locator('#message')).to_contain_text('Sport profile saved for this event')
                     snapshot=(await state())['event']['sport_profile'];assert snapshot['periods']==4
@@ -102,14 +107,17 @@ async def run(executable):
                     await admin.goto(url+'/events');await connected(admin)
                     await admin.locator('#json-import summary').click();await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
                     await click(admin,'[data-action=confirm-import]');await expect(admin.locator('#catalog-list article')).to_have_count(2)
-                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-source')).to_be_visible()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#step-profile"]').click();await admin.locator('#profile-editor > summary').click();await expect(admin.locator('#profile-source')).to_be_visible()
                     await admin.locator('#profile-source').select_option('event:prague-2026-2')
                     await expect(admin.locator('#profile-periods')).to_have_value('2')
                     await expect(admin.locator('#profile-cs-period_label')).to_have_value('Poločas')
                     assert (await state())['event']['sport_profile']['periods']==4
                     await operator.goto(url+'/events')
-                    await expect(operator.locator('#new-event')).to_be_hidden();await expect(operator.locator('#json-import')).to_be_hidden()
+                    # Gesperrt mit Grund statt ausgeblendet: Veranstaltung anlegen, JSON-Import und Profilpflege sind Admin-Aufgaben.
+                    await expect(operator.locator('#new-event > summary')).to_contain_text('admin only');await expect(operator.locator('#new-profile')).to_be_disabled()
+                    await expect(operator.locator('#json-import > summary')).to_contain_text('admin only');await expect(operator.locator('#import-file')).to_be_disabled()
                     await operator.goto(url+'/config');await expect(operator.locator('#profile-source')).to_have_count(0)
+                    await expect(operator.locator('#profile-management button')).to_be_disabled();await expect(operator.locator('#profile-management .lock')).to_have_text('admin only')
                     assert (await operator.request.get(url+'/api/v1/sport-profiles')).status==403
                     await operator.goto(url+'/');await click(operator,'[data-action=select]:first-of-type')
                     await click(operator,'[data-action=prepare]');await click(operator,'[data-action=start]')
@@ -133,7 +141,7 @@ async def run(executable):
                     assert (live['left']['score'],live['right']['score'])==(2,1)
                     assert live['period_info']['code']=='period_2' and live['period_info']['labels']['cs']=='2. Část kola'
                     # Used event structure is protected, texts remain editable even during live control.
-                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#profile-management"]').click();await expect(admin.locator('#profile-periods')).to_be_disabled()
+                    await admin.goto(url+'/config');await admin.locator('.section-nav a[href="#step-profile"]').click();await admin.locator('#profile-editor > summary').click();await expect(admin.locator('#profile-periods')).to_be_disabled()
                     await expect(admin.locator('[data-profile=remove-counter]').first).to_be_disabled()
                     before=(await state())['matches']
                     await admin.locator('#profile-en-period_label').fill('Name')

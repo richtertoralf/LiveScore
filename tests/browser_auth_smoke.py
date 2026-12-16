@@ -16,7 +16,8 @@ import yaml
 
 
 ROOT=Path(__file__).resolve().parents[1]
-FOOTER='LiveScore v'+(ROOT/'VERSION').read_text().strip()
+# Version genau einmal im Kopfband hinter dem Anwendungsnamen; Commit und Branch nur als Tooltip.
+VERSION='v'+(ROOT/'VERSION').read_text().strip()
 sys.path.insert(0, str(ROOT))
 from livescore.auth import hash_password  # noqa: E402
 ARTIFACTS=ROOT/'.test-artifacts'
@@ -61,7 +62,7 @@ async def run(executable):
                 async def language(page,code):
                     await page.locator(f'[data-lang="{code}"]').click()
                     await expect(page.locator('html')).to_have_attribute('lang',code)
-                    await expect(page.locator('.app-version')).to_have_text(FOOTER)
+                    await expect(page.locator('header > .app-version')).to_have_text(VERSION)
                 async def login(page,name,password=PASSWORD):
                     await page.goto(url+'/login')
                     await page.locator('#username').fill(name)
@@ -77,7 +78,7 @@ async def run(executable):
                 await expect(admin).to_have_url(url+'/login')
                 await expect(admin.locator('html')).to_have_attribute('lang','en')
                 await expect(admin.locator('h1')).to_have_text('Sign in')
-                await expect(admin.locator('.app-version')).to_have_text(FOOTER)
+                await expect(admin.locator('header > .app-version')).to_have_text(VERSION)
                 await language(admin,'de'); await expect(admin.locator('h1')).to_have_text('Anmelden')
                 await language(admin,'cs'); await expect(admin.locator('h1')).to_have_text('Přihlásit se')
                 # Explicit English fallback without changing the selected language.
@@ -88,18 +89,18 @@ async def run(executable):
                 await expect(admin.locator('#message')).to_have_text('Invalid username or password.')
                 await login(admin,'admin','admin')
                 await expect(admin).to_have_url(url+'/users')
-                await expect(admin.locator('.app-version')).to_have_text(FOOTER)
+                await expect(admin.locator('header > .app-version')).to_have_text(VERSION)
                 await expect(admin.locator('#default-warning')).to_contain_text('Default password is still active')
                 await expect(admin.locator('[data-user="operator"]')).to_be_disabled()
                 await password('admin'); await expect(admin).to_have_url(url+'/login')
                 await login(admin,'admin')
                 await expect(admin).to_have_url(url+'/')
-                await expect(admin.locator('.app-version')).to_have_text(FOOTER)
+                await expect(admin.locator('header > .app-version')).to_have_text(VERSION)
                 await admin.goto(url+'/users')
                 await password('operator')
                 await expect(admin.locator('#default-warning')).to_have_count(0)
                 await admin.goto(url+'/events')
-                await expect(admin.locator('.app-version')).to_have_text(FOOTER)
+                await expect(admin.locator('header > .app-version')).to_have_text(VERSION)
                 await expect(admin.locator('#connection')).to_have_text('Connected')
                 await admin.locator('#json-import summary').click()
                 await admin.locator('#import-file').set_input_files(ROOT/'imports/prague-2026.json')
@@ -119,6 +120,10 @@ async def run(executable):
                 for code,heading in [('en','Configure event'),('de','Veranstaltung einrichten'),('cs','Nastavit událost')]:
                     await admin.goto(url+'/config'); await language(admin,code)
                     await expect(admin.locator('h1')).to_have_text(heading)
+                    # Listen zuerst; das Formular erscheint erst mit „Neuer Eintrag“.
+                    await expect(admin.locator('#section-participants')).to_be_visible()
+                    await expect(admin.locator('form[data-kind="participants"]')).to_be_hidden()
+                    await admin.locator('[data-new="participants"]').click()
                     await expect(admin.locator('form[data-kind="participants"]')).to_be_visible()
                     assert '${' not in await admin.locator('main').inner_text()
                 await admin.screenshot(path=str(ARTIFACTS/'auth-config-cs.png'),full_page=True)
@@ -128,10 +133,15 @@ async def run(executable):
                     await expect(page.locator('#connection')).to_have_text('Connected')
                     await expect(page.locator('a[href="/config"]')).to_be_visible()
                 await a.goto(url+'/events')
-                await expect(a.locator('#new-event')).to_be_hidden()
-                await expect(a.locator('#json-import')).to_be_hidden()
+                # Was nur der Admin darf, bleibt sichtbar und ist mit Grund gesperrt.
+                await expect(a.locator('#new-event > summary')).to_contain_text('admin only')
+                await expect(a.locator('#new-profile')).to_be_disabled()
+                await expect(a.locator('#json-import > summary')).to_contain_text('admin only')
+                await expect(a.locator('#import-file')).to_be_disabled()
                 await expect(a.locator('a[download]')).to_be_visible()
                 await expect(a.locator('[data-action="reset-event"]')).to_have_count(0)
+                await expect(a.locator('#catalog-list button.danger')).to_be_disabled()
+                await expect(a.locator('#catalog-list .lock')).to_have_text('admin only')
                 assert (await a.request.get(url+'/config')).status==200
                 assert (await a.request.get(url+'/users')).status==403
                 assert (await a.request.get(url+'/api/v1/event-catalog/prague-2026/export')).status==200

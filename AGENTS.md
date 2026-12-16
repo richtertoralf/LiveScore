@@ -235,8 +235,12 @@ Issue. Ein Ziel ist kein Auftrag, es nebenbei oder im Vorgriff umzusetzen.
   ein Release. Versionsquelle und Badge ändern sich im selben Commit.
   `--upgrade` darf weiterhin neue Commits des vorgesehenen Branches
   übernehmen; `--version` nennt Version und Commit.
-- Oberflächen heute: Login und Rollen. Ziel: gemeinsame Token-Datei und
-  Statusfarben (#13).
+- Oberflächen heute: Login und Rollen. Die Einrichtungsseiten (`/events`,
+  `/config`, `/users`) nutzen die unveränderte gemeinsame Token-Datei 1.1
+  (`static/ui-tokens.css`, Prüfsumme in `tests/test_ui_standard.py`), sind hell
+  und schalten Hell/Dunkel um. Die Version steht einmal im Kopfband. Bedienung,
+  Kommentatorenansicht und Login folgen in Stufe 2. Ziel: alle Oberflächen auf
+  Token-Datei und Statusfarben (#13).
 - Die Read-API bleibt ohne Anmeldung, ohne Geheimnisse, ohne Nebenwirkungen.
 - Python: Unterstützt werden Ubuntu 24.04 LTS mit Python 3.12 und Ubuntu 26.04
   LTS mit Python 3.14; andere Versionen werden nicht eigens unterstützt oder

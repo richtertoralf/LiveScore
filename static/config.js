@@ -1,19 +1,26 @@
-import { t, roleText, errorText } from './i18n.js';
+import { t, roleText, errorText, profileText } from './i18n.js';
 import { $, escape as e, Connection, uuid, matchDateTime, matchOrder, message } from './common.js';
-import { csrfHeaders } from './auth-client.js';
+import { csrfHeaders, isAdmin } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
 const definitions = {
-  matches: {title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]},
-  participants: {title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
-  event: {title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['start_time',t('Veranstaltungsbeginn'),'optional-time'],['location',t('Ort'),'optional'],['sport',t('Sportart'),'optional'],['organizer',t('Veranstalter'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['organizer_logo_path',t('Logo-Pfad des Veranstalters'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
-  'play-areas': {title:t('Play Areas'), key:'play_areas', fields:[['label',t('Bezeichnung (z. B. Field 1)')]]},
-  referees: {title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]}
+  event: {step:3, purpose:t('Name, Datum, Ort und Logos für Bedienung, Live-Ausgabe und öffentlichen Spielplan.'), title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['start_time',t('Veranstaltungsbeginn'),'optional-time'],['location',t('Ort'),'optional'],['sport',t('Sportart'),'optional'],['organizer',t('Veranstalter'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['organizer_logo_path',t('Logo-Pfad des Veranstalters'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
+  'play-areas': {step:4, purpose:t('Wettkampfflächen wie Ring, Feld oder Tisch. Jedes Spiel braucht eine.'), title:t('Play Areas'), key:'play_areas', fields:[['label',t('Bezeichnung (z. B. Field 1)')]]},
+  referees: {step:5, purpose:t('Officials, die Spielen zugeordnet werden können (optional).'), title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]},
+  participants: {step:6, wide:true, purpose:t('Mannschaften oder Einzelpersonen mit den Zusatzfeldern des Sportprofils.'), title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
+  matches: {step:7, wide:true, purpose:t('Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.'), title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
 };
 let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
 let requestedMatch = new URLSearchParams(location.search).get('match');
 let removal = null;
-// Am Wettkampftag werden Spielplan und Teilnehmer bearbeitet; der Rest ist Einrichtung und bleibt zugeklappt.
-const frequent = ['matches', 'participants'];
+// Einrichtung in Schritten (UI-Standard: Kachel mit Zweck und Zustandszeile; Anzeige oben, Steuerung unten).
+// Listen zeigen zuerst die Einträge; das Formular erscheint erst mit „Neuer Eintrag“ oder einem Eintrag.
+const savedAt = {};
+function states(id, lines) {
+  // Zustand als Wort mit Punkt: normal (erledigt), Warnung mit Handlung oder Hinweis; nie Rot für einen fehlenden Schritt.
+  $(id).innerHTML = lines.filter(Boolean).map(([level, text]) => `<p class="state state--${level}">${e(text)}</p>`).join('');
+}
+// Zahlwort ohne Pluralregeln je Sprache: Einzahl und Mehrzahl sind eigene Texte.
+const count = (n, one, many) => (n === 1 ? one : many).replace('{n}', n);
 function openSection() {
   const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (!target) return;
@@ -79,6 +86,8 @@ function render(state) {
   if (selectionToken !== state.selection_token) {
     if (document.querySelector('form[data-dirty]')) message(t('Veranstaltung wurde gewechselt. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; selectionToken = state.selection_token; showCsv(null);
+    for (const key of Object.keys(savedAt)) delete savedAt[key];
+    $('#saved-import').textContent = '';
   }
   const profile = state.event?.sport_profile;
   const signature = JSON.stringify(profile ? [profile.fields, profile.official_roles, profile.roles] : null);
@@ -86,50 +95,124 @@ function render(state) {
     if (initialized && document.querySelector('form[data-dirty]')) message(t('Profilfelder wurden geändert. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; fieldSignature = signature;
   }
-  if (!state.active_event_id) {
-    $('#forms').innerHTML = `<p>${t("Bitte unter")} <a href="/events">${t("Veranstaltungen")}</a> ${t("eine Veranstaltung anlegen, importieren oder auswählen.")}</p>`;
-    $('#config-status').textContent = t('Keine Veranstaltung ausgewählt.');
+  const ready = !!state.active_event_id;
+  // Ohne Veranstaltung: Hinweis mit Handlung; der Admin erreicht die Profilbibliothek zugeklappt.
+  $('#no-event').hidden = ready;
+  for (const element of [$('.section-nav'), $('#csv-import'), $('#forms')]) element.hidden = !ready;
+  $('#step-profile').hidden = !ready && !isAdmin();
+  if (!ready) {
+    $('#forms').innerHTML = ''; $('#config-status').textContent = ''; showStates(state);
     return;
   }
   if (!initialized) {
-    const open = kind => document.getElementById(`section-${kind}`)?.open ?? frequent.includes(kind);
-    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => `<details id="section-${kind}" ${open(kind) ? 'open' : ''}><summary>${def.title}</summary><form data-kind="${kind}"><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${type === 'optional-time' ? 'time' : ['date','time'].includes(type) ? type : 'text'}" ${!type?.startsWith('optional') ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key.endsWith('logo_path') ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<button type="submit" class="primary">${t("Speichern")}</button><div class="edit-list"><button type="button" data-new="${kind}">${kind === 'event' ? t('Gespeicherten Stand laden') : t('Neuer Eintrag')}</button></div></fieldset></form><div class="edit-list" id="list-${kind}"></div></details>`).join('');
+    // Aufgeklappte Angaben und offene Formulare bleiben bei einem Neuaufbau so, wie der Bediener sie gelassen hat.
+    const eventOpen = $('#event-edit')?.open ?? false;
+    $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => section(kind, def, state)).join('');
+    if (eventOpen) $('#event-edit').open = true;
     initialized = true;
     Object.keys(definitions).forEach(kind => fill(kind, kind === 'event' ? state.event : null, state));
     const form = $('form[data-kind="matches"]');
     form.id = 'match-editor';
-    form.querySelector('fieldset').insertAdjacentHTML('beforeend',
+    form.querySelector('.form-buttons').insertAdjacentHTML('beforeend',
       `<button type="button" data-action="remove-match" class="danger" hidden>${t('Spiel entfernen')}</button>`);
     const requested = state.matches.find(match => match.id === requestedMatch && match.status === 'scheduled');
     requestedMatch = null;
-    if (requested) {
-      fill('matches', requested, state);
-      form.scrollIntoView();
-    } else openSection();
+    if (requested) edit('matches', requested, state);
+    else openSection();
   }
+  showStates(state);
   const active = state.matches.find(m => m.id === state.active_match_id);
   const running = active && ['ready','live','paused'].includes(active.status);
   // Während eines Spiels bleiben nur dieses Spiel, seine Teilnehmer und Officials sowie Veranstaltung und Play Areas gesperrt.
   const locked = {participants:new Set(running ? [active.participant_1, active.participant_2] : []), referees:new Set(running ? active.officials : [])};
-  $('#config-status').textContent = running ? t('Ein Spiel ist vorbereitet oder läuft: Veranstaltung, Play Areas sowie Teilnehmer und Officials dieses Spiels sind bis zum Spielende gesperrt.') : t('Änderungen werden beim Speichern sofort für alle Bediener wirksam.');
-  document.querySelectorAll('#forms form').forEach(f => f.querySelector('fieldset').disabled = !!running && ['event','play-areas'].includes(f.dataset.kind));
+  $('#config-status').textContent = running ? t('Ein Spiel ist vorbereitet oder läuft: Veranstaltung, Play Areas sowie Teilnehmer und Officials dieses Spiels sind bis zum Spielende gesperrt.') : '';
   for (const [kind, def] of Object.entries(definitions)) {
     const form = $(`form[data-kind="${kind}"]`);
+    const blocked = !!running && ['event','play-areas'].includes(kind);
+    form.querySelector('fieldset').disabled = blocked;
+    const effect = form.querySelector('.effect');
+    effect.textContent = blocked ? t('Gesperrt, solange ein Spiel vorbereitet ist oder läuft.') : t('Wirkt sofort für alle Bediener und die Live-Ausgabe.');
+    effect.classList.toggle('lock', blocked);
     if (!form.dataset.dirty) {
       if (kind === 'event') fill(kind, state.event, state);
       else fill(kind, state[def.key].find(item => item.id === form.elements.namedItem('id').value), state);
     }
+    $(`#saved-${kind}`).textContent = savedAt[kind] ? `${t('Gespeichert')} ${savedAt[kind]}` : '';
     if (def.key) {
       const items = kind === 'matches' ? [...state.matches].sort(matchOrder) : state[def.key];
+      const current = !form.hidden && form.elements.namedItem('id').value;
+      $(`#count-${kind}`).textContent = `(${items.length})`;
       $(`#list-${kind}`).innerHTML = items.map(i => {
         const label = kind === 'matches' ? matchListLabel(state, i) : i.name || i.label;
         const status = i.status ? ' · ' + t({scheduled:'NÄCHSTES SPIEL',ready:'BEREIT',live:'LIVE',paused:'LIVE',finished:'BEENDET'}[i.status]) : '';
         const warning = kind === 'participants' && state.bout_record_warnings?.includes(i.id) ? ' · ' + t('Kampfstatistik prüfen') : '';
         const disabled = (kind === 'matches' && i.status !== 'scheduled') || locked[kind]?.has(i.id);
-        return `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${disabled ? 'disabled' : ''}>${e(label + status + warning)}</button>`;
+        return `<button type="button" data-edit="${kind}" data-id="${e(i.id)}" ${i.id === current ? 'aria-current="true"' : ''} ${disabled ? 'disabled' : ''}>${e(label + status + warning)}</button>`;
       }).join('');
     }
   }
+}
+// Zustandszeilen der Schritte: Was die Arbeitsmappe gefüllt hat, erscheint als erledigt; Fehlendes nennt die Handlung.
+function showStates(state) {
+  const profile = state.event?.sport_profile;
+  if (!state.active_event_id) {
+    states('#state-profile', [['hint', t('Ohne Veranstaltung ist nur die Profilbibliothek bearbeitbar.')]]);
+    return;
+  }
+  const fields = profile?.fields?.length || 0;
+  states('#state-profile', [profile
+    ? ['normal', [profileText(profile, 'name') || profile.sport, fields && count(fields, t('1 Zusatzfeld'), t('{n} Zusatzfelder'))].filter(Boolean).join(' · ')]
+    : ['hint', t('Ohne Sportprofil: ein Score je Teilnehmer, keine Abschnitte, Zähler oder Zusatzfelder.')]]);
+  const people = state.participants.length, games = state.matches.length;
+  states('#state-import', [people || games
+    ? ['normal', [count(people, t('1 Teilnehmer'), t('{n} Teilnehmer')), count(games, t('1 Spiel'), t('{n} Spiele')), count(state.play_areas.length, t('1 Play Area'), t('{n} Play Areas'))].join(' · ')]
+    : ['warn', t('Noch leer: Arbeitsmappe auswählen. Die leere Arbeitsmappe enthält alle Spalten dieses Sportprofils.')]]);
+  const event = state.event;
+  const days = [event?.date_from, event?.date_to !== event?.date_from && event?.date_to].filter(Boolean).join(' – ');
+  states('#state-event', [
+    ['normal', [event?.name, days, event?.location].filter(Boolean).join(' · ')],
+    ['hint', t(event?.schedule_published ? 'Spielplan öffentlich freigegeben.' : 'Spielplan noch nicht öffentlich freigegeben.')]]);
+  const areas = state.play_areas;
+  states('#state-play-areas', [areas.length
+    ? ['normal', [count(areas.length, t('1 Play Area'), t('{n} Play Areas')), ...areas.map(area => area.label)].join(' · ')]
+    : ['warn', t('Noch keine Play Area: Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag. Jedes Spiel braucht eine.')]]);
+  states('#state-referees', [state.referees.length
+    ? ['normal', count(state.referees.length, t('1 Referee'), t('{n} Referees'))]
+    : ['hint', t('Keine Referees erfasst (optional).')]]);
+  const checks = state.bout_record_warnings?.length || 0;
+  states('#state-participants', [people
+    ? ['normal', count(people, t('1 Teilnehmer'), t('{n} Teilnehmer'))]
+    : ['warn', t('Noch keine Teilnehmer: Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag.')],
+    checks && ['warn', t('{n} Teilnehmer: Kampfstatistik prüfen.').replace('{n}', checks)]]);
+  const finished = state.matches.filter(match => match.status === 'finished').length;
+  const open = state.matches.filter(match => !match.participant_1 || !match.participant_2).length;
+  states('#state-matches', [games
+    ? ['normal', [count(games, t('1 Spiel'), t('{n} Spiele')), finished && t('{n} beendet').replace('{n}', finished)].filter(Boolean).join(' · ')]
+    : ['warn', t('Noch keine Spiele: Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag.')],
+    open && ['hint', t('{n} mit offener Paarung.').replace('{n}', open)]]);
+}
+function section(kind, def, state) {
+  const list = !!def.key;
+  const field = ([key,label,type]) => `<div><label for="${kind}-${key}">${label}</label>${['people','areas'].includes(type) ? `<select name="${key}" id="${kind}-${key}" ${type === 'areas' ? 'required' : ''}>${selectOptions(type,state)}</select>` : type === 'checkbox' ? `<input name="${key}" id="${kind}-${key}" type="checkbox">` : type === 'number' ? `<input name="${key}" id="${kind}-${key}" type="number" min="1" step="1">` : `<input name="${key}" id="${kind}-${key}" type="${type === 'optional-time' ? 'time' : ['date','time'].includes(type) ? type : 'text'}" ${!type?.startsWith('optional') ? 'required' : ''} maxlength="${key === 'short_name' ? 40 : key.endsWith('logo_path') ? 500 : key === 'timezone' ? 64 : 200}">`}</div>`;
+  const form = `<form data-kind="${kind}" ${list ? 'hidden' : ''}><fieldset><input name="id" type="hidden"><div class="form-grid">${def.fields.map(field).join('')}</div>${def.target ? `<div class="form-grid" id="fields-${kind}"></div>` : ''}${kind === 'matches' ? '<div id="participant-fields" class="form-grid"></div><div id="official-slots" class="form-grid"></div>' : ''}<p class="effect"></p><div class="form-buttons"><button type="submit" class="primary">${t("Speichern")}</button>${list ? `<button type="button" data-close="${kind}">${t('Schließen')}</button>` : `<button type="button" data-new="event">${t('Gespeicherten Stand laden')}</button>`}</div></fieldset></form>`;
+  return `<section id="section-${kind}" class="step${def.wide ? ' step--wide' : ''}" aria-labelledby="title-${kind}"><h2 id="title-${kind}"><span class="step-no">${def.step}</span> ${def.title}${list ? ` <span class="step-count" id="count-${kind}"></span>` : ''}</h2><p class="step-purpose">${def.purpose}</p><div class="states" id="state-${kind}"></div>`
+    + (list ? `<div class="edit-list" id="list-${kind}"></div><div class="step-actions"><button type="button" data-new="${kind}">${t('Neuer Eintrag')}</button></div>${form}`
+      : `<details id="event-edit"><summary>${t('Angaben bearbeiten')}</summary>${form}</details>`)
+    + `<p class="saved" id="saved-${kind}" role="status"></p></section>`;
+}
+// Formular eines Eintrags zeigen; ein neuer Eintrag oder ein anderer Eintrag ersetzt den bisherigen Entwurf.
+function edit(kind, item, state = app.state) {
+  fill(kind, item, state);
+  const form = $(`form[data-kind="${kind}"]`);
+  form.hidden = false;
+  for (const button of document.querySelectorAll(`#list-${kind} [data-edit]`)) button.toggleAttribute('aria-current', button.dataset.id === item?.id);
+  form.scrollIntoView({block:'nearest'});
+  form.querySelector('input:not([type=hidden]), select')?.focus({preventScroll:true});
+}
+function close(kind) {
+  const form = $(`form[data-kind="${kind}"]`);
+  form.hidden = true; delete form.dataset.dirty;
+  for (const button of document.querySelectorAll(`#list-${kind} [aria-current]`)) button.removeAttribute('aria-current');
 }
 // Stand des Eintrags beim Ausfüllen; entscheidet, ob ein Speichern nach fremden Änderungen noch gilt.
 const snapshots = {};
@@ -192,10 +275,12 @@ $('#forms').addEventListener('input', event => {
 });
 $('#forms').addEventListener('click', event => {
   const target = event.target.closest('button'); if (!target) return;
-  if (target.dataset.new) fill(target.dataset.new,target.dataset.new === 'event' ? app.state.event : null);
+  if (target.dataset.new === 'event') fill('event', app.state.event);
+  else if (target.dataset.new) edit(target.dataset.new, null);
+  if (target.dataset.close) close(target.dataset.close);
   if (target.dataset.edit) {
     const kind = target.dataset.edit;
-    fill(kind,app.state[definitions[kind].key].find(i => i.id === target.dataset.id));
+    edit(kind,app.state[definitions[kind].key].find(i => i.id === target.dataset.id));
   }
   if (target.dataset.action === 'remove-match' && !target.disabled) {
     const id = target.form.elements.namedItem('id').value;
@@ -210,9 +295,11 @@ $('#remove-match-cancel').onclick = () => $('#remove-match-dialog').close();
 $('#remove-match-confirm').onclick = async () => {
   const {match_id, revision, ...context} = removal;
   $('#remove-match-dialog').close();
+  // Vor dem Senden merken: Der Neuaufbau nach dem Entfernen leert das Formular bereits.
+  const shown = $('#match-editor').elements.namedItem('id').value === match_id;
   if (await app.send('config/matches/remove', {match_id}, revision, context)) {
-    if ($('#match-editor').elements.namedItem('id').value === match_id) fill('matches', null);
-    app.controls(); message(t('Spiel entfernt.'));
+    if (shown) close('matches');
+    app.controls(); message(t('Spiel entfernt.'), 'done');
   }
 };
 $('#forms').addEventListener('submit', async event => {
@@ -254,11 +341,16 @@ $('#forms').addEventListener('submit', async event => {
     const needsCorrection = kind === 'participants' && app.state.bout_record_warnings?.includes(data.id);
     if (kind === 'event') fill(kind, app.state.event);
     else if (form.elements.namedItem('id').value === data.id) {
-      const keepEntry = (kind === 'matches' && state.matches.some(match => match.id === data.id)) || needsCorrection;
-      const saved = keepEntry ? app.state[definitions[kind].key].find(item => item.id === data.id) : null;
-      fill(kind, saved);
+      // Ein geänderter Kampf und eine zu prüfende Kampfstatistik bleiben offen; nach einem neuen Eintrag
+      // folgt der nächste leere, nach einer Änderung führt das Speichern zurück zur Liste.
+      const existed = state[definitions[kind].key].some(item => item.id === data.id);
+      const keepEntry = (kind === 'matches' && existed) || needsCorrection;
+      if (keepEntry) fill(kind, app.state[definitions[kind].key].find(item => item.id === data.id));
+      else if (existed) close(kind);
+      else fill(kind, null);
     }
-    render(app.state); app.controls(); message(t('Gespeichert.'));
+    savedAt[kind] = new Date().toLocaleTimeString(document.documentElement.lang, {hour:'2-digit', minute:'2-digit'});
+    render(app.state); app.controls(); message(t('Gespeichert.'), 'done');
   }
   else if (Number(form.dataset.revision) !== app.state.revision) message(t('Daten wurden zwischenzeitlich geändert. Eintrag erneut aus der Liste laden, Änderungen prüfen und speichern.'));
 });
@@ -294,7 +386,7 @@ function showCsv(upload) {
     box.innerHTML = title + ignored + sheets.map(sheet).join('')
       + (pending ? `<button type="button" class="primary" data-action="csv-confirm">${t('Import übernehmen')}</button>` : `<p>${t('Keine Änderungen.')}</p>`) + discard;
   }
-  box.hidden = false; $('#csv-import').open = true; app.controls();
+  box.hidden = false; box.scrollIntoView({block:'nearest'}); app.controls();
 }
 async function preview(kind, name, content, state) {
   // Auswahl leeren, damit dieselbe korrigierte Datei erneut gewählt werden kann; der Inhalt bleibt bis zur Übernahme hier.
@@ -326,10 +418,14 @@ $('#csv-preview').addEventListener('click', async event => {
   const button = event.target.closest('button'); if (!button || !csvUpload) return;
   if (button.dataset.csvDiscard !== undefined) { showCsv(null); message(''); return; }
   if (button.dataset.action !== 'csv-confirm') return;
-  const {kind, content, report, context} = csvUpload;
+  const {kind, name, content, report, context} = csvUpload;
   const success = await app.send(kind === 'xlsx' ? 'xlsx' : `csv/${kind}`, {content, preview_token:report.preview_token}, app.state.revision, context);
   showCsv(null);
   if (success && ['event','xlsx'].includes(kind)) fill('event', app.state.event);
   const sheets = kind === 'xlsx' ? report.sheets : [report], count = key => sheets.reduce((sum, sheet) => sum + sheet[key].length, 0);
-  if (success) message(`${t('Import übernommen.')} ${count('created')} ${t('neu')} · ${count('changed')} ${t('geändert')}`);
+  if (success) {
+    savedAt.import = new Date().toLocaleTimeString(document.documentElement.lang, {hour:'2-digit', minute:'2-digit'});
+    $('#saved-import').textContent = `${t('Übernommen')} ${savedAt.import} · ${name}`;
+    message(`${t('Import übernommen.')} ${count('created')} ${t('neu')} · ${count('changed')} ${t('geändert')}`, 'done');
+  }
 });

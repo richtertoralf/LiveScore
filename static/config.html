@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="light" data-density="comfortable">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n-title="Konfiguration">LiveScore · Configuration</title>
+  <script>
+    try { var m = localStorage.getItem('rp-mode');
+          if (m === 'dark' || m === 'light') document.documentElement.setAttribute('data-mode', m); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/ui-tokens.css">
   <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/mode.js"></script>
   <script type="module" src="/static/config.js"></script>
 </head>
 <body>
@@ -16,37 +22,49 @@
   <main>
     <nav class="event-nav" aria-label="Event" data-i18n-aria="Veranstaltung"><span><span data-i18n="Aktiv:">Active:</span> <strong id="active-event-name"><span data-i18n="Lade …">Loading…</span></strong></span><a href="/events"><span data-i18n="Veranstaltungen">Events</span></a></nav>
     <h1><span data-i18n="Veranstaltung einrichten">Configure event</span></h1>
-    <nav class="section-nav" aria-label="Sections" data-i18n-aria="Bereiche">
-      <a href="#csv-import" data-i18n="Import und Export">Import and export</a>
-      <a href="#section-matches" data-i18n="Spielplan">Schedule</a>
-      <a href="#section-participants" data-i18n="Teilnehmer">Participants</a>
-      <a href="#section-event" data-i18n="Veranstaltung">Event</a>
-      <a href="#section-play-areas" data-i18n="Play Areas">Play areas</a>
-      <a href="#section-referees" data-i18n="Referees">Referees</a>
-      <a href="#profile-management" data-i18n="Sportprofil">Sport profile</a>
+    <nav class="section-nav" aria-label="Steps" data-i18n-aria="Schritte">
+      <a href="#step-profile"><span class="step-no">1</span> <span data-i18n="Sportprofil">Sport profile</span></a>
+      <a href="#csv-import"><span class="step-no">2</span> <span data-i18n="Arbeitsmappe">Workbook</span></a>
+      <a href="#section-event"><span class="step-no">3</span> <span data-i18n="Veranstaltung">Event</span></a>
+      <a href="#section-play-areas"><span class="step-no">4</span> <span data-i18n="Play Areas">Play areas</span></a>
+      <a href="#section-referees"><span class="step-no">5</span> <span data-i18n="Referees">Referees</span></a>
+      <a href="#section-participants"><span class="step-no">6</span> <span data-i18n="Teilnehmer">Participants</span></a>
+      <a href="#section-matches"><span class="step-no">7</span> <span data-i18n="Spielplan">Schedule</span></a>
     </nav>
     <p id="message" role="alert"></p>
     <p id="config-status" role="status"></p>
-    <details id="csv-import">
-      <summary><span data-i18n="Import und Export">Import and export</span></summary>
-      <h3 data-i18n="Excel-Arbeitsmappe">Excel workbook</h3>
-      <p class="muted"><span data-i18n="Veranstaltung, Teilnehmer und Spielplan in einer Datei, mit Auswahllisten und Druckansicht. Bearbeiten, speichern und hier wieder einlesen. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">Event, participants and schedule in one file, with drop-down lists and a print view. Edit, save and read it back in here. Nothing is saved before the preview is checked; nothing is deleted.</span></p>
-      <div class="form-grid">
-        <div><label for="xlsx-file"><span data-i18n="Arbeitsmappe einlesen">Read workbook</span></label><input id="xlsx-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
-        <div class="download-links"><a id="xlsx-current" href="/api/v1/xlsx" download><span data-i18n="Arbeitsmappe mit aktuellem Stand">Workbook with current data</span></a><a id="xlsx-blank" href="/api/v1/xlsx?blank=true" download><span data-i18n="Leere Arbeitsmappe">Blank workbook</span></a></div>
-      </div>
-      <h3 data-i18n="CSV-Listen">CSV lists</h3>
-      <p class="muted"><span data-i18n="UTF-8, Semikolon oder Komma, erste Zeile mit den Spaltennamen. Die Vorlage enthält alle Spalten dieser Veranstaltung und den aktuellen Stand. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">UTF-8, semicolon or comma, first row with the column names. The template contains all columns of this event and the current data. Nothing is saved before the preview is checked; nothing is deleted.</span></p>
-      <div class="form-grid">
-        <div><label for="csv-event"><span data-i18n="Veranstaltung">Event</span></label><input id="csv-event" data-csv="event" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/event" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
-        <div><label for="csv-participants"><span data-i18n="Teilnehmer">Participants</span></label><input id="csv-participants" data-csv="participants" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/participants" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
-        <div><label for="csv-matches"><span data-i18n="Spielplan">Schedule</span></label><input id="csv-matches" data-csv="matches" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/matches" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a></div>
-      </div>
-      <p class="muted"><span data-i18n="Die vollständige Veranstaltung als JSON-Datei:">The complete event as a JSON file:</span> <a href="/events"><span data-i18n="Veranstaltungen">Events</span></a></p>
-      <section id="csv-preview" class="panel" hidden aria-label="Import preview" data-i18n-aria="Importvorschau"></section>
-    </details>
-    <div id="forms"></div>
-    <section id="profile-management" aria-label="Sport profiles" data-i18n-aria="Sportprofile"></section>
+    <section id="no-event" class="step" hidden>
+      <h2 data-i18n="Keine Veranstaltung ausgewählt.">No event selected.</h2>
+      <p class="state state--warn" data-i18n="Unter „Veranstaltungen“ eine Veranstaltung anlegen oder auswählen; danach führt „Einrichten“ hierher.">Create or select an event under “Events”; “Set up” then leads here.</p>
+      <p><a class="button-link primary" href="/events"><span data-i18n="Zu den Veranstaltungen">Go to events</span></a></p>
+    </section>
+    <div class="steps">
+      <section id="step-profile" class="step" aria-labelledby="step-profile-title">
+        <h2 id="step-profile-title"><span class="step-no">1</span> <span data-i18n="Sportprofil">Sport profile</span></h2>
+        <p class="step-purpose" data-i18n="Legt Abschnitte, Zähler, Zusatzfelder und die Spalten der Arbeitsmappe fest. Gewählt wird es beim Anlegen der Veranstaltung.">Sets periods, counters, additional fields and the workbook columns. It is chosen when the event is created.</p>
+        <div id="state-profile" class="states"></div>
+        <div id="profile-management"></div>
+      </section>
+      <section id="csv-import" class="step" aria-labelledby="csv-import-title">
+        <h2 id="csv-import-title"><span class="step-no">2</span> <span data-i18n="Arbeitsmappe einlesen">Read workbook</span></h2>
+        <p class="step-purpose" data-i18n="Eine Excel-Datei bringt Veranstaltungsdaten, Play Areas, Referees, Teilnehmer und Spielplan mit. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">One Excel file brings event data, play areas, referees, participants and schedule. Nothing is saved before the preview is checked; nothing is deleted.</p>
+        <div id="state-import" class="states"></div>
+        <label for="xlsx-file"><span data-i18n="Arbeitsmappe auswählen">Choose workbook</span></label>
+        <input id="xlsx-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <div class="download-links"><a id="xlsx-blank" href="/api/v1/xlsx?blank=true" download><span data-i18n="Leere Arbeitsmappe">Blank workbook</span></a><a id="xlsx-current" href="/api/v1/xlsx" download><span data-i18n="Arbeitsmappe mit aktuellem Stand">Workbook with current data</span></a></div>
+        <section id="csv-preview" class="panel" hidden aria-label="Import preview" data-i18n-aria="Importvorschau"></section>
+        <p class="saved" id="saved-import" role="status"></p>
+        <details id="csv-lists">
+          <summary><span data-i18n="Einzelne CSV-Listen">Single CSV lists</span></summary>
+          <p class="muted"><span data-i18n="UTF-8, Semikolon oder Komma, erste Zeile mit den Spaltennamen. Die Vorlage enthält alle Spalten dieser Veranstaltung und den aktuellen Stand. Gespeichert wird erst nach Prüfung der Vorschau; nichts wird gelöscht.">UTF-8, semicolon or comma, first row with the column names. The template contains all columns of this event and the current data. Nothing is saved before the preview is checked; nothing is deleted.</span></p>
+          <label for="csv-event"><span data-i18n="Veranstaltung">Event</span></label><input id="csv-event" data-csv="event" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/event" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a>
+          <label for="csv-participants"><span data-i18n="Teilnehmer">Participants</span></label><input id="csv-participants" data-csv="participants" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/participants" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a>
+          <label for="csv-matches"><span data-i18n="Spielplan">Schedule</span></label><input id="csv-matches" data-csv="matches" type="file" accept=".csv,text/csv"><a href="/api/v1/csv/matches" download><span data-i18n="Vorlage mit aktuellem Stand">Template with current data</span></a>
+          <p class="muted"><span data-i18n="Die vollständige Veranstaltung als JSON-Datei:">The complete event as a JSON file:</span> <a href="/events"><span data-i18n="Veranstaltungen">Events</span></a></p>
+        </details>
+      </section>
+      <div id="forms"></div>
+    </div>
     <footer><span data-i18n="Alle Daten werden lokal gespeichert. Logos werden als Pfad hinterlegt; kein Upload. Finale Paarungen können zunächst offen bleiben.">All data is stored locally. Logos are stored as paths; no upload. Final pairings may be left open.</span></footer>
   </main>
   <dialog id="remove-match-dialog" aria-labelledby="remove-match-title">

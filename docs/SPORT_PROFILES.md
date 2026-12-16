@@ -8,7 +8,7 @@ Siegarten und Funktionen der Officials beschreiben Werte, die der Bediener erfas
 ## Auswahl und Pflege
 
 Nach Installation oder `sudo livescore --upgrade` erscheinen sieben Standardprofile
-unter **Konfiguration → Sportprofile → Profil auswählen**. Ein Profil auswählen und
+unter **Einrichtung → 1 Sportprofil → Sportprofil bearbeiten → Profil auswählen**. Ein Profil auswählen und
 mit **Für Veranstaltung übernehmen** als eigenständige Kopie speichern. Bestehende
 Veranstaltungen erhalten beim Upgrade kein anderes Profil.
 

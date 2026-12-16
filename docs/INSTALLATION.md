@@ -405,7 +405,7 @@ Sportprofile sowie Anlegen und Importieren von Veranstaltungen sind Admin-Aufgab
 Die Profilbibliothek liegt in `data_dir/sport-profiles.json` und ist in den vorhandenen
 Daten-Backups und Upgrade-Sicherungen enthalten. **Version 0.2.2** kann über
 `sudo livescore --upgrade` von GitHub/main installiert werden. Die sieben
-Standardprofile erscheinen automatisch in **Konfiguration → Sportprofile**;
+Standardprofile erscheinen automatisch unter **Einrichtung → 1 Sportprofil**;
 bestehende Veranstaltungsprofile und Administratoränderungen bleiben erhalten.
 Es ist kein zusätzlicher Importbefehl nötig. Vorhandene Veranstaltungsdateien benötigen
 keine manuelle Migration. Externe Anwendungen müssen die [aktuelle Live-API](API.md)

@@ -3,7 +3,14 @@ import { csrfHeaders, isAdmin } from './auth-client.js';
 import { $, escape as e, Connection, message } from './common.js';
 let preview = null, uploadGeneration = 0, resetTarget = null;
 const app = new Connection(render);
-$('#new-event').hidden = $('#json-import').hidden = !isAdmin();
+// Was nur der Admin darf, bleibt sichtbar und ist mit Grund gesperrt.
+const adminOnly = `<span class="lock">${t('nur Admin')}</span>`;
+if (!isAdmin()) {
+  $('#create-fields').disabled = $('#json-fields').disabled = true;
+  for (const summary of document.querySelectorAll('#new-event > summary, #json-import > summary')) summary.insertAdjacentHTML('beforeend', ' ' + adminOnly);
+}
+// Ein Pflichtfeld in den zugeklappten weiteren Angaben wird sonst nicht angezeigt und das Formular nicht gesendet.
+$('#create-event').addEventListener('invalid', event => { const details = event.target.closest('details'); if (details) details.open = true; }, true);
 // Eine neue Veranstaltung erhält eine Kopie eines Bibliotheksprofils; Spalten und Felder für Import und Erfassung folgen daraus.
 let profiles = [];
 async function loadProfiles() {
@@ -35,11 +42,14 @@ function render(state) {
   $('#switch-status').textContent = blocked ? t('Wechsel gesperrt: Spiel zuerst beenden oder Vorbereitung zurücknehmen.') : '';
   $('#catalog-list').innerHTML = state.catalog.items.map(item => {
     const active = item.id === state.active_event_id;
-    // Nur Admins: Veranstaltung aus der gespeicherten Importdatei neu einlesen.
-    const reset = !isAdmin() ? '' : item.reset_available
-      ? `<button data-action="reset-event" data-id="${e(item.id)}" class="danger" data-disabled="${active && blocked}">${t('Zurücksetzen')}</button>`
-      : `<p class="muted">${t('Zurücksetzen erst nach einem JSON-Import dieser Veranstaltung möglich.')}</p>`;
-    return `<article class="panel ${active ? 'active-event' : ''}" data-event-id="${e(item.id)}"><h2>${e(item.event?.name || t('Noch nicht eingerichtet'))}${active ? ' · ' + t('AKTIV') : ''}</h2><p class="muted">${description(item.event)}</p><p>${item.matches} ${t("Spiele")} · ${item.participants} ${t("Teilnehmer")} · ${item.referees} ${t("Referees")} · ${item.play_areas} ${t("Play Areas")}</p><div class="event-buttons"><button data-action="select-event" data-id="${e(item.id)}" data-disabled="${active}" class="${active ? '' : 'primary'}">${active ? t('Ausgewählt') : t('Auswählen')}</button><a href="/api/v1/event-catalog/${encodeURIComponent(item.id)}/export" download>${t("JSON exportieren")}</a>${reset}</div></article>`;
+    // Nur Admins: Veranstaltung aus der gespeicherten Importdatei neu einlesen; andere sehen den Grund.
+    const reset = !item.reset_available
+      ? (isAdmin() ? `<p class="muted">${t('Zurücksetzen erst nach einem JSON-Import dieser Veranstaltung möglich.')}</p>` : '')
+      : isAdmin() ? `<button data-action="reset-event" data-id="${e(item.id)}" class="danger" data-disabled="${active && blocked}">${t('Zurücksetzen')}</button>`
+      : `<span><button class="danger" disabled>${t('Zurücksetzen')}</button> ${adminOnly}</span>`;
+    // Nächster Schritt nach dem Auswählen: die Einrichtung dieser Veranstaltung.
+    const setup = active ? `<a class="button-link primary" href="/config">${t('Einrichten')}</a>` : '';
+    return `<article class="panel ${active ? 'active-event' : ''}" data-event-id="${e(item.id)}"><h2>${e(item.event?.name || t('Noch nicht eingerichtet'))}${active ? ' · ' + t('AKTIV') : ''}</h2><p class="muted">${description(item.event)}</p><p>${item.matches} ${t("Spiele")} · ${item.participants} ${t("Teilnehmer")} · ${item.referees} ${t("Referees")} · ${item.play_areas} ${t("Play Areas")}</p><div class="event-buttons"><button data-action="select-event" data-id="${e(item.id)}" data-disabled="${active}" class="${active ? '' : 'primary'}">${active ? t('Ausgewählt') : t('Auswählen')}</button>${setup}<a href="/api/v1/event-catalog/${encodeURIComponent(item.id)}/export" download>${t("JSON exportieren")}</a>${reset}</div></article>`;
   }).join('') || `<p>${t("Noch keine Veranstaltungen gespeichert.")}</p>`;
   if ($('#reset-dialog').open && !state.catalog.items.some(item => item.id === resetTarget?.id && item.reset_available)) $('#reset-dialog').close();
   if (preview && preview.session !== state.stream_id) {
@@ -56,7 +66,10 @@ $('#catalog-list').addEventListener('click', async event => {
     $('#reset-name').textContent = item.event?.name || item.id; $('#reset-dialog').showModal(); return;
   }
   const result = await app.send('event-catalog/select',{event_id:button.dataset.id,selection_token:app.state.selection_token});
-  if (result) message(t('Veranstaltung ausgewählt. Bedienung und Konfiguration verwenden jetzt diese Veranstaltung.'));
+  if (result) {
+    message(t('Veranstaltung ausgewählt. Nächster Schritt: „Einrichten“.'), 'done');
+    $(`[data-event-id="${CSS.escape(button.dataset.id)}"] a[href="/config"]`)?.focus();
+  }
 });
 $('#new-csv').addEventListener('change', async event => {
   const input = event.target, file = input.files[0], form = $('#create-event');
@@ -75,6 +88,7 @@ $('#new-csv').addEventListener('change', async event => {
       return;
     }
     for (const [key, value] of Object.entries(report.event)) form.elements.namedItem(key).value = value ?? '';
+    $('#new-more').open = true;
   } catch { message(t('Datei konnte nicht geprüft werden. Verbindung und CSV-Datei prüfen.')); }
   finally { input.disabled = form.inert = false; }
 });
@@ -86,9 +100,12 @@ $('#create-event').addEventListener('submit', async event => {
   data.sport_profile = entry.profile;
   data.start_time ||= null;
   data.timezone ||= null;
+  const known = new Set(app.state.catalog.items.map(item => item.id));
   if (await app.send('event-catalog/create',{event:data})) {
-    event.target.reset(); $('#new-event').open = false;
-    message(t('Veranstaltung angelegt. Zum Konfigurieren bitte in der Liste auswählen.'));
+    event.target.reset(); $('#new-more').open = false; $('#new-event').open = false;
+    message(t('Veranstaltung angelegt. Nächster Schritt: „Auswählen“, danach „Einrichten“.'), 'done');
+    const created = app.state.catalog.items.find(item => !known.has(item.id));
+    if (created) $(`[data-action=select-event][data-id="${CSS.escape(created.id)}"]`)?.focus();
   }
 });
 $('#import-file').addEventListener('change', async event => {
@@ -134,7 +151,7 @@ $('#import-preview').addEventListener('click', async event => {
   const result = await app.send('event-catalog/import',{...payload,as_new:button.dataset.asNew === 'true'});
   if (result) {
     preview = null; $('#import-preview').hidden = true; $('#import-file').value = '';
-    message(t('Veranstaltung importiert. Sie kann jetzt in der Liste ausgewählt werden.'));
+    message(t('Veranstaltung importiert. Sie kann jetzt in der Liste ausgewählt werden.'), 'done');
   } else if (app.state.catalog.items.some(item => item.id === preview.event_id)) {
     button.dataset.asNew = 'true'; button.textContent = t('Als neue Veranstaltung importieren');
   }
@@ -147,7 +164,7 @@ $('#replace-confirm').onclick = async () => {
   if (session !== app.state.stream_id) { message(t('Bitte Import-Vorschau erneut laden.')); return; }
   if (await app.send('event-catalog/replace',payload)) {
     preview = null; $('#import-preview').hidden = true; $('#import-file').value = '';
-    message(t('Veranstaltung ersetzt. Alle Daten entsprechen jetzt der Importdatei.'));
+    message(t('Veranstaltung ersetzt. Alle Daten entsprechen jetzt der Importdatei.'), 'done');
   }
 };
 $('#reset-cancel').onclick = () => $('#reset-dialog').close();
@@ -155,5 +172,5 @@ $('#reset-confirm').onclick = async () => {
   $('#reset-dialog').close();
   if (!resetTarget || resetTarget.session !== app.state.stream_id) { message(t('Server wurde neu gestartet. Bitte Anzeige prüfen.')); return; }
   if (await app.send('event-catalog/reset',{event_id:resetTarget.id}))
-    message(t('Veranstaltung zurückgesetzt. Alle Daten entsprechen wieder der gespeicherten Importdatei.'));
+    message(t('Veranstaltung zurückgesetzt. Alle Daten entsprechen wieder der gespeicherten Importdatei.'), 'done');
 };

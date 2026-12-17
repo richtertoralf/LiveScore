@@ -334,3 +334,27 @@ nur Versionsnummer und Dokumentation):
 Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil dieser
 Verifikation. Ob die Einrichtung für einen Helfer nach kurzer Einweisung reicht, zeigt
 der Helfertest in #33.
+
+Verifikation von 0.4.1 (17.12.2026, `main` `7b0d0e8` nach PR #89; der Release-PR ändert
+nur Versionsnummer und Dokumentation):
+
+- `verify-pr --platform all` je PR (#84, #86, #87, #88, #89): zuletzt **296 Unit-Tests
+  bestanden** in frischen Arbeitskopien unter Ubuntu 24.04 mit Python 3.12.3 und unter
+  Ubuntu 26.04 mit Python 3.14.4.
+- Alle zehn Browser-Smokes unter Ubuntu 24.04 mit Chromium auf `07a1536`, dem Baum von
+  `main` nach #87; `browser_reset_smoke.py` mit der Korrektur aus #89 erneut. Der
+  Layout-Smoke prüft in sieben Auflösungen auch die Bestätigungen in der Spielkachel.
+- Größensystem (#79): Die Bedienung blieb in 42 Messungen (6 Zustände, 7 Auflösungen)
+  und in einer unabhängigen Messung mit 187 Vergleichen bildgleich zu 0.4.0.
+- `tests/deployment_smoke.py`: Installation von 0.2.1 und wiederholtes Upgrade mit der
+  echten CLI, auf `9b689be` (#87 vor dem Review zusammen mit #88).
+- Upgrade wie auf dem Einsatzrechner in einem frischen Ubuntu-26.04-Container mit
+  systemd: 0.4.0 an `v0.4.0` installiert, aktive Veranstaltung mit laufendem Boxkampf in
+  Runde 2, dann `livescore --upgrade --source` auf `9b689be`.
+  - `--status` und `/api/version` meldeten den neuen Commit; `--check` gültig.
+  - Veranstaltungsdatei, `auth.yml`, `livescore.yml` und Profilbibliothek blieben bytegleich.
+  - `/api/v1/live` war bis auf `source` (neue Instanz) gleich; der Kampf lief in Runde 2 weiter.
+  - Die Bibliothek behielt wie dokumentiert ihre Texte (`standard-boxing` weiter „Round break“).
+
+Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil dieser
+Verifikation.

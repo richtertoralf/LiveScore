@@ -2377,7 +2377,7 @@ er beim Start aus der Buildinformation der Installation (`installation.json`) ge
 wurde:
 
 ```json
-{"version": "0.4.0", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
+{"version": "0.4.1", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
 ```
 
 `commit` ist der vollständige Git-Commit. `branch` ist `null`, wenn die Installation
@@ -2389,6 +2389,13 @@ und die Oberfläche zeigt die Version im Kopfband hinter dem Anwendungsnamen, Co
 und Branch im Tooltip; Seiten ohne Kopfband zeigen sie in der Fußzeile.
 
 ## Upgrade und API-Umstellung
+
+Version 0.4.1 ändert keine Route, kein Feld und nicht das Persistenzformat. Neu
+bereitgestellte Standardprofile tragen in `sport_profile.translations` die Bezeichnungen
+nach den Regelwerken, etwa beim Boxen `break_label` „Rest period“ statt „Round break“
+(siehe [Sportprofile](SPORT_PROFILES.md)). Vorhandene Bibliotheksprofile und
+Veranstaltungskopien behalten ihre Texte. Vorschau und Übernahme einer Arbeitsmappe
+blockieren die übrigen Anfragen nicht mehr.
 
 Version 0.4.0 ergänzt `GET /api/v1/live` und `GET /api/v1/schedule` nur um neue Felder:
 `event` mit den [Veranstaltungsangaben](#veranstaltungsangaben), im Spielplan

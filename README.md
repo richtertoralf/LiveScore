@@ -1,6 +1,6 @@
 # LiveScore
 
-[![Version 0.4.1](https://img.shields.io/badge/version-0.4.1-blue)](VERSION)
+[![Version 0.4.2](https://img.shields.io/badge/version-0.4.2-blue)](VERSION)
 
 LiveScore erfasst Live-Spielstände bei Turnieren und stellt sie für Anzeigetafeln,
 Dashboards und Grafikoverlays in TV- und Livestreamproduktionen bereit.

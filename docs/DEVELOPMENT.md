@@ -360,3 +360,36 @@ nur Versionsnummer und Dokumentation):
 
 Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil dieser
 Verifikation.
+
+Verifikation von 0.4.2 (17.12.2026, `main` `70504e4` nach PR #94; der Release-PR ändert
+nur Versionsnummer und Dokumentation):
+
+- `verify-pr --platform all` je PR (#92, #93, #94): **299 Unit-Tests bestanden** in frischen
+  Arbeitskopien unter Ubuntu 24.04 mit Python 3.12.3 und unter Ubuntu 26.04 mit Python 3.14.4.
+- Alle zehn Browser-Smokes unter Ubuntu 24.04 mit Chromium auf `de53417`, dem Baum von
+  `main` nach #92. `browser_operator_smoke.py` geht nur mit dem Bedienerkonto bis Schritt 8,
+  gibt den Kampfplan frei und prüft die Wortwahl „Kampf“ auf Deutsch und Englisch.
+  `browser_standard_profiles_smoke.py`, `browser_sections_smoke.py` und `browser_csv_smoke.py`
+  zusätzlich auf dem Stand von #93. `browser_sections_smoke.py` scheiterte dort einmal an einem
+  Wettlauf in der Probe: Eine neue Revision schließt die offene Bestätigung absichtlich.
+  Zwei Wiederholungen bestanden.
+- `tests/deployment_smoke.py`: Installation von 0.2.1 und wiederholtes Upgrade mit der echten
+  CLI, auf `697201c` (Baum von `main` nach #94).
+- Upgrade wie auf dem Einsatzrechner in einem frischen Ubuntu-26.04-Container mit systemd:
+  0.4.1 an `v0.4.1` installiert, aktive Boxveranstaltung ohne `match_term` mit laufendem Kampf in
+  Runde 2, dann `livescore --upgrade --source` auf `70504e4`.
+  - `--version` und `/api/version` meldeten den neuen Commit; `--check` gültig.
+  - Veranstaltungsdateien, `active-event.json`, `auth.yml` und `livescore.yml` blieben bytegleich.
+  - `/api/v1/live` änderte sich nur um `sport_profile.match_term: "match"` und `source`; der
+    Kampf lief in Runde 2 weiter.
+  - In der Profilbibliothek erhielt `standard-boxing` einmal `bout`, `standard-table-tennis` die
+    Funktionen `referee` und `assistant_umpire`. Die Upgrade-Sicherung enthält Bibliothek,
+    Veranstaltung und `auth.yml` im Stand vor dem Upgrade.
+- 0.4.1 lehnt eine vom neuen Stand gespeicherte Veranstaltung ab (`extra_forbidden` an
+  `match_term`); der Rückweg ist in [DATA_MODEL.md](DATA_MODEL.md#dateien-und-migration) beschrieben.
+- Die externe Grafik prüfte `81bbfee` mit ihrem echten Leser: Kampfwechsel mit
+  `match_term` „match“ und „bout“ ohne Abweichung.
+
+Browser-Smokes unter Ubuntu 26.04 sowie native Windows-Prüfungen sind nicht Teil dieser
+Verifikation. Ob die Einrichtung für einen Helfer nach kurzer Einweisung reicht, zeigt
+der Helfertest in #33.

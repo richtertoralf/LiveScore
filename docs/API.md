@@ -2402,7 +2402,7 @@ er beim Start aus der Buildinformation der Installation (`installation.json`) ge
 wurde:
 
 ```json
-{"version": "0.4.1", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
+{"version": "0.4.2", "commit": "0123456789abcdef0123456789abcdef01234567", "branch": "main", "dirty": false}
 ```
 
 `commit` ist der vollständige Git-Commit. `branch` ist `null`, wenn die Installation
@@ -2414,6 +2414,16 @@ und die Oberfläche zeigt die Version im Kopfband hinter dem Anwendungsnamen, Co
 und Branch im Tooltip; Seiten ohne Kopfband zeigen sie in der Fußzeile.
 
 ## Upgrade und API-Umstellung
+
+Version 0.4.2 ergänzt `sport_profile` in `GET /api/v1/live` und `GET /api/v1/schedule`
+um `match_term` (`match` oder `bout`, siehe [Funktionen und Beschriftungen](#funktionen-und-beschriftungen)).
+Das Feld legt nur die Wortwahl der LiveScore-Seiten fest. Keine Route ändert sich, kein
+bestehendes Feld ändert Namen oder Bedeutung. Ein Upgrade setzt im Boxprofil der
+Bibliothek einmal `bout`; vorhandene Veranstaltungen liefern `match`, bis der Bediener
+das Bibliotheksprofil übernimmt. Das Tischtennis-Standardprofil führt die Funktionen
+`referee` (Umpire) und `assistant_umpire`. Neue Tischtennisveranstaltungen liefern bei
+Officials ohne Funktion daher `role_label_en` „Umpire“. Dateien mit `match_term` liest 0.4.1
+nicht ([Dateien und Migration](DATA_MODEL.md#dateien-und-migration)).
 
 Version 0.4.1 ändert keine Route, kein Feld und nicht das Persistenzformat. Neu
 bereitgestellte Standardprofile tragen in `sport_profile.translations` die Bezeichnungen

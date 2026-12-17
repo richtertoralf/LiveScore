@@ -61,6 +61,14 @@ class PagesTest(unittest.TestCase):
                 for tag, href, _ in items:
                     self.assertEqual(tag == 'span', not href)
 
+    def test_every_page_header_shows_event_and_connection(self):
+        """#85: Auch die Benutzerseite zeigt aktive Veranstaltung und Verbindung im Kopfband."""
+        for name in NAV_PAGES:
+            with self.subTest(page=name):
+                header = re.search(r'<header[^>]*>(.*?)</header>', (STATIC / name).read_text(encoding='utf-8'), re.S).group(1)
+                self.assertIn('id="active-event-name"', header)
+                self.assertRegex(header, r'class="connection[ "]')
+
     def test_mode_toggle_has_no_server_state(self):
         source = (STATIC / 'mode.js').read_text(encoding='utf-8')
         self.assertIn("localStorage.setItem('rp-mode', next)", source)

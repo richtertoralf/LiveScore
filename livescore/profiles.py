@@ -130,6 +130,7 @@ def standard_profiles():
         'participant_1':ProfileRole(id='red',labels=dict(zip(LANGUAGES,('Rote Ecke','Red corner','Červený roh')))),
         'participant_2':ProfileRole(id='blue',labels=dict(zip(LANGUAGES,('Blaue Ecke','Blue corner','Modrý roh'))))}
     boxing.profile.show_details = boxing.profile.show_officials = False
+    boxing.profile.match_term = 'bout'  # Oberflächen sagen „Kampf“ statt „Spiel“
     boxing.profile.fields = boxing_fields()
     # de nach DBV-WKB, en nach World Boxing; cs: Kürzel des Kampfprotokolls nach ČBA čl. 16.
     boxing.profile.result_methods = [choice(*item) for item in (
@@ -205,6 +206,8 @@ def boxing_fields():
 # Listen eines Standardprofils, deren neue Einträge eine spätere Version einmal ergänzt, mit Markerpräfix.
 # Felder tragen kein Präfix: So schrieb es die erste Version dieser Ergänzung.
 UPGRADED = (('fields', ''), ('result_methods', 'result_methods--'), ('official_roles', 'official_roles--'))
+# Einzelwerte eines Standardprofils, die eine spätere Version einmal setzt, solange der Vorgabewert gilt.
+UPGRADED_VALUES = ('match_term',)
 
 
 def position(items, standard, index):
@@ -223,7 +226,8 @@ def provision_profiles(path, added=None):
     bewusst entfernter Eintrag bleibt entfernt. Bereitgestellte Einträge stehen als „Profil-ID--Feld-ID“ bzw.
     „Profil-ID--result_methods--ID“ und „Profil-ID--official_roles--ID“ in bundled_profiles; ältere Versionen
     lesen diese Einträge unverändert mit. Passt ein Eintrag nicht zu einem angepassten Profil, etwa ein
-    berechnetes Feld ohne seine Quelle, bleibt er weg. Ergänzte Einträge kommen als (Profil-ID, Liste, ID)
+    berechnetes Feld ohne seine Quelle, bleibt er weg. Einzelwerte wie match_term setzt das Upgrade genau einmal
+    („Profil-ID--match_term“), und nur, solange das Profil noch den Vorgabewert trägt. Ergänzte Einträge kommen als (Profil-ID, Liste, ID)
     in die Liste added, falls angegeben."""
     if path.is_symlink():
         raise ValueError('Profilbibliothek darf kein symbolischer Link sein.')
@@ -257,6 +261,14 @@ def provision_profiles(path, added=None):
                         added.append((entry.id, key, item.id))
                 library.bundled_profiles.append(marker)
                 changed = True
+        for key in UPGRADED_VALUES:
+            marker = f'{entry.id}--{key}'
+            if marker in installed:
+                continue
+            if current and getattr(current.profile, key) == SportProfile.model_fields[key].default:
+                setattr(current.profile, key, getattr(entry.profile, key))
+            library.bundled_profiles.append(marker)
+            changed = True
     if changed:
         library.revision += 1
         save_library(path, library)

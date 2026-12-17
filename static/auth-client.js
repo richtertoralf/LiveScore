@@ -12,6 +12,7 @@ if (auth.authenticated && auth.enabled) {
   const account = document.createElement('span'); account.className = 'account'; account.textContent = `${auth.username} · ${t(auth.role)}`; header.append(account);
   if (isAdmin()) {
     const link = document.createElement('a'); link.href = '/users'; link.textContent = t('Benutzer'); header.append(link);
+    if (location.pathname === '/users') link.setAttribute('aria-current', 'page');
     if (auth.defaults.length) {
       const warning = document.createElement('p'); warning.id = 'default-warning'; warning.className = 'security-warning';
       warning.textContent = t(auth.must_change_password ? 'Das Standardpasswort ist noch aktiv. Vor Internetfreigabe ändern.' : 'Standardpasswörter sind aktiv. Diese LiveScore-Instanz nicht im Internet freigeben.');

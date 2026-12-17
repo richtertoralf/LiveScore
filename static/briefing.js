@@ -1,4 +1,4 @@
-import { profileText, roleText, t } from './i18n.js';
+import { profileText, roleText, t, useTerms } from './i18n.js';
 import { escape as e, participantPair, plannedPair } from './match-summary.js';
 
 const title = document.querySelector('#briefing-title');
@@ -34,6 +34,7 @@ function day(value) {
 }
 
 function render(live, schedule) {
+  useTerms(live?.sport_profile);
   const toggle = matches.querySelector('details');
   const showSchedule = toggle ? toggle.open : matchMedia('(min-width: 60rem)').matches;
   const event = live.event;

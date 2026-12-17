@@ -14,6 +14,10 @@ Uhrzeit der letzten Daten, etwa „● Verbunden · 19:42:10“, und die Seiten
 **Bedienung · Kommentatoren · Veranstaltungen · Einrichtung**; die geöffnete Seite
 ist unterstrichen. Rechts stehen Sprache, **Hell**/**Dunkel**, das Konto und
 **Abmelden**; auf schmalen Geräten zeigt der Tooltip von **Abmelden** das Konto.
+Admins erreichen die Benutzerverwaltung über **Benutzer** neben dem Konto; auf
+dieser Seite ist der Eintrag unterstrichen (#85). Muss das Admin-Passwort erst
+geändert werden, zeigt die Benutzerseite keine Veranstaltung und keine Verbindung,
+weil die Sitzung bis dahin keine Live-Daten erhält.
 Getrennt erscheint rot umrandet „Offline · Bedienung gesperrt · seit 19:42:10“.
 
 Die Bedienung ist dunkel, Einrichtung, Kommentatorenansicht und Anmeldung sind
@@ -37,7 +41,7 @@ Ein Bediener übernimmt Profile nur unverändert aus der Bibliothek.
 ## Veranstaltung vorbereiten
 
 Der Ablauf ist linear: **Veranstaltungen → Neue Veranstaltung** anlegen,
-**Auswählen**, **Einrichten**, dort die Schritte 1 bis 7 abarbeiten.
+**Auswählen**, **Einrichten**, dort die Schritte 1 bis 8 abarbeiten.
 
 Die Einrichtung unter `/config` zeigt die Schritte als nummerierte Kacheln in
 dieser Reihenfolge; die Leiste darüber springt zum jeweiligen Schritt:
@@ -51,6 +55,7 @@ dieser Reihenfolge; die Leiste darüber springt zum jeweiligen Schritt:
 | 5 Referees | Liste, **Neuer Eintrag** (optional) |
 | 6 Teilnehmer | Liste, **Neuer Eintrag** |
 | 7 Spielplan | Liste, **Neuer Eintrag** |
+| 8 Bereit | was der Bedienung noch fehlt, je mit dem Schritt, der es behebt; **Spielplan öffentlich freigeben** mit einem Klick; **Zur Bedienung** |
 
 Jede Kachel nennt ihren Zweck und den Stand mit Zahl, etwa „● 4 Teilnehmer“.
 Was die Arbeitsmappe schon gefüllt hat, erscheint damit als erledigt. Fehlt
@@ -63,6 +68,12 @@ Speichern-Knopf steht, was das Speichern bewirkt; danach zeigt die Kachel
 Schritte ein Hinweis mit **Zu den Veranstaltungen**; die Profilbibliothek bleibt
 für den Admin zugeklappt erreichbar. Direkt erreichbar sind die Schritte auch über
 die Adresse, etwa `/config#section-event` oder `/config#step-profile`.
+
+Schritt 8 schließt die Einrichtung ab. Er warnt, solange Teilnehmer, Spielplan oder
+Play Area fehlen, die Kampfstatistik zu prüfen ist oder der Spielplan noch nicht
+öffentlich ist; ohne Freigabe zeigen Kommentatorenansicht und Grafik ihn nicht. Ist
+alles da, steht dort „● Bereit“ mit Zahl der Spiele und Teilnehmer, und **Zur
+Bedienung** ist die Haupthandlung.
 
 1. Unter **Veranstaltungen → Neue Veranstaltung** zuerst das **Sportprofil**
    wählen, dann Name und Zeitraum eintragen. Alles Weitere steht zugeklappt unter
@@ -88,7 +99,7 @@ die Adresse, etwa `/config#section-event` oder `/config#step-profile`.
    je Teilnehmer (etwa das Wiegegewicht) stehen im selben Formular; Teilnehmer 1 und 2
    meinen die Paarung, nicht die Bildschirmseite. Legt das Profil Funktionen fest,
    etwa Ringrichter und Punktrichter, wird sie je Official gewählt.
-6. Den öffentlichen Spielplan unter **3 Veranstaltung → Angaben bearbeiten** mit **Spielplan öffentlich
+6. Den öffentlichen Spielplan in Schritt 8 oder unter **3 Veranstaltung → Angaben bearbeiten** mit **Spielplan öffentlich
    freigeben** freischalten, sobald er gezeigt werden darf; optional die Zeitzone
    angeben, etwa `Europe/Berlin`. Abgesagte Spiele aus dem Plan entfernen; die
    Nummern der übrigen bleiben.
@@ -278,12 +289,16 @@ laden**, prüfen und erneut bearbeiten.
 
 ### Kurzeinweisung für den Kampfabend
 
-1. Unter **Als Nächstes** Nummer, Ecken und Namen prüfen und **Spiel starten**
+Mit dem Boxprofil sagen Bedienung, Einrichtung und Kommentatorenansicht „Kampf“ statt
+„Spiel“, „Ring“ statt „Play Area“ und „Kampfrichter“ statt „Referees“ (Profilangabe
+`match_term`). Die Knöpfe heißen dann etwa **Kampf starten** und **Kampf Ende**.
+
+1. Unter **Als Nächstes** Nummer, Ecken und Namen prüfen und **Kampf starten**
    drücken. LiveScore übernimmt die bereits erfasste Paarung. Oben im Kampf
    steht jetzt **● LÄUFT**.
 2. Zwischen Runden **Rundenpause** drücken; oben steht blau **● RUNDENPAUSE**.
    Zum nächsten Gong die nächste Runde starten und bestätigen.
-3. **Spiel Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
+3. **Kampf Ende** drücken, Sieger und Siegart auswählen und das Ergebnis
    bestätigen. Steht die Entscheidung noch aus, beides leer lassen: Oben steht
    dann gelb **● BEENDET · Entscheidung fehlt**, bis sie mit **Ergebnis erfassen**
    nachgetragen ist (auf dem Smartphone im Hochformat nur **BEENDET** in Gelb).
@@ -291,19 +306,19 @@ laden**, prüfen und erneut bearbeiten.
    Bild war oder die Regie das Zeichen gibt. Die Regie kann das Einzelergebnis
    nur einblenden, solange der beendete Kampf noch gewählt ist. Fehlt noch ein Ergebnis,
    heißt der Knopf **Ohne Ergebnis starten**: Das Ergebnis lässt sich dann erst
-   nach dem neuen Kampf über **Beendete Spiele anzeigen** nachtragen.
+   nach dem neuen Kampf über **Beendete Kämpfe anzeigen** nachtragen.
 
 Zustände stehen als Wort mit Punkt: **LÄUFT** (grüner Punkt), Abschnittspause
-(blau, wartet auf den nächsten Abschnitt), **BEREIT**, **NÄCHSTES SPIEL** und
+(blau, wartet auf den nächsten Abschnitt), **BEREIT**, **NÄCHSTER KAMPF** und
 **BEENDET** (grauer Punkt), fehlende Entscheidung gelb. „LÄUFT“ heißt: Der
 Wettkampf wird erfasst. Ob eine Grafik oder Übertragung läuft, zeigt LiveScore nicht.
-Rot umrandet sind nur **Spiel Ende**, Zurücksetzen und eine getrennte Verbindung.
+Rot umrandet sind nur **Kampf Ende**, Zurücksetzen und eine getrennte Verbindung.
 
 Die Bedienknöpfe stehen neben dem Kampf, auf dem Smartphone im Hochformat
 darunter. Alle Knöpfe für den laufenden Kampf sind ohne Scrollen erreichbar.
 Das gilt vom Smartphone, auch quer, bis zum 4K-Bildschirm. Rote und blaue Ecke
 sind farbig markiert. Meldungen erscheinen in einem Feld fester Höhe über dem Kampf
-und verschieben keine Knöpfe. **Spiel zurücksetzen / Paarung korrigieren** steht
+und verschieben keine Knöpfe. **Kampf zurücksetzen / Paarung korrigieren** steht
 abgesetzt unten im Kampf.
 
 Bestätigungen erscheinen als zweiter Schritt in der Spielkachel, nicht als Fenster

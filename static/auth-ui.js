@@ -1,5 +1,6 @@
 import {t, errorText} from './i18n.js';
 import {auth, csrfHeaders} from './auth-client.js';
+import {Connection} from './common.js';
 const message = text => { document.querySelector('#message').textContent = text; };
 const login = document.querySelector('#login-form');
 if (login) login.onsubmit = async event => {
@@ -13,6 +14,10 @@ if (login) login.onsubmit = async event => {
 };
 if (login && auth.locked) message(t('auth_locked'));
 const users = document.querySelector('#users-list');
+// Kopfband wie auf den übrigen Seiten (#85). Eine Sitzung, die erst ihr Passwort ändern muss, erhält keinen
+// Live-Kanal; ohne Verbindung bliebe sonst das Formular gesperrt.
+if (users && auth.authenticated && !auth.must_change_password) new Connection(() => {});
+else if (users) for (const element of document.querySelectorAll('.header-event, #connection')) element.hidden = true;
 if (users && auth.authenticated && auth.role === 'admin') {
   const form = document.querySelector('#password-form');
   // Grenzen aus livescore.yml (#12); kurze Passwörter: Hinweis statt Sperre.

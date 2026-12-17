@@ -105,7 +105,7 @@ header > .app-version { order:1; font-size:.8em; font-weight:500; color:var(--rp
 .connection { order:3; display:inline-flex; align-items:center; gap:6px; font-size:.8em; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .app-nav { order:4; display:flex; flex-wrap:wrap; align-items:center; gap:2px 14px; font-size:.9em; }
 .app-nav a, .app-nav [aria-current] { display:inline-flex; align-items:center; min-height:28px; white-space:nowrap; }
-.app-nav [aria-current] { font-weight:700; border-bottom:2px solid var(--rp-accent); }
+.app-nav [aria-current], header > a[aria-current] { font-weight:700; border-bottom:2px solid var(--rp-accent); }
 #languages { order:10; margin-left:auto; display:flex; gap:4px; }
 #mode-toggle { order:11; }
 .account { order:12; font-size:.85em; color:var(--rp-muted); }
@@ -234,6 +234,7 @@ body.briefing .summary-fields { font-size:.95rem; }
 .step-no { display:inline-grid; place-items:center; flex:none; width:1.5em; height:1.5em; border-radius:50%;
   background:var(--rp-accent); color:var(--rp-on-accent); font-size:.8em; font-weight:700; line-height:1; }
 .step-count { color:var(--rp-muted); font-weight:500; }
+.step-optional { color:var(--rp-muted); font-weight:400; font-size:.85em; }
 .step-purpose { color:var(--rp-muted); font-size:.9rem; margin:0 0 8px; max-width:70ch; }
 /* Kachel in der Kachel: eigene Fläche, kleinerer Innenabstand. */
 .step .panel { background:var(--rp-panel-2); padding:12px; }

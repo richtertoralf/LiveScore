@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand 17.12.2026, geprüft an `main` `7b0d0e8` (Grundlage von Release 0.4.1).** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand 17.12.2026 abends, nach Release 0.4.1 (`v0.4.1` auf `4dbb46f`); in Arbeit für den Einsatz: Zeilen 8 bis 10.** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -19,6 +19,9 @@ Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 
 | 5 | [#79](https://github.com/richtertoralf/LiveScore/issues/79) | ein Größensystem für alle Seiten, Farben direkt aus den Tokens, Rückfragen als Dialog der Seite | P2 | erledigt mit [PR #84](https://github.com/richtertoralf/LiveScore/pull/84) für 0.4.1; die Bedienung bleibt bildgleich |
 | 6 | [#73](https://github.com/richtertoralf/LiveScore/issues/73) | Bestätigungen der Bedienung als zweiter Schritt in der Spielkachel statt Dialogfenster | P3 | erledigt mit [PR #87](https://github.com/richtertoralf/LiveScore/pull/87) für 0.4.1; Zurücksetzen verlangt die Phrase RESET |
 | 7 | [#69](https://github.com/richtertoralf/LiveScore/issues/69) | Arbeitsmappe außerhalb des Event-Loops lesen; realistische Mappen brauchen 0,2 s, präparierte an den Grenzen bis etwa 4 s | P3 | erledigt mit [PR #86](https://github.com/richtertoralf/LiveScore/pull/86) für 0.4.1; ein Test belegt, dass die Live-Ausgabe während des Lesens antwortet |
+| 8 | [#64](https://github.com/richtertoralf/LiveScore/issues/64), [#28](https://github.com/richtertoralf/LiveScore/issues/28) | Boxbegriffe in der gewählten Sprache: „Kampf“ statt „Spiel“, „Ring“ statt „Play Area“, „Kampfrichter“ statt „Referees“ in Bedienung, Einrichtung und Kommentatorenansicht | P1 | umgesetzt über die Profilangabe `match_term` (additiv in Live und Spielplan, steuert keine Logik); das Upgrade setzt sie einmal im Bibliotheks-Boxprofil, eine vorhandene Veranstaltung erhält sie über **Übernehmen** in Schritt 1 |
+| 9 | [#64](https://github.com/richtertoralf/LiveScore/issues/64) | Einrichtung im Detail: optionale Schritte gekennzeichnet, Schritt 8 „Bereit für den Einsatz“ mit fehlenden Voraussetzungen, Freigabe des Spielplans mit einem Klick und Übergang zur Bedienung | P1 | umgesetzt |
+| 10 | [#85](https://github.com/richtertoralf/LiveScore/issues/85) | Kopfband der Benutzerseite wie auf den übrigen Seiten | P3 | umgesetzt; ohne Live-Daten, solange das Admin-Passwort erst geändert werden muss |
 
 Der Operator bearbeitet und importiert Teilnehmer und Spiele unter „Einrichtung“ im Kopfband. Für die native Döbelner Datei enthält das Veranstaltungsprofil die vier optionalen Kampfzahlen, gemeldetes Gewicht und Wiegegewicht. Der Bedienablauf berücksichtigt Kampfnummern und Platzhalterzeiten. Details und Nachweise zum Feldeinsatz stehen in [#33](https://github.com/richtertoralf/LiveScore/issues/33); die Darstellung verantwortet die externe Grafik.
 
@@ -38,6 +41,8 @@ Termine:
 Entscheidung vom 16.12.2026: Die Oberflächen (#64) und der XLSX-Import und -Export (#65) kommen ausdrücklich noch vor dem Einsatz. Routen, öffentliche Antworten und das Persistenzformat bleiben dabei unverändert; `dfa35cd` bleibt der geprüfte Rückfallstand. Ausnahme vom 16.12.: Die Untersuchung zu #61 ist freigegeben, soweit sie die Profilübernahme durch Bediener (#64) betrifft. Ergebnis: Übernahmen verlieren keine Daten (unverträgliche Profile ändern nichts), die Kampfstatistik behält 0 und fehlende Werte auf allen Wegen, Geburtsdaten und Zeitstatus bleiben fest privat. Neu vor dem Einsatz: Eine Übernahme durch den Bediener macht kein privates Feld öffentlich und ist während eines Kampfes gesperrt; `event.sport` ist als Anzeigetext dokumentiert. Der Umbau der ID-gebundenen Regeln bleibt nach dem Einsatz.
 
 Entscheidung vom 17.12.2026: Der Betreiber hat Version 0.4.1 vor der nächsten Produktion beauftragt. Sie enthält das einheitliche Größensystem (#79), die Bestätigungen als zweiten Schritt in der Spielkachel (#73), das Lesen der Arbeitsmappe außerhalb des Event-Loops (#69) und die Bezeichnungen aus #28, soweit Quellen sie belegen. Zurückgestellt bleibt nur der Umbau aus #61: ID-gebundene Regeln, die bestätigte Uhrzeit am Spiel und `event.sport` als Kennung.
+
+Entscheidung vom 17.12.2026 abends: Der Betreiber stellt fest, dass Döbeln der entscheidende und letzte Feldtest von LiveScore ist; danach gibt es keine Möglichkeit mehr, weiter zu testen. Alles Wesentliche kommt deshalb vor dem Einsatz: die Boxbegriffe und die Einrichtung im Detail aus #64, das Kopfband der Benutzerseite (#85) und die übrigen Bezeichnungen aus #28, soweit Quellen sie belegen. Der Umbau aus #61 bleibt auf seine ausdrückliche Entscheidung zurückgehalten.
 
 Vor dem Einsatz gelten die Prüfungen aus `AGENTS.md`, auch der Nachweis für Ubuntu 26.04 mit Python 3.14.
 

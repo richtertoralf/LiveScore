@@ -136,6 +136,8 @@ class SportProfile(Model):
     fields: list[FieldDefinition] = Field(default_factory=list)
     result_methods: list[Choice] = Field(default_factory=list)
     official_roles: list[Choice] = Field(default_factory=list)
+    # Only the wording of the pages: "match" (Spiel, Match) or "bout" (Kampf, Bout); never selects program logic.
+    match_term: Literal["match", "bout"] = "match"
 
     @model_validator(mode="after")
     def unique_counters(self):

@@ -1,14 +1,16 @@
-import { t, roleText, errorText, profileText } from './i18n.js';
+import { t, roleText, errorText, profileText, useTerms } from './i18n.js';
 import { $, escape as e, Connection, uuid, matchDateTime, matchOrder, message } from './common.js';
 import { csrfHeaders, isAdmin } from './auth-client.js';
 import { renderProfiles } from './profiles.js';
-const definitions = {
+// Titel und Texte erst beim Aufbau übersetzen: Die Wortwahl des Sportprofils (match_term) steht dann fest.
+const steps = () => ({
   event: {step:3, purpose:t('Name, Datum, Ort und Logos für Bedienung, Live-Ausgabe und öffentlichen Spielplan.'), title:t('Veranstaltung'), fields:[['name',t('Name')],['date_from',t('Datum von'),'date'],['date_to',t('Datum bis'),'date'],['start_time',t('Veranstaltungsbeginn'),'optional-time'],['location',t('Ort'),'optional'],['sport',t('Sportart'),'optional'],['organizer',t('Veranstalter'),'optional'],['logo_path',t('Logo-Pfad'),'optional'],['organizer_logo_path',t('Logo-Pfad des Veranstalters'),'optional'],['score_label',t('Score-Bezeichnung')],['timezone',t('Zeitzone (optional, z. B. Europe/Berlin)'),'optional'],['schedule_published',t('Spielplan öffentlich freigeben'),'checkbox']]},
   'play-areas': {step:4, purpose:t('Wettkampfflächen wie Ring, Feld oder Tisch. Jedes Spiel braucht eine.'), title:t('Play Areas'), key:'play_areas', fields:[['label',t('Bezeichnung (z. B. Field 1)')]]},
   referees: {step:5, purpose:t('Officials, die Spielen zugeordnet werden können (optional).'), title:t('Referees'), key:'referees', fields:[['name',t('Name')],['country_code',t('Ländercode (optional, z. B. DE)'),'optional']]},
   participants: {step:6, wide:true, purpose:t('Mannschaften oder Einzelpersonen mit den Zusatzfeldern des Sportprofils.'), title:t('Teilnehmer'), key:'participants', target:'participant', fields:[['name',t('Name')],['short_name',t('Kurzname'),'optional'],['country_code',t('Ländercode (optional, z. B. DE)'),'optional'],['club',t('Verein (optional)'),'optional'],['logo_path',t('Logo-Pfad'),'optional']]},
   matches: {step:7, wide:true, purpose:t('Ansetzungen mit Reihenfolge, Zeit, Play Area und Paarung. Offene Paarungen sind erlaubt.'), title:t('Spielplan'), key:'matches', target:'match', fields:[['order',t('Kampf- bzw. Spielnummer (optional)'),'number'],['date',t('Datum'),'date'],['time',t('Uhrzeit'),'time'],['play_area_id',t('Play Area'),'areas'],['stage',t('Turnierphase (optional, z. B. Gruppenphase)'),'optional'],['stage_label',t('Turnierphase englisch (optional)'),'optional'],['round',t('Runde / Bezeichnung'),'optional'],['round_label',t('Runde englisch (optional)'),'optional'],['participant_1',t('Teilnehmer 1'),'people'],['participant_2',t('Teilnehmer 2'),'people'],['placeholder_1',t('Platzhalter 1'),'optional'],['placeholder_2',t('Platzhalter 2'),'optional']]}
-};
+});
+let definitions = steps();
 let initialized = false, selectionToken = null, fieldSignature = null, csvUpload = null;
 let requestedMatch = new URLSearchParams(location.search).get('match');
 let removal = null;
@@ -79,6 +81,7 @@ function matchListLabel(state, match) {
   return `${matchDateTime(match)} · ${names.join(' – ')}`;
 }
 function render(state) {
+  useTerms(state.event?.sport_profile);
   renderProfiles(app, state);
   // Die Arbeitsmappe erscheint in der gewählten Sprache; ein Sprachwechsel lädt die Seite neu.
   $('#xlsx-current').href = `/api/v1/xlsx?language=${document.documentElement.lang}`;
@@ -90,7 +93,7 @@ function render(state) {
     $('#saved-import').textContent = '';
   }
   const profile = state.event?.sport_profile;
-  const signature = JSON.stringify(profile ? [profile.fields, profile.official_roles, profile.roles] : null);
+  const signature = JSON.stringify(profile ? [profile.fields, profile.official_roles, profile.roles, profile.match_term] : null);
   if (signature !== fieldSignature) {
     if (initialized && document.querySelector('form[data-dirty]')) message(t('Profilfelder wurden geändert. Ungespeicherte Formulare wurden geschlossen.'));
     initialized = false; fieldSignature = signature;
@@ -98,7 +101,7 @@ function render(state) {
   const ready = !!state.active_event_id;
   // Ohne Veranstaltung: Hinweis mit Handlung; der Admin erreicht die Profilbibliothek zugeklappt.
   $('#no-event').hidden = ready;
-  for (const element of [$('.section-nav'), $('#csv-import'), $('#forms')]) element.hidden = !ready;
+  for (const element of [$('.section-nav'), $('#csv-import'), $('#forms'), $('#step-ready')]) element.hidden = !ready;
   $('#step-profile').hidden = !ready && !isAdmin();
   if (!ready) {
     $('#forms').innerHTML = ''; $('#config-status').textContent = ''; showStates(state);
@@ -107,6 +110,7 @@ function render(state) {
   if (!initialized) {
     // Aufgeklappte Angaben und offene Formulare bleiben bei einem Neuaufbau so, wie der Bediener sie gelassen hat.
     const eventOpen = $('#event-edit')?.open ?? false;
+    definitions = steps();
     $('#forms').innerHTML = Object.entries(definitions).map(([kind, def]) => section(kind, def, state)).join('');
     if (eventOpen) $('#event-edit').open = true;
     initialized = true;
@@ -190,6 +194,19 @@ function showStates(state) {
     ? ['normal', [count(games, t('1 Spiel'), t('{n} Spiele')), finished && t('{n} beendet').replace('{n}', finished)].filter(Boolean).join(' · ')]
     : ['warn', t('Noch keine Spiele: Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag.')],
     open && ['hint', t('{n} mit offener Paarung.').replace('{n}', open)]]);
+  // Schritt 8: was die Bedienung noch braucht, jede Warnung mit dem Schritt, der sie behebt.
+  const missing = [
+    !people && t('Teilnehmer fehlen: Schritt 2 oder 6.'),
+    !games && t('Spielplan fehlt: Schritt 2 oder 7.'),
+    !areas.length && t('Play Area fehlt: Schritt 2 oder 4.'),
+    checks && t('Kampfstatistik prüfen: Schritt 6.'),
+    !event?.schedule_published && t('Spielplan ist noch nicht öffentlich: Kommentatorenansicht und Grafik zeigen ihn erst nach der Freigabe.'),
+  ].filter(Boolean);
+  states('#state-ready', missing.length ? missing.map(text => ['warn', text])
+    : [['normal', [t('Bereit'), count(games, t('1 Spiel'), t('{n} Spiele')), count(people, t('1 Teilnehmer'), t('{n} Teilnehmer')),
+        t('Spielplan öffentlich freigegeben.')].join(' · ')]]);
+  $('#publish-schedule').hidden = !!event?.schedule_published || !games;
+  $('#to-live').classList.toggle('primary', !missing.length);
 }
 function section(kind, def, state) {
   const list = !!def.key;
@@ -302,6 +319,12 @@ $('#remove-match-confirm').onclick = async () => {
     app.controls(); message(t('Spiel entfernt.'), 'done');
   }
 };
+// Freigabe mit einem Klick: speichert die Veranstaltung unverändert, nur mit freigegebenem Spielplan.
+$('#publish-schedule').addEventListener('click', async () => {
+  const data = {...app.state.event, schedule_published: true};
+  delete data.sport_profile;
+  if (await app.send('config/event', {data})) message(t('Spielplan öffentlich freigegeben.'), 'done');
+});
 $('#forms').addEventListener('submit', async event => {
   event.preventDefault(); const form = event.target, kind = form.dataset.kind;
   const state = app.state, target = definitions[kind].target;

@@ -70,7 +70,7 @@ erst, wenn sein Altersfeld öffentlich ist.
 | Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; Begriff „Kampf“; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht; Profilfelder, Siegarten und Funktionen nach [API.md](API.md#box-standardprofil) |
 | Fußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Handball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
-| Tischtennis | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
+| Tischtennis | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt; Funktionen Schiedsrichter und Schiedsrichter-Assistent |
 | Volleyball | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
 
 Die Abschnittszahl ist eine konfigurierbare Obergrenze, keine vorgeschriebene Spieldauer.
@@ -120,13 +120,22 @@ Bezeichnungen nach den Regelwerken (#28, seit 0.4.1). Belege und Abrufdatum steh
 - Boxen, Pause zwischen den Runden: en „Rest period“ (World Boxing 1.1.7), cs „Minutová pauza mezi
   koly“ (ČBA Soutěžní řád boxu 2025, čl. 27).
 - Volleyball, Pause zwischen den Sätzen: en „Interval“ (FIVB Regel 18.1).
+- Tischtennis, Offizielle des Spiels: de „Schiedsrichter“ und „Schiedsrichter-Assistent“ (DTTB,
+  Internationale Tischtennisregeln A 5.11 und 5.12, Stand Juli 2026), en „Umpire“ und „Assistant
+  umpire“ (ITTF Laws 2.5.11 und 2.5.12), cs „rozhodčí“ und „asistent rozhodčího“ (ČAST, Pravidla
+  stolního tenisu 2.5.11 und 2.5.12, Stand 1.9.2025). Der Oberschiedsrichter (ITTF Regulations 3.3.1)
+  leitet den Wettbewerb und ist keine Funktion im Spiel. Ein Official ohne Funktion gilt als
+  Schiedsrichter; CSV-Vorlage und Arbeitsmappe des Tischtennisprofils haben dafür Funktionsspalten.
+- Showdown, Pause zwischen den Sätzen: Die IBSA-Regeln (2022–2025 Regel 18, 2026–2028 Regel 19), die
+  deutsche Übersetzung des Showdown Verbands Deutschland und die tschechische Übersetzung nennen die
+  Minute nach jedem Satz „Seitenwechsel“, „change of sides“ und „výměna stran“; einen eigenen Begriff
+  für die Pause kennen sie nicht. LiveScore bleibt bei „Satzpause“, weil **Seitenwechsel** in der
+  Bedienung die Schaltfläche ist, die links und rechts tauscht und in dieser Pause gedrückt wird.
 
 Die Texte gelten für neu bereitgestellte Standardprofile und, soweit es um Zähler des
 Blindenfußballs geht, für ältere Profile ohne eigene Übersetzungen. Gespeicherte Profile in
 Bibliothek und Veranstaltungen bleiben unverändert; ihre Texte lassen sich im Profileditor
-angleichen. Offen in #28: die Pausenbezeichnung bei Showdown (keine tschechische Quelle; das
-deutsche Wort „Seitenwechsel“ fiele mit der gleichnamigen Schaltfläche zusammen) und die Rolle
-der Offiziellen im Tischtennis.
+angleichen. Offen in #28 ist nur die Prüfung der tschechischen Oberflächentexte durch tschechische Prüfer.
 
 ## Bereitstellung und Datenerhalt
 

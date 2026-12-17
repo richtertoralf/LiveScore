@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -34,7 +35,9 @@ def card(path, name, empty_profile=False):
     event = json.loads((ROOT / 'examples/boxen-beispiel-2026.json').read_text(encoding='utf-8'))
     event['event'].update(name=name, location='Probehalle', schedule_published=False)
     if empty_profile:
+        # Kopie aus 0.4.0: ohne Zusatzfelder und ohne match_term, also noch „Spiel“.
         event['event']['sport_profile'].update(fields=[], result_methods=[], official_roles=[])
+        event['event']['sport_profile'].pop('match_term')
     event.update(participants=[], matches=[], active_match_id=None, events=[])
     if empty_profile:
         event.update(referees=[], play_areas=[])
@@ -132,6 +135,23 @@ async def flow(page, url, directory, click, api):
     bout = next(m for m in (await api('/api/v1/tournament'))['matches'] if m['id'] == 'test-bout-2')
     assert bout['participant_2'] == 'test-blue-3' and bout['participant_fields']['test-blue-3']['weigh_in'] == 64.1, bout
 
+    # Schritt 8: Es fehlt nur die Freigabe; ein Klick gibt den Kampfplan frei, danach führt „Zur Bedienung“ weiter.
+    ready = page.locator('#state-ready')
+    await expect(ready.locator('.state--warn')).to_have_text(
+        ['The schedule is not public yet: the commentator view and graphics show it only after publishing.'])
+    await expect(page.locator('#to-live')).not_to_have_class(re.compile(r'\bprimary\b'))
+    await click(page, '#publish-schedule')
+    await expect(ready.locator('.state--normal')).to_have_text(f'Ready · {BOUTS} bouts · {2 * BOUTS} participants · Schedule published.')
+    await expect(page.locator('#publish-schedule')).to_be_hidden()
+    await expect(page.locator('#to-live')).to_have_class(re.compile(r'\bprimary\b'))
+    assert (await api('/api/v1/schedule'))['published'] is True
+    await page.evaluate("localStorage.setItem('livescore-language', 'de')"); await page.reload()
+    await expect(ready.locator('.state--normal')).to_have_text(f'Bereit · {BOUTS} Kämpfe · {2 * BOUTS} Teilnehmer · Kampfplan öffentlich freigegeben.')
+    await page.locator('#step-ready').scroll_into_view_if_needed()
+    await page.screenshot(path=ARTIFACTS / 'operator-ready-de.png')
+    await page.evaluate("localStorage.setItem('livescore-language', 'en')"); await page.reload()
+    await expect(page.locator('#connection')).to_contain_text('Connected')
+
     # Profilpflege bleibt beim Admin: sichtbar, gesperrt mit Grund; der Server lehnt ab.
     await expect(page.locator('#profile-editor')).to_have_count(0)
     await expect(page.locator('#profile-management .lock')).to_have_text('admin only')
@@ -145,6 +165,14 @@ async def flow(page, url, directory, click, api):
     for number in (1, 2):
         await click(page, f'#next-match [data-action=start-planned][data-id="test-bout-{number}"]')
         await expect(page.locator('#name-L')).to_have_text(f'Test Rot {number}')
+        # Nach „Übernehmen“ sagt die Bedienung „Kampf“ (match_term bout), auch auf Deutsch.
+        await expect(page.locator('[data-action=finish-dialog]')).to_have_text('Finish bout')
+        if number == 1:
+            await page.evaluate("localStorage.setItem('livescore-language', 'de')"); await page.reload()
+            await expect(page.locator('[data-action=finish-dialog]')).to_have_text('Kampf Ende')
+            await expect(page.locator('#live')).to_contain_text('Kampf zurücksetzen / Paarung korrigieren')
+            await page.evaluate("localStorage.setItem('livescore-language', 'en')"); await page.reload()
+            await expect(page.locator('#connection')).to_contain_text('Connected')
         if number == 2:
             await expect(page.locator('#name-R')).to_have_text('Test Blau 3')
             await expect(page.locator('#live')).to_contain_text('Official weight 64.1 kg')

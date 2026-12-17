@@ -34,6 +34,7 @@ DE, EN und CS stehen für alle Bezeichnungen gemeinsam im Editor. Die Oberfläch
 | Zähler | Ein-/ausblenden, Beschriftungen, optionale Anzeigegrenzen und Rücksetzen beim Abschnittswechsel |
 | Profilfelder | Bezeichnungen in DE/EN/CS und Sichtbarkeit (öffentlich oder nicht) je Feld, Bezeichnungen der Optionen |
 | Siegarten / Funktionen | Bezeichnungen in DE/EN/CS |
+| Begriff in den Oberflächen | „Spiel“ (`match`) oder „Kampf“ (`bout`): Wortwahl von Bedienung, Einrichtung und Kommentatorenansicht, mit „Ring“ statt „Play Area“ und „Kampfrichter“ statt „Referees“; jederzeit änderbar, steuert keine Logik |
 
 Rollen gehören zur Paarung: Im Boxprofil ist Teilnehmer 1 die rote, Teilnehmer 2 die
 blaue Ecke. Beim Bestätigen oder Korrigieren der Paarung werden diese Bezeichnungen
@@ -66,7 +67,7 @@ erst, wenn sein Altersfeld öffentlich ist.
 |---|---|---|---|
 | Blindenfußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Teamfouls je Halbzeit; Anzeigehinweise ab 4 und 5 |
 | Showdown | maximal 3 Sätze / Satzpause | Punkte je Satz, ±1 und ±2 | Manuell gewonnene Sätze; Best-of-Three als Ausgangspunkt |
-| Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht; Profilfelder, Siegarten und Funktionen nach [API.md](API.md#box-standardprofil) |
+| Boxen | 3 Runden / Rundenpause | Keine | Rote und blaue Ecke; Begriff „Kampf“; keine Zähler, Spielplanangaben oder Officials in der Live-Ansicht; Profilfelder, Siegarten und Funktionen nach [API.md](API.md#box-standardprofil) |
 | Fußball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Handball | 2 Halbzeiten / Halbzeitpause | Tore fortlaufend, ±1 | Keine zusätzlichen Zähler |
 | Tischtennis | maximal 5 Sätze / Satzpause | Punkte je Satz, ±1 | Manuell gewonnene Sätze; Best-of-Five als Ausgangspunkt |
@@ -143,11 +144,13 @@ zum Abbruch; Schreibfehler lassen die vorhandene Bibliothek unverändert. Scheit
 Upgrade nach Bereitstellung, wird die vorherige Bibliothek vor dem Neustart der alten
 Laufzeit wiederhergestellt.
 
-Ein Upgrade ändert vorhandene Bibliotheksprofile nicht. Eine Installation, die
-`standard-boxing` bereits kennt, erhält die Boxfelder ab Version 0.3.0 deshalb nicht
-automatisch. Das vollständige Profil enthält `examples/boxen-beispiel-2026.json`:
-Diese Datei als Veranstaltung importieren und ihr Profil unter **Profil auswählen**
-für die eigene Veranstaltung übernehmen oder in der Bibliothek speichern.
+Ein Upgrade ergänzt ein installiertes Standardprofil genau einmal um neue
+Standardfelder, Ergebnisarten und Funktionen. Neue Einzelwerte wie `match_term` setzt es
+ebenfalls genau einmal, und nur, solange das Profil noch den Vorgabewert trägt; so sagt
+ein vorhandenes Boxprofil nach dem Upgrade „Kampf“. Texte und bewusste Änderungen
+bleiben. Veranstaltungskopien ändert ein Upgrade nie: Eine ältere Kopie erhält den
+neuen Stand über **Profil aus der Bibliothek** → **Übernehmen** in Schritt 1 der
+Einrichtung. Das vollständige Boxprofil enthält auch `examples/boxen-beispiel-2026.json`.
 
 Prag-Dateien bleiben ohne manuelle Migration importierbar. Ihre bisherigen Profile
 verwenden weiterhin fortlaufende Scores. Teilnehmer, Paarungen, Wettkampfflächen und

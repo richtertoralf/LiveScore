@@ -41,6 +41,21 @@ class TranslationTest(unittest.TestCase):
             missing = {key: source for key, source in texts.items() if key not in available[lang]}
             self.assertEqual(missing, {}, lang)
 
+    def test_bout_terms_exist_in_all_languages_and_replace_used_texts(self):
+        """match_term „bout“: jeder ersetzte Text wird verwendet, jeder Ersatz liegt in EN, DE und CS vor."""
+        source = (ROOT / 'static/i18n.js').read_text(encoding='utf-8')
+        body = source.split('export const boutTerms = {', 1)[1].split('\n};', 1)[0]
+        pairs = [(json.loads(k), json.loads(v)) for k, v in re.findall(r'^\s*("(?:[^"\\]|\\.)*"):\s*("(?:[^"\\]|\\.)*")', body, re.M)]
+        self.assertGreater(len(pairs), 60)
+        available = translations()
+        sources = ''.join(path.read_text(encoding='utf-8') for pattern in ('static/*.js', 'static/*.html', 'livescore/*.py')
+                          for path in ROOT.glob(pattern) if path.name != 'i18n.js')
+        for generic, bout in pairs:
+            self.assertIn(generic, sources, generic)
+            self.assertNotIn('Spiel', bout)
+            for lang in LANGUAGES:
+                self.assertIn(bout, available[lang], (lang, bout))
+
     def test_profile_vocabulary_and_period_templates_exist_in_all_languages(self):
         keys = {'Halbzeit', 'Runde', 'Satz', 'Abschnitt', 'Halbzeitpause',
                 'Rundenpause', 'Satzpause', 'Pause zwischen Abschnitten',

@@ -123,7 +123,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await admin.goto(url + '/config?match=test-cancelled#match-editor')
     await click(admin, '[data-action=remove-match]')
     await click(admin, '#remove-match-confirm')
-    await expect(admin.locator('#message')).to_have_text('Match removed.')
+    await expect(admin.locator('#message')).to_have_text('Bout removed.')
     # Nach dem Entfernen zeigt die Liste wieder nur die Einträge; ein neuer Kampf beginnt mit „Neuer Eintrag“.
     editor = admin.locator('#match-editor')
     await expect(editor).to_be_hidden()
@@ -140,7 +140,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
     await admin.locator(f'[data-edit=matches][data-id="{new_id}"]').click()
     await click(admin, '[data-action=remove-match]')
     await click(admin, '#remove-match-confirm')
-    await expect(admin.locator('#message')).to_have_text('Match removed.')
+    await expect(admin.locator('#message')).to_have_text('Bout removed.')
     await admin.locator('.section-nav a[href="#section-event"]').click()
     await admin.locator('[name=schedule_published]').check()
     await click(admin, 'form[data-kind=event] button[type=submit]')
@@ -175,7 +175,7 @@ async def exercise_full_card(admin, operator, commentator, url, directory, click
             await expect(operator.locator('#message')).to_have_text('Saved.')
             await expect(form.locator('[name=order]')).to_have_value('24')
             await expect(form.locator('[data-action=remove-match]')).to_be_enabled()
-            await click(operator, 'a[href="/"]')
+            await click(operator, '#nav-live')
             await expect(operator.locator('#name-L')).to_have_text('Test Rot 1')
             await expect(operator.locator('#next-match')).to_contain_text('Test Rot 3')
         if number == 2:

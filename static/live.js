@@ -1,4 +1,4 @@
-import { t, periodAction, periodReturn, profileText, roleText, periodText } from './i18n.js';
+import { t, periodAction, periodReturn, profileText, roleText, periodText, useTerms } from './i18n.js';
 import { $, escape as e, Connection, matchDateTime, matchOrder, message } from './common.js';
 import { participantDetails, participantPair } from './match-summary.js';
 let editPairing = false, showFinished = false, finishRevision = null, resultMode = 'finish', reopenRevision = null, periodRevision = null, resetRevision = null, selectionToken = null;
@@ -104,6 +104,7 @@ function configureLink(match) {
   return `<a href="/config?match=${encodeURIComponent(match.id)}#match-editor">${t('Paarung, Gewicht und Reihenfolge ändern')}</a>`;
 }
 function render(state) {
+  useTerms(state.event?.sport_profile);
   if (selectionToken !== state.selection_token) {
     editPairing = false; selectionToken = state.selection_token;
     finishDialog.close(); reopenDialog.close(); periodDialog.close(); resetDialog.close();

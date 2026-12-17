@@ -81,6 +81,30 @@ class ProvisionTest(unittest.TestCase):
             provision_profiles(path)
             self.assertEqual(path.read_bytes(),edited)
 
+    def test_boxing_says_bout_once_and_older_files_keep_match(self):
+        """Wortwahl der Seiten: Boxen sagt „Kampf“. Eine Bibliothek aus 0.4.1 erhält das genau einmal."""
+        self.assertEqual({p.id: p.profile.match_term for p in standard_profiles()},
+                         {p.id: 'bout' if p.id == 'standard-boxing' else 'match' for p in standard_profiles()})
+        # Ältere Profile und Veranstaltungen ohne das Feld bleiben bei „Spiel“, ohne Umschreiben beim Lesen.
+        self.assertEqual(SportProfile.model_validate({'sport': 'boxing'}).match_term, 'match')
+        with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:
+            path=Path(directory)/'sport-profiles.json'
+            old=json.loads(ProfileLibrary(profiles=standard_profiles(),
+                                          bundled_profiles=[p.id for p in standard_profiles()]).model_dump_json())
+            for entry in old['profiles']: entry['profile'].pop('match_term')
+            path.write_text(json.dumps(old), encoding='utf-8')
+            library=provision_profiles(path)
+            self.assertEqual(next(p for p in library.profiles if p.id == 'standard-boxing').profile.match_term, 'bout')
+            self.assertEqual({p.profile.match_term for p in library.profiles if p.id != 'standard-boxing'}, {'match'})
+            # Stellt der Admin danach „Spiel“ ein, bleibt das; ein weiterer Lauf ändert nichts.
+            library.profiles[[p.id for p in library.profiles].index('standard-boxing')].profile.match_term='match'
+            save_library(path, library)
+            edited=path.read_bytes()
+            provision_profiles(path)
+            self.assertEqual(path.read_bytes(), edited)
+        with self.assertRaises(ValidationError):
+            SportProfile.model_validate({'match_term': 'game'})
+
     def test_library_from_0_2_gets_boxing_fields_result_methods_and_roles(self):
         """Bibliothek aus 0.2.x: Boxprofil ohne Felder, Ergebnisarten und Funktionen; danach wie ausgeliefert."""
         with tempfile.TemporaryDirectory(dir=ROOT/'.test-artifacts') as directory:

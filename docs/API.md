@@ -88,6 +88,7 @@ Pfad oder die Adresse von dort erreichbar sein.
 | `sport_profile.counters` | Definitionen mit stabiler `id`, `enabled`, `reset_each_period`, optionalen Schwellen und dreisprachigen Texten |
 | `sport_profile.fields` | Öffentliche Felddefinitionen (siehe [Profilfelder](#profilfelder-siegarten-und-funktionen)) |
 | `sport_profile.result_methods`, `sport_profile.official_roles` | Mögliche Siegarten und Funktionen der Officials als `{id, labels}` |
+| `sport_profile.match_term` | Wortwahl der LiveScore-Seiten: `match` (Spiel) oder `bout` (Kampf, etwa beim Boxen); fehlend bedeutet `match`. Steuert keine Logik |
 
 Alle konfigurierten Counterdefinitionen werden geliefert, auch deaktivierte. Nur
 aktivierte Counter stehen in `display.counters` und in den aktuellen Teilnehmerwerten.
@@ -404,7 +405,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "match"
   },
   "pairing_confirmed": true,
   "display": {
@@ -578,7 +580,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": false,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "bout"
   },
   "pairing_confirmed": true,
   "display": {
@@ -767,7 +770,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "match"
   },
   "pairing_confirmed": true,
   "display": {
@@ -962,7 +966,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "match"
   },
   "pairing_confirmed": true,
   "display": {
@@ -1157,7 +1162,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "match"
   },
   "pairing_confirmed": true,
   "display": {
@@ -1320,7 +1326,8 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": []
+    "official_roles": [],
+    "match_term": "match"
   },
   "pairing_confirmed": false,
   "display": {
@@ -2151,7 +2158,8 @@ Beispielwerte.
           "cs": "bodový rozhodčí"
         }
       }
-    ]
+    ],
+    "match_term": "bout"
   },
   "matches": [
     {

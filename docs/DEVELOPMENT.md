@@ -187,7 +187,9 @@ sieht bei einer Formel im Datenblatt den Fehler mit Blatt und Zelle.
 mit leerem Bestand. Er importiert eine vorbereitete Veranstaltung als neue aus JSON, legt
 eine Veranstaltung mit dem Boxprofil an und liest eine Arbeitsmappe ein. Bei einer
 Veranstaltung mit älterer Profilkopie behebt er den Importfehler selbst über Schritt 1
-(Hinweis auf die neuere Fassung, **Übernehmen**, Mappe erneut einlesen). Danach korrigiert
+(Hinweis auf die neuere Fassung, **Übernehmen**, Mappe erneut einlesen). Die ältere Kopie
+hat wie eine aus 0.4.0 kein `match_term`; nach **Übernehmen** heißt der Knopf „Finish bout“,
+auf Deutsch „Kampf Ende“. Danach korrigiert
 er Paarung und Gewicht, bedient zwei Kämpfe mit Runden und Ergebnis und exportiert die
 Veranstaltung. Profilpflege, Ersetzen, Zurücksetzen und Benutzerverwaltung lehnt der Server
 ab. Zum Schluss legt er eine zweite Sportart an und wechselt ihr Profil.

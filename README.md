@@ -119,9 +119,11 @@ Alle Einstellungen mit zulässigen Werten, Standardwerten, Wirksamkeit und Recht
    Sportprofil wählen, etwa eines der sieben Standardprofile, dann Name und Datum.
    Alternativ eine LiveScore-JSON-Datei importieren; anschließend **Auswählen** und
    **Einrichten**.
-2. Die **Einrichtung** führt in sieben nummerierten Schritten von Sportprofil und
+2. Die **Einrichtung** führt in acht nummerierten Schritten von Sportprofil und
    Arbeitsmappe über Veranstaltung, Play Areas, Referees und Teilnehmer bis zum
-   Spielplan und zeigt bei jedem den Stand. Eine ausgefüllte Excel-Arbeitsmappe
+   Spielplan und zeigt bei jedem den Stand; Schritt 8 nennt, was der Bedienung noch
+   fehlt, und führt zur Bedienung. Mit dem Boxprofil sagen die Seiten „Kampf“, „Ring“
+   und „Kampfrichter“. Eine ausgefüllte Excel-Arbeitsmappe
    richtet die Veranstaltung samt Play Areas und Officials in einem Schritt ein;
    einzelne Einträge lassen sich danach von Hand ergänzen oder korrigieren.
 3. In der **Bedienung** ein Spiel auswählen, die Paarung bestätigen oder korrigieren

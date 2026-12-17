@@ -192,6 +192,8 @@ etwa durch Entfernen einer verwendeten Definition, wird ebenfalls abgewiesen.
 `score_steps` enthält eindeutige positive Ganzzahlen (Default `[1]`),
 `sets_enabled` aktiviert den manuellen Satzstand (Default `false`).
 `show_details` und `show_officials` sind standardmäßig `true`.
+`match_term` ist `match` (Default) oder `bout` und wählt nur die Wörter der Seiten:
+„Spiel“ oder „Kampf“, „Play Area“ oder „Ring“, „Referees“ oder „Kampfrichter“.
 
 `match.scores[participant_id]` ist bei `total` der Gesamtstand, bei `period` nur der
 aktuelle Abschnitt. `none` führt intern vorbereitete Nullwerte für die Paarung;

@@ -27,9 +27,10 @@
       <a href="#csv-import"><span class="step-no">2</span> <span data-i18n="Arbeitsmappe">Workbook</span></a>
       <a href="#section-event"><span class="step-no">3</span> <span data-i18n="Veranstaltung">Event</span></a>
       <a href="#section-play-areas"><span class="step-no">4</span> <span data-i18n="Play Areas">Play areas</span></a>
-      <a href="#section-referees"><span class="step-no">5</span> <span data-i18n="Referees">Referees</span></a>
+      <a href="#section-referees"><span class="step-no">5</span> <span data-i18n="Referees">Referees</span> <span class="step-optional" data-i18n="optional">optional</span></a>
       <a href="#section-participants"><span class="step-no">6</span> <span data-i18n="Teilnehmer">Participants</span></a>
       <a href="#section-matches"><span class="step-no">7</span> <span data-i18n="Spielplan">Schedule</span></a>
+      <a href="#step-ready"><span class="step-no">8</span> <span data-i18n="Bereit">Ready</span></a>
     </nav>
     <p id="message" role="alert"></p>
     <p id="config-status" role="status"></p>
@@ -64,6 +65,15 @@
         </details>
       </section>
       <div id="forms"></div>
+      <section id="step-ready" class="step step--wide" aria-labelledby="step-ready-title">
+        <h2 id="step-ready-title"><span class="step-no">8</span> <span data-i18n="Bereit für den Einsatz">Ready for the event</span></h2>
+        <p class="step-purpose" data-i18n="Was die Bedienung noch braucht. Jeder Hinweis nennt den Schritt, der ihn behebt.">What live control still needs. Each hint names the step that resolves it.</p>
+        <div id="state-ready" class="states"></div>
+        <div class="step-actions">
+          <button type="button" id="publish-schedule" data-action="publish-schedule" hidden><span data-i18n="Spielplan öffentlich freigeben">Publish schedule</span></button>
+          <a id="to-live" class="button-link" href="/"><span data-i18n="Zur Bedienung">Go to live control</span></a>
+        </div>
+      </section>
     </div>
     <footer><span data-i18n="Alle Daten werden lokal gespeichert. Logos werden als Pfad hinterlegt; kein Upload. Finale Paarungen können zunächst offen bleiben.">All data is stored locally. Logos are stored as paths; no upload. Final pairings may be left open.</span></footer>
   </main>

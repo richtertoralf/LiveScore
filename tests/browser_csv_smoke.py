@@ -133,8 +133,8 @@ async def run(executable):
                     await expect(admin.locator('#message')).to_contain_text('Import applied. 7 new · 1 changed')
                     # Was die Arbeitsmappe gefüllt hat, erscheint als erledigt.
                     await expect(admin.locator('#state-participants .state--normal')).to_have_text('4 participants')
-                    await expect(admin.locator('#state-matches .state--normal')).to_have_text('3 matches')
-                    await expect(admin.locator('#state-play-areas .state--normal')).to_have_text('1 play area · Ring')
+                    await expect(admin.locator('#state-matches .state--normal')).to_have_text('3 bouts')
+                    await expect(admin.locator('#state-play-areas .state--normal')).to_have_text('1 ring · Ring')
                     await expect(admin.locator('#saved-import')).to_contain_text('vollstaendig.xlsx')
                     created = await (await admin.request.get(url + '/api/v1/tournament')).json()
                     assert (created['active_event_id'], created['event']['name'], created['event']['sport_profile']['sport']) == (
@@ -203,7 +203,7 @@ async def run(executable):
                     await click(desk, '[data-action=select][data-id=bout-01]')
                     await click(desk, '[data-action=prepare]'); await click(desk, '[data-action=start]')
                     await expect(desk.locator('#config-link')).to_have_text('Setup')
-                    await expect(phone.locator('#config-status')).to_contain_text('A match is prepared or live')
+                    await expect(phone.locator('#config-status')).to_contain_text('A bout is prepared or live')
                     await expect(phone.locator('form[data-kind=event] [name=name]')).to_be_disabled()
                     await expect(phone.locator('[data-edit=participants][data-id=alex-muster]')).to_be_disabled()
 

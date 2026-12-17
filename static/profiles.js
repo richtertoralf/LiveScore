@@ -23,7 +23,7 @@ let draft = null, formRevision = null, formContext = null, formLibraryRevision =
 const structure = p => [p?.periods || 1, (p?.counters || []).map(c => [c.id,c.reset_each_period]).sort(), p?.score_mode || 'total', p?.sets_enabled || false];
 const sameStructure = (a,b) => JSON.stringify(structure(a)) === JSON.stringify(structure(b));
 function fresh() {
-  return {sport:'generic',ruleset:'',periods:1,period_label:'Abschnitt',counters:[],score_mode:'total',score_steps:[1],sets_enabled:false,roles:{},show_details:true,show_officials:true,
+  return {sport:'generic',ruleset:'',periods:1,period_label:'Abschnitt',counters:[],score_mode:'total',score_steps:[1],sets_enabled:false,roles:{},show_details:true,show_officials:true,match_term:'match',
     translations:Object.fromEntries(languages.map(lang => [lang,{name:'',period_label:{de:'Abschnitt',en:'Period',cs:'Část'}[lang],break_label:{de:'Pause zwischen Abschnitten',en:'Break between periods',cs:'Přestávka mezi částmi'}[lang],hint:'',score_label:'',sets_label:{de:'Gewonnene Sätze',en:'Sets won',cs:'Vyhrané sety'}[lang]}]))};
 }
 function languageInputs(labels, fields, prefix) {
@@ -35,6 +35,7 @@ function read() {
   draft.periods = Number(form.querySelector('[name=periods]').value);
   draft.score_mode = form.querySelector('[name=score_mode]').value;
   draft.score_steps = form.querySelector('[name=score_steps]').value.split(',').map(s => Number(s.trim()));
+  draft.match_term = form.querySelector('[name=match_term]').value;
   for (const key of ['sets_enabled','show_details','show_officials']) draft[key] = form.querySelector(`[name=${key}]`).checked;
   draft.roles = form.querySelector('[name=roles_enabled]').checked ? Object.fromEntries(['participant_1','participant_2'].map((role,index) => [role,{id:draft.roles[role]?.id || uuid(),labels:Object.fromEntries(languages.map(lang => [lang,form.querySelector(`#role-${index}-${lang}-label`).value.trim()]))}])) : {};
   for (const input of form.querySelectorAll('#profile-texts input')) draft.translations[input.dataset.profileLanguage][input.dataset.text] = input.value.trim();
@@ -89,8 +90,11 @@ function quickChoice(state) {
   // Gleichnamiges Bibliotheksprofil mit mehr Feldern, Ergebnisarten oder Funktionen: die Veranstaltung hat eine ältere Kopie.
   const match = current && library.profiles.find(p => p.profile.sport === current.sport && name(p.profile) === name(current));
   const older = match && counts(match.profile).some((n, i) => n > counts(current)[i]);
+  // Kopie von vor 0.4.2: Die Bibliothek sagt „Kampf“, die Veranstaltung noch „Spiel“.
+  const wording = match && (current.match_term || 'match') === 'match' && match.profile.match_term === 'bout';
   const hint = older ? `<p class="state state--warn">${e(t('Die Bibliothek hat eine neuere Fassung dieses Profils ({library} statt {event} Zusatzfelder). „Übernehmen“ aktualisiert die Veranstaltung.')
-    .replace('{library}', counts(match.profile)[0]).replace('{event}', counts(current)[0]))}</p>` : '';
+    .replace('{library}', counts(match.profile)[0]).replace('{event}', counts(current)[0]))}</p>`
+    : wording ? `<p class="state state--warn">${e(t('Die Bibliothek sagt „Kampf“ statt „Spiel“. „Übernehmen“ aktualisiert die Veranstaltung.'))}</p>` : '';
   // Eine begonnene Auswahl übersteht den Neuaufbau bei jeder Zustandsänderung.
   const picked = library.profiles.some(p => p.id === quickPick) ? quickPick : match?.id;
   const options = library.profiles.map(p => `<option value="${e(p.id)}" ${p.id === picked ? 'selected' : ''}>${e(name(p.profile))}</option>`).join('');
@@ -137,6 +141,7 @@ function editor(app) {
       <fieldset data-profile-structure><label for="profile-score-mode">${t('Punkteerfassung')}</label><select id="profile-score-mode" name="score_mode">${[['total','Fortlaufender Punktestand'],['period','Punkte je Abschnitt'],['none','Kein Punktestand']].map(([value,label]) => `<option value="${value}" ${draft.score_mode===value ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>
       <label class="checkbox"><input name="sets_enabled" type="checkbox" ${draft.sets_enabled ? 'checked' : ''}>${t('Gewonnene Sätze manuell erfassen')}</label></fieldset>
       <label for="profile-score-steps">${t('Punkteschritte (z. B. 1, 2)')}</label><input id="profile-score-steps" name="score_steps" required pattern="[0-9]+([ ]*,[ ]*[0-9]+)*" value="${draft.score_steps.join(', ')}">
+      <label for="profile-match-term">${t('Begriff in den Oberflächen')}</label><select id="profile-match-term" name="match_term">${[['match','Spiel'],['bout','Kampf']].map(([value,label]) => `<option value="${value}" ${(draft.match_term || 'match')===value ? 'selected' : ''}>${t(label)}</option>`).join('')}</select>
       <label class="checkbox"><input name="show_details" type="checkbox" ${draft.show_details ? 'checked' : ''}>${t('Spielplanangaben in der Bedienung anzeigen')}</label>
       <label class="checkbox"><input name="show_officials" type="checkbox" ${draft.show_officials ? 'checked' : ''}>${t('Officials in der Bedienung anzeigen')}</label>
       <label class="checkbox"><input name="roles_enabled" type="checkbox" ${Object.keys(draft.roles).length ? 'checked' : ''}>${t('Feste Rollen für Teilnehmer 1 und 2')}</label>

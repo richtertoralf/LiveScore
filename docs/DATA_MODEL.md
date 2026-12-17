@@ -278,7 +278,7 @@ bleiben unverändert, ein danach gelöschter Eintrag bleibt gelöscht, und ein E
 angepassten Profil passt, etwa das Alter ohne Geburtsdatum, bleibt weg. Dafür stehen bereitgestellte
 Einträge als `Profil-ID--Feld-ID`, `Profil-ID--result_methods--ID` bzw.
 `Profil-ID--official_roles--ID` (etwa `standard-boxing--total_bouts`) ebenfalls in
-`bundled_profiles`; ältere Versionen lesen die Datei unverändert. Das Upgrade nennt je Profil die
+`bundled_profiles`; ältere Versionen lesen diese Einträge unverändert. Das Upgrade nennt je Profil die
 Anzahl ergänzter Einträge.
 Veranstaltungen behalten ihre Profilkopie. Eingebettete Profile werden als Vorlagen
 angeboten, ohne automatische Migration oder Kopplung. Neue Bibliotheks-IDs und Counter-IDs
@@ -318,6 +318,14 @@ zwischen Kopie und Auswahl wird beim nächsten Start anhand einer identischen
 Kopie fortgesetzt; abweichende oder uneindeutige Daten führen zum Startabbruch.
 Ein vorhandener Auswahlzeiger verhindert eine erneute Migration. Beschädigte
 Dateien oder eine fehlende aktive Event-Datei werden nicht durch Standarddaten ersetzt.
+
+Neue Felder sind nur aufwärts verträglich: Eine Version liest Dateien älterer Versionen,
+aber eine ältere Version lehnt Dateien mit ihr unbekannten Feldern ab. Seit
+`sport_profile.match_term` speichert LiveScore dieses Feld in jeder Veranstaltung, sobald
+sie gespeichert wird, und in der Profilbibliothek ab dem ersten Start. 0.4.1 liest solche
+Veranstaltungen, die Profilbibliothek und JSON-Exporte daraus nicht. Der Rückweg auf eine
+ältere Version führt über die Sicherung des Upgrades, siehe
+[Upgrade](INSTALLATION.md#upgrade).
 
 ## Speicherung und Ereignisse
 

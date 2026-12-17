@@ -263,8 +263,9 @@ eine für die Grafik erreichbare Adresse oder einen relativen Pfad eintragen.
    Teilnehmerliste melden eine vollständige Bilanz mit abweichender Summe.
    Für strukturierte Angaben wird der Bilanztext automatisch für die API
    gebildet. Bei älteren Datensätzen bleibt das Textfeld **Bilanz** verwendbar.
-5. Nach dem offiziellen Abgleich unter **3 Veranstaltung → Angaben bearbeiten** den Spielplan
-   öffentlich freigeben. In der Grafikprobenausgabe Kampfnummern, Ecken und
+5. Nach dem offiziellen Abgleich in **8 Bereit für den Einsatz** auf **Kampfplan öffentlich
+   freigeben** drücken; die Freigabe unter **3 Veranstaltung → Angaben bearbeiten** wirkt gleich.
+   In der Grafikprobenausgabe Kampfnummern, Ecken und
    die Anzeige von Bilanz und Wiegegewicht kontrollieren.
 
 ## Sportprofile wählen und verwalten

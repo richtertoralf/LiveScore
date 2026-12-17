@@ -62,7 +62,9 @@ Was die Arbeitsmappe schon gefüllt hat, erscheint damit als erledigt. Fehlt
 etwas, nennt eine gelbe Zeile die Handlung, etwa „Noch keine Teilnehmer:
 Arbeitsmappe einlesen (Schritt 2) oder Neuer Eintrag“. Rot erscheinen nur Fehler.
 Listen zeigen zuerst die Einträge; das Formular erscheint erst mit einem Klick auf
-einen Eintrag oder **Neuer Eintrag** und schließt mit **Schließen**. Über jedem
+einen Eintrag oder **Neuer Eintrag** und schließt mit **Schließen**. Im Spielplan
+steht am Eintrag nur ein Zustand, der vom geplanten abweicht: **BEREIT**, **LÄUFT**
+oder **BEENDET**. Über jedem
 Speichern-Knopf steht, was das Speichern bewirkt; danach zeigt die Kachel
 „Gespeichert“ mit Uhrzeit. Ist keine Veranstaltung ausgewählt, erscheint statt der
 Schritte ein Hinweis mit **Zu den Veranstaltungen**; die Profilbibliothek bleibt

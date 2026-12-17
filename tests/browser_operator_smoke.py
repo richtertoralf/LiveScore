@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -133,6 +134,23 @@ async def flow(page, url, directory, click, api):
     await expect(page.locator('#message')).to_have_text('Saved.')
     bout = next(m for m in (await api('/api/v1/tournament'))['matches'] if m['id'] == 'test-bout-2')
     assert bout['participant_2'] == 'test-blue-3' and bout['participant_fields']['test-blue-3']['weigh_in'] == 64.1, bout
+
+    # Schritt 8: Es fehlt nur die Freigabe; ein Klick gibt den Kampfplan frei, danach führt „Zur Bedienung“ weiter.
+    ready = page.locator('#state-ready')
+    await expect(ready.locator('.state--warn')).to_have_text(
+        ['The schedule is not public yet: the commentator view and graphics show it only after publishing.'])
+    await expect(page.locator('#to-live')).not_to_have_class(re.compile(r'\bprimary\b'))
+    await click(page, '#publish-schedule')
+    await expect(ready.locator('.state--normal')).to_have_text(f'Ready · {BOUTS} bouts · {2 * BOUTS} participants · Schedule published.')
+    await expect(page.locator('#publish-schedule')).to_be_hidden()
+    await expect(page.locator('#to-live')).to_have_class(re.compile(r'\bprimary\b'))
+    assert (await api('/api/v1/schedule'))['published'] is True
+    await page.evaluate("localStorage.setItem('livescore-language', 'de')"); await page.reload()
+    await expect(ready.locator('.state--normal')).to_have_text(f'Bereit · {BOUTS} Kämpfe · {2 * BOUTS} Teilnehmer · Kampfplan öffentlich freigegeben.')
+    await page.locator('#step-ready').scroll_into_view_if_needed()
+    await page.screenshot(path=ARTIFACTS / 'operator-ready-de.png')
+    await page.evaluate("localStorage.setItem('livescore-language', 'en')"); await page.reload()
+    await expect(page.locator('#connection')).to_contain_text('Connected')
 
     # Profilpflege bleibt beim Admin: sichtbar, gesperrt mit Grund; der Server lehnt ab.
     await expect(page.locator('#profile-editor')).to_have_count(0)

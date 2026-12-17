@@ -2394,7 +2394,10 @@ Version 0.4.1 ändert keine Route, kein Feld und nicht das Persistenzformat. Neu
 bereitgestellte Standardprofile tragen in `sport_profile.translations` die Bezeichnungen
 nach den Regelwerken, etwa beim Boxen `break_label` „Rest period“ statt „Round break“
 (siehe [Sportprofile](SPORT_PROFILES.md)). Vorhandene Bibliotheksprofile und
-Veranstaltungskopien behalten ihre Texte. Vorschau und Übernahme einer Arbeitsmappe
+Veranstaltungskopien behalten ihre Texte. Ausnahme sind Zähler des Blindenfußballs ohne
+eigene Übersetzung, etwa in älteren Profilen: Sie zeigen auf Englisch und Tschechisch die
+neuen Bezeichnungen, zum Beispiel en „Accumulated fouls“ und cs „Druhý pokutový kop“.
+Vorschau und Übernahme einer Arbeitsmappe
 blockieren die übrigen Anfragen nicht mehr.
 
 Version 0.4.0 ergänzt `GET /api/v1/live` und `GET /api/v1/schedule` nur um neue Felder:

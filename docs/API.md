@@ -862,11 +862,11 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Luis Ramon Pérez Macias",
       "position": 1,
       "role": "referee",
-      "role_label_en": "Referee",
+      "role_label_en": "Umpire",
       "role_labels": {
         "de": "Schiedsrichter",
-        "en": "Referee",
-        "cs": "Rozhodčí"
+        "en": "Umpire",
+        "cs": "rozhodčí"
       }
     },
     {
@@ -875,11 +875,11 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Bennet Krükemeier",
       "position": 2,
       "role": "referee",
-      "role_label_en": "Referee",
+      "role_label_en": "Umpire",
       "role_labels": {
         "de": "Schiedsrichter",
-        "en": "Referee",
-        "cs": "Rozhodčí"
+        "en": "Umpire",
+        "cs": "rozhodčí"
       }
     },
     {
@@ -888,11 +888,11 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
       "name": "Juan Carlos Paule",
       "position": 3,
       "role": "referee",
-      "role_label_en": "Referee",
+      "role_label_en": "Umpire",
       "role_labels": {
         "de": "Schiedsrichter",
-        "en": "Referee",
-        "cs": "Rozhodčí"
+        "en": "Umpire",
+        "cs": "rozhodčí"
       }
     }
   ],
@@ -966,7 +966,24 @@ entspricht Auswahl, Vorbereitung, Start und drei Score-Aktionen mit der Prag-Dat
     "show_officials": true,
     "fields": [],
     "result_methods": [],
-    "official_roles": [],
+    "official_roles": [
+      {
+        "id": "referee",
+        "labels": {
+          "de": "Schiedsrichter",
+          "en": "Umpire",
+          "cs": "rozhodčí"
+        }
+      },
+      {
+        "id": "assistant_umpire",
+        "labels": {
+          "de": "Schiedsrichter-Assistent",
+          "en": "Assistant umpire",
+          "cs": "asistent rozhodčího"
+        }
+      }
+    ],
     "match_term": "match"
   },
   "pairing_confirmed": true,

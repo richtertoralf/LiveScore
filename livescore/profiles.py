@@ -154,6 +154,11 @@ def standard_profiles():
             'Best of five by default; configure other formats before play.',
             'Výchozí formát na tři vítězné sety; jiný formát nastavte před zápasem.'))
     table.profile.translations['en'].sets_label = 'Games won'
+    # Offizielle des Spiels: de nach DTTB-Regeln A 5.11/5.12, en nach ITTF Laws 2.5.11/2.5.12, cs nach ČAST,
+    # Pravidla 2.5.11/2.5.12. Die ID referee ist die Funktion ohne Zuordnung; der Oberschiedsrichter
+    # (ITTF Regulations 3.3.1) leitet den Wettbewerb, nicht das einzelne Spiel.
+    table.profile.official_roles = [choice('referee', 'Schiedsrichter', 'Umpire', 'rozhodčí'),
+                                    choice('assistant_umpire', 'Schiedsrichter-Assistent', 'Assistant umpire', 'asistent rozhodčího')]
     # Pause zwischen den Sätzen: en nach FIVB Regel 18.1 („interval“).
     volleyball = profile('volleyball', ('Volleyball','Volleyball','Volejbal'), 5, set_name, ('Satzpause', 'Interval', 'Přestávka mezi sety'),
         mode='period', sets=True, score=points)

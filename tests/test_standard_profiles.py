@@ -215,6 +215,10 @@ class StandardAPITest(unittest.TestCase):
         self.assertEqual(text('blind-football', 'name'), ('Blindenfußball', 'Blind football', 'Fotbal pro nevidomé'))
         fouls = profiles['blind-football'].counters[0].translations
         self.assertEqual((fouls['en'].label, fouls['cs'].label), ('Accumulated fouls', 'Akumulované fauly'))
+        # Tischtennis: der Umpire leitet das Spiel; ohne Zuordnung gilt die Funktion referee.
+        roles = {role.id: tuple(role.labels[lang] for lang in ('de', 'en', 'cs')) for role in profiles['table-tennis'].official_roles}
+        self.assertEqual(roles, {'referee': ('Schiedsrichter', 'Umpire', 'rozhodčí'),
+                                 'assistant_umpire': ('Schiedsrichter-Assistent', 'Assistant umpire', 'asistent rozhodčího')})
         # Ältere Profile ohne Übersetzungen: das Rückfallwörterbuch der Zähler.
         from livescore.profiles import display_profile
         legacy = load(ROOT / 'examples/prague-2026.json').event.sport_profile

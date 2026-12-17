@@ -1,6 +1,6 @@
 # LiveScore
 
-[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](VERSION)
+[![Version 0.4.1](https://img.shields.io/badge/version-0.4.1-blue)](VERSION)
 
 LiveScore erfasst Live-Spielstände bei Turnieren und stellt sie für Anzeigetafeln,
 Dashboards und Grafikoverlays in TV- und Livestreamproduktionen bereit.
@@ -33,6 +33,9 @@ Ermittlung von Finalpaarungen.
   alle Profiltexte gemeinsam für DE/EN/CS pflegen. Wettkampfdaten werden manuell
   erfasst; Wettkampfregeln wertet LiveScore nicht automatisch aus.
 - Mehrere Bediener sehen und bearbeiten gemeinsam denselben aktuellen Spielstand.
+- Alle Seiten haben dieselben großen Bedienelemente für die Bedienung mit dem Finger,
+  vom Smartphone bis zum 4K-Bildschirm. Spielende, Abschnittswechsel, Wiederöffnen und
+  Zurücksetzen werden direkt in der Spielkachel bestätigt.
 - Hinterlegte Paarungen direkt aus der Vorschau starten. Unter **Kommentatoren**
   stehen aktueller Kampf, nächste Paarung und der freigegebene Spielplan lesend bereit.
 - Oberfläche auf Englisch, Deutsch und Tschechisch; getrennte Zugänge für

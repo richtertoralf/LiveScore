@@ -90,7 +90,7 @@ def probe(bind_host, port):
 
 
 def short(state):
-    """Kurzform des Softwarestands: 0.4.0 (4b19819, main); Fehlendes heißt unbekannt."""
+    """Kurzform des Softwarestands: 0.4.1 (4b19819, main); Fehlendes heißt unbekannt."""
     commit = state.get('commit')
     parts = [commit[:7] if commit else 'commit unbekannt']
     if state.get('dirty'):

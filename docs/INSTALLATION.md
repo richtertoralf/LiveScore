@@ -485,9 +485,9 @@ stehen in `installation.json` der Laufzeit; `livescore --version` zeigt sie.
 Von 0.2.2 und älter läuft das Upgrade noch mit dem alten Installer ohne
 Commit; das nächste Upgrade ergänzt ihn einmalig.
 
-Ein Upgrade ändert vorhandene Bibliotheksprofile nicht. Kennt eine Installation das
-Profil `standard-boxing` schon, erhält sie die Boxfelder von 0.3.0 deshalb nicht
-automatisch; wie sie übernommen werden, steht unter
+Ein Upgrade ergänzt installierte Standardprofile der Bibliothek einmal um neue
+Felder, Ergebnisarten, Funktionen und Einzelwerte wie `match_term`; Texte und bewusste
+Änderungen bleiben. Veranstaltungskopien ändert es nie. Einzelheiten stehen unter
 [Bereitstellung und Datenerhalt](SPORT_PROFILES.md#bereitstellung-und-datenerhalt).
 
 Ablauf:
@@ -518,7 +518,11 @@ erfolgreiche Upgrade behält nur die drei jüngsten.
 `sudo livescore --status` zeigt Anzahl und Größe. Die Sicherungen enthalten
 vertrauliche Passworthashes und ersetzen keine eigene Sicherung, siehe
 [Backup](#backup). Ein manueller Code-Rollback erfordert einen gestoppten Dienst und das
-Zurücksetzen des `current`-Links auf den vorherigen Laufzeitpfad.
+Zurücksetzen des `current`-Links auf den vorherigen Laufzeitpfad. Liest die ältere
+Version die Daten nicht mehr, etwa 0.4.1 nach einem Upgrade auf einen Stand mit
+`match_term` (siehe [Dateien und Migration](DATA_MODEL.md#dateien-und-migration)), gehören
+dazu auch Daten und Profilbibliothek aus der Sicherung dieses Upgrades, wie unter
+[Backup](#backup) beschrieben. Änderungen seit dem Upgrade gehen dabei verloren.
 
 Lokale Config wird nicht ersetzt. Auth-Hashes, Passwörter, Eventdateien, aktive
 Auswahl, Scores, Fouls und Officials bleiben erhalten. Es gibt keine zusätzliche

@@ -1,6 +1,6 @@
 # Prioritäten und Roadmap – LiveScore
 
-**Stand 17.12.2026 spätabends, geprüft an `main` `70504e4` (Grundlage von Release 0.4.2).** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
+**Stand 18.12.2026 abends, geprüft an `main` `ea6e6a3` (Release 0.4.2 und Anleitung zum Wiegetag).** Die Details, Umsetzung und Abnahme stehen in den GitHub-Issues. Ein offenes Issue ist nicht zwingend unerledigte Entwicklung.
 
 Die Priorität steht nur hier, Issues tragen keine Prioritätslabels. P1 bis P3 bezeichnen das Betriebsrisiko (hoch, mittel, niedrig), nicht die Reihenfolge auf dieser Seite.
 
@@ -36,7 +36,7 @@ Termine:
 - 16.12.: [PR #74](https://github.com/richtertoralf/LiveScore/pull/74) bis [PR #82](https://github.com/richtertoralf/LiveScore/pull/82) gemergt: Oberflächen nach UI-Standard, Einrichtung nach der ersten echten Einrichtung vereinfacht, Bediener richtet Veranstaltungen selbst ein (#64), Profilübernahme abgesichert (#61). Release 0.4.0.
 - 17.12.: [PR #84](https://github.com/richtertoralf/LiveScore/pull/84) bis [PR #89](https://github.com/richtertoralf/LiveScore/pull/89) gemergt: ein Größensystem für alle Seiten (#79), Bestätigungen in der Spielkachel (#73), Arbeitsmappe außerhalb des Event-Loops (#69), belegte Bezeichnungen der Standardprofile (#28). Release 0.4.1.
 - 17.12.: [PR #92](https://github.com/richtertoralf/LiveScore/pull/92) bis [PR #94](https://github.com/richtertoralf/LiveScore/pull/94) gemergt: Boxbegriffe, Schritt 8 der Einrichtung und Kopfband der Benutzerseite (#64, #85), Funktionen im Tischtennis und Pause bei Showdown (#28), Rückweg nach dem Upgrade dokumentiert. Release 0.4.2.
-- 17.12.: Probe am Sendeweg und Helfertest nach dem Abnahmebogen in [#33](https://github.com/richtertoralf/LiveScore/issues/33).
+- 18.12.: Der Einsatzstand ist Release 0.4.2 (`v0.4.2`, `5b55c01`); die Döbelner Veranstaltung sagt „Kampf“. Vor dem Einsatz offen: Probe am Sendeweg und Helfertest nach dem Abnahmebogen in [#33](https://github.com/richtertoralf/LiveScore/issues/33).
 - 19.12.: Abgleich mit dem offiziellen Kampfplan um 17:30; die Vorkämpfe ab 18:15 sind der technische Test.
 
 Entscheidung vom 16.12.2026: Die Oberflächen (#64) und der XLSX-Import und -Export (#65) kommen ausdrücklich noch vor dem Einsatz. Routen, öffentliche Antworten und das Persistenzformat bleiben dabei unverändert; `dfa35cd` bleibt der geprüfte Rückfallstand. Ausnahme vom 16.12.: Die Untersuchung zu #61 ist freigegeben, soweit sie die Profilübernahme durch Bediener (#64) betrifft. Ergebnis: Übernahmen verlieren keine Daten (unverträgliche Profile ändern nichts), die Kampfstatistik behält 0 und fehlende Werte auf allen Wegen, Geburtsdaten und Zeitstatus bleiben fest privat. Neu vor dem Einsatz: Eine Übernahme durch den Bediener macht kein privates Feld öffentlich und ist während eines Kampfes gesperrt; `event.sport` ist als Anzeigetext dokumentiert. Der Umbau der ID-gebundenen Regeln bleibt nach dem Einsatz.
@@ -65,6 +65,7 @@ Die Reihenfolge vom 15.11.2026 bleibt unverändert. #14, #6, #15 und #11 sind se
 | Issue | Ziel | Priorität |
 |---|---|---|
 | [#28](https://github.com/richtertoralf/LiveScore/issues/28) | Prüfung tschechischer Oberflächentexte durch tschechische Prüfer | P3 |
+| [#98](https://github.com/richtertoralf/LiveScore/issues/98) | Produktvision: Bedarf kleiner Vereine und Veranstalter, vorhandene Lösungen und Versorgungslücken untersuchen, daraus Empfehlungen für Architektur und Roadmap; dauerhafter Untersuchungsauftrag, beginnt nach Döbeln mit den Erfahrungen des Einsatzes | noch nicht festgelegt |
 | [#61](https://github.com/richtertoralf/LiveScore/issues/61) | Regeln an festen Profilfeld-IDs als Eigenschaften der Felddefinitionen; bestätigte Uhrzeit am Spiel statt in `time_status`; `event.sport` gegebenenfalls versioniert als Kennung; Profile im JSON-Import für Bediener; nach Döbeln (Untersuchung und Schutzregeln für Bediener am 16.12. erledigt) | noch nicht festgelegt |
 
 ## Weitere offene Issues
